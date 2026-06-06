@@ -1,14 +1,14 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:rhttp/src/client/rhttp_client.dart';
-import 'package:rhttp/src/model/request.dart';
-import 'package:rhttp/src/model/response.dart';
-import 'package:rhttp/src/rust/api/client.dart';
-import 'package:rhttp/src/rust/frb_generated.dart';
-import 'package:rhttp/src/rust/api/client.dart' as rust_client;
-import 'package:rhttp/src/rust/api/error.dart' as rust_error;
-import 'package:rhttp/src/rust/api/http.dart' as rust_http;
-import 'package:rhttp/src/rust/lib.dart' as rust_lib;
+import 'package:rhttp_dart/src/client/rhttp_client.dart';
+import 'package:rhttp_dart/src/model/request.dart';
+import 'package:rhttp_dart/src/model/response.dart';
+import 'package:rhttp_dart/src/rust/api/client.dart';
+import 'package:rhttp_dart/src/rust/frb_generated.dart';
+import 'package:rhttp_dart/src/rust/api/client.dart' as rust_client;
+import 'package:rhttp_dart/src/rust/api/error.dart' as rust_error;
+import 'package:rhttp_dart/src/rust/api/http.dart' as rust_http;
+import 'package:rhttp_dart/src/rust/lib.dart' as rust_lib;
 
 class MockRustLibApi extends Mock implements RustLibApi {
   MockRustLibApi.createAndRegister() {

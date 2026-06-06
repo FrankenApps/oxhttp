@@ -4,17 +4,10 @@
 # customers of the plugin.
 cmake_minimum_required(VERSION 3.14)
 
-# Project-level configuration.
-set(PROJECT_NAME "rhttp")
-project(${PROJECT_NAME} LANGUAGES CXX)
+project(rhttp LANGUAGES NONE)
 
-include("../cargokit/cmake/cargokit.cmake")
-apply_cargokit(${PROJECT_NAME} ../rust rhttp "")
-
-# List of absolute paths to libraries that should be bundled with the plugin.
-# This list could contain prebuilt libraries, or libraries created by an
-# external build triggered from this build file.
+# There is nothing for the windows platform to build, compile or bundle.
 set(rhttp_bundled_libraries
-  "${${PROJECT_NAME}_cargokit_lib}"
+  ""
   PARENT_SCOPE
 )

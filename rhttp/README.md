@@ -8,7 +8,7 @@ Make HTTP requests using Rust for Flutter developers.
 
 ## About
 
-This package is a Dart wrapper around the [reqwest](https://crates.io/crates/reqwest) crate, which is a fast and reliable HTTP client for Rust.
+This package is a Flutter wrapper around the [rhttp_dart](https://pub.dev/packages/rhttp_dart) package which in turn is a Dart FFI wrapper around [reqwest](https://crates.io/crates/reqwest) crate, which is a fast and reliable HTTP client for Rust.
 For optimal performance, we use FFI with [flutter_rust_bridge](https://pub.dev/packages/flutter_rust_bridge) to call Rust code.
 
 The default HTTP client in Dart is part of `dart:io`, which lacks configurability and performance compared to other HTTP clients.
@@ -90,7 +90,7 @@ Checkout the benchmark code [here](https://github.com/Tienisto/rhttp/tree/main/b
 ### ➤ Installation
 
 1. Install Rust via [rustup](https://rustup.rs/).
-   - Rust 1.80.0 or later is required.
+   - The fitting Rust version will be downloaded by the [native_toolchain_rust](https://pub.dev/packages/native_toolchain_rust) build tool
 2. For Android: Install [Command-line tools](https://stackoverflow.com/questions/68236007/i-am-getting-error-cmdline-tools-component-is-missing-after-installing-flutter)
    - Make sure to have the latest NDK installed. [#44](https://github.com/Tienisto/rhttp/issues/44)
 3. Add `rhttp` to `pubspec.yaml`:

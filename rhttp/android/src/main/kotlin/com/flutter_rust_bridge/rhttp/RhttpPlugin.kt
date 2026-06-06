@@ -11,7 +11,7 @@ import io.flutter.plugin.common.MethodChannel.Result
 class RhttpPlugin : FlutterPlugin, MethodCallHandler {
     companion object {
         init {
-            System.loadLibrary("rhttp")
+            System.loadLibrary("rhttp_dart")
         }
     }
 

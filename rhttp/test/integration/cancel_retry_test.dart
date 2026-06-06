@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhttp/rhttp.dart';
-import 'package:rhttp/src/rust/frb_generated.dart';
+import 'package:rhttp_dart/src/rust/frb_generated.dart';
 
 import '../mocks.dart';
 

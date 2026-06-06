@@ -83,13 +83,6 @@ pluginManager.withPlugin("org.jetbrains.kotlin.android") {
     }
 }
 
-apply(from = "../cargokit/gradle/plugin.gradle")
-
-extensions.getByName("cargokit").withGroovyBuilder {
-    setProperty("manifestDir", "../rust")
-    setProperty("libname", "rhttp")
-}
-
 fun findCargo(): String {
     val isWindows = System.getProperty("os.name").lowercase().contains("win")
     val exe = if (isWindows) "cargo.exe" else "cargo"
@@ -130,9 +123,58 @@ fun findCargo(): String {
     throw FileNotFoundException("Unable to find cargo executable")
 }
 
+/**
+ * Locates the `rust/` crate directory of the `rhttp_dart` package.
+ *
+ * In a pub workspace (this repo) `rhttp_dart` is a sibling of `rhttp`, so a
+ * relative path resolves it. When both packages are published, the consuming
+ * app pulls them into separate, version-hashed pub-cache directories, so the
+ * relative path no longer works. In that case we resolve `rhttp_dart` from the
+ * app's `.dart_tool/package_config.json` (which Flutter generates before the
+ * Android build), the same source the Dart tooling itself uses.
+ */
+fun resolveRhttpDartRustDir(): File {
+    // Fast path: workspace / monorepo layout (sibling of this package).
+    val sibling = project.file("../../rhttp_dart/rust")
+    if (File(sibling, "Cargo.toml").exists()) {
+        return sibling
+    }
+
+    // Published layout: resolve via the consuming app's package_config.json.
+    val packageConfig = findPackageConfig()
+        ?: throw FileNotFoundException(
+            "Could not find .dart_tool/package_config.json to locate the rhttp_dart package"
+        )
+
+    val pkg = Json.decodeFromString<JsonObject>(packageConfig.readText())
+        .getValue("packages")
+        .jsonArray
+        .firstOrNull { it.jsonObject.getValue("name").jsonPrimitive.content == "rhttp_dart" }
+        ?.jsonObject
+        ?: throw FileNotFoundException("rhttp_dart not listed in ${packageConfig.path}")
+
+    // `rootUri` is either an absolute file:// URI (hosted deps) or a path
+    // relative to the .dart_tool directory (path/workspace deps); URI.resolve
+    // handles both correctly.
+    val rootUri = pkg.getValue("rootUri").jsonPrimitive.content
+    val root = File(packageConfig.parentFile.toURI().resolve(rootUri))
+    return File(root, "rust")
+}
+
+/** Walks up from the app's Android project to find its package_config.json. */
+fun findPackageConfig(): File? {
+    var dir: File? = rootProject.projectDir
+    while (dir != null) {
+        val candidate = File(dir, ".dart_tool/package_config.json")
+        if (candidate.exists()) return candidate
+        dir = dir.parentFile
+    }
+    return null
+}
+
 fun findRustlsPlatformVerifierAar(): File {
     val dependencyJson = providers.exec {
-        workingDir = project.file("../rust/")
+        workingDir = resolveRhttpDartRustDir()
         commandLine(findCargo(), "metadata", "--format-version", "1")
     }.standardOutput.asText
 
