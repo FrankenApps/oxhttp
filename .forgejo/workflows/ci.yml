@@ -7,12 +7,11 @@ on:
     branches: [ main ]
 
 env:
-  FLUTTER_VERSION_OLDEST: "3.35.7"
+  # Flutter 3.38.1 is the first stable release shipping with Dart 3.10,
+  # which is the minimum required by the build hook dependencies
+  # (hooks ^2.0.2 and code_assets both require Dart >=3.10.0).
+  FLUTTER_VERSION_OLDEST: "3.38.1"
   FLUTTER_VERSION_NEWEST: "3.41.9"
-
-defaults:
-  run:
-    working-directory: rhttp
 
 jobs:
   test:
@@ -25,17 +24,27 @@ jobs:
     steps:
       - uses: https://codeberg.org/Tienisto/checkout@v0.1.0
 
+      - name: Install Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - name: Dependencies
         run: flutter pub get
 
       - name: Check format
-        run: dart format --set-exit-if-changed lib bin test
+        run: dart format --set-exit-if-changed rhttp/lib rhttp/test rhttp_dart
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze rhttp rhttp_dart
 
-      - name: Test
+      - name: Test rhttp_dart
+        run: dart test
+        working-directory: rhttp_dart
+
+      - name: Test rhttp
         run: flutter test
+        working-directory: rhttp
 
   test_legacy:
     name: Test (oldest Flutter version)
@@ -47,11 +56,18 @@ jobs:
     steps:
       - uses: https://codeberg.org/Tienisto/checkout@v0.1.0
 
-      - name: Remove example
-        run: rm -rf example
+      - name: Install Rust
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Downgrade
         run: flutter pub downgrade
 
-      - name: Test
+      - name: Test rhttp_dart
+        run: dart test
+        working-directory: rhttp_dart
+
+      - name: Test rhttp
         run: flutter test
+        working-directory: rhttp
