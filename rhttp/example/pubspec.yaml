@@ -9,7 +9,7 @@ environment:
   sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
-  cupertino_http: ^2.0.1
+  cupertino_http: ^3.0.2
   cupertino_icons: ^1.0.6
   dio_compatibility_layer: ^0.1.0
   dio: ^5.0.0
