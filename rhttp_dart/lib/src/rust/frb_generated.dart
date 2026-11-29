@@ -7,6 +7,7 @@ import 'api/client.dart';
 import 'api/error.dart';
 import 'api/http.dart';
 import 'api/stream.dart';
+import 'api/websocket.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
@@ -70,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 2036241710;
+  int get rustContentHash => -1992227029;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -149,6 +150,35 @@ abstract class RustLibApi extends BaseApi {
     required ClientSettings settings,
   });
 
+  void crateApiWebsocketWebsocketAbort({required WebsocketHandle handle});
+
+  Future<void> crateApiWebsocketWebsocketClose({
+    required WebsocketHandle handle,
+    required int code,
+    required String reason,
+  });
+
+  Future<WebsocketHandle> crateApiWebsocketWebsocketConnect({
+    required ClientSettings settings,
+    required String url,
+    required List<(String, String)> headers,
+    required List<String> protocols,
+    required int maxMessageSize,
+    required int closeTimeoutMs,
+    required int sendTimeoutMs,
+  });
+
+  Stream<WebsocketEvent> crateApiWebsocketWebsocketListen({
+    required WebsocketHandle handle,
+  });
+
+  String? crateApiWebsocketWebsocketProtocol({required WebsocketHandle handle});
+
+  Future<void> crateApiWebsocketWebsocketSend({
+    required WebsocketHandle handle,
+    required WebsocketMessage message,
+  });
+
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_CancellationToken;
 
@@ -192,6 +222,15 @@ abstract class RustLibApi extends BaseApi {
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_RequestClientPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_WebsocketHandle;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_WebsocketHandle;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_WebsocketHandlePtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -739,6 +778,244 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argNames: ["settings"],
       );
 
+  @override
+  void crateApiWebsocketWebsocketAbort({required WebsocketHandle handle}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+            handle,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiWebsocketWebsocketAbortConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWebsocketWebsocketAbortConstMeta =>
+      const TaskConstMeta(debugName: "websocket_abort", argNames: ["handle"]);
+
+  @override
+  Future<void> crateApiWebsocketWebsocketClose({
+    required WebsocketHandle handle,
+    required int code,
+    required String reason,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+            handle,
+            serializer,
+          );
+          sse_encode_u_16(code, serializer);
+          sse_encode_String(reason, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_websocket_error,
+        ),
+        constMeta: kCrateApiWebsocketWebsocketCloseConstMeta,
+        argValues: [handle, code, reason],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWebsocketWebsocketCloseConstMeta =>
+      const TaskConstMeta(
+        debugName: "websocket_close",
+        argNames: ["handle", "code", "reason"],
+      );
+
+  @override
+  Future<WebsocketHandle> crateApiWebsocketWebsocketConnect({
+    required ClientSettings settings,
+    required String url,
+    required List<(String, String)> headers,
+    required List<String> protocols,
+    required int maxMessageSize,
+    required int closeTimeoutMs,
+    required int sendTimeoutMs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_client_settings(settings, serializer);
+          sse_encode_String(url, serializer);
+          sse_encode_list_record_string_string(headers, serializer);
+          sse_encode_list_String(protocols, serializer);
+          sse_encode_u_32(maxMessageSize, serializer);
+          sse_encode_u_32(closeTimeoutMs, serializer);
+          sse_encode_u_32(sendTimeoutMs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle,
+          decodeErrorData: sse_decode_websocket_error,
+        ),
+        constMeta: kCrateApiWebsocketWebsocketConnectConstMeta,
+        argValues: [
+          settings,
+          url,
+          headers,
+          protocols,
+          maxMessageSize,
+          closeTimeoutMs,
+          sendTimeoutMs,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWebsocketWebsocketConnectConstMeta =>
+      const TaskConstMeta(
+        debugName: "websocket_connect",
+        argNames: [
+          "settings",
+          "url",
+          "headers",
+          "protocols",
+          "maxMessageSize",
+          "closeTimeoutMs",
+          "sendTimeoutMs",
+        ],
+      );
+
+  @override
+  Stream<WebsocketEvent> crateApiWebsocketWebsocketListen({
+    required WebsocketHandle handle,
+  }) {
+    final sink = RustStreamSink<WebsocketEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+              handle,
+              serializer,
+            );
+            sse_encode_StreamSink_websocket_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 17,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_websocket_error,
+          ),
+          constMeta: kCrateApiWebsocketWebsocketListenConstMeta,
+          argValues: [handle, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiWebsocketWebsocketListenConstMeta =>
+      const TaskConstMeta(
+        debugName: "websocket_listen",
+        argNames: ["handle", "sink"],
+      );
+
+  @override
+  String? crateApiWebsocketWebsocketProtocol({
+    required WebsocketHandle handle,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+            handle,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiWebsocketWebsocketProtocolConstMeta,
+        argValues: [handle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWebsocketWebsocketProtocolConstMeta =>
+      const TaskConstMeta(
+        debugName: "websocket_protocol",
+        argNames: ["handle"],
+      );
+
+  @override
+  Future<void> crateApiWebsocketWebsocketSend({
+    required WebsocketHandle handle,
+    required WebsocketMessage message,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+            handle,
+            serializer,
+          );
+          sse_encode_box_autoadd_websocket_message(message, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_websocket_error,
+        ),
+        constMeta: kCrateApiWebsocketWebsocketSendConstMeta,
+        argValues: [handle, message],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWebsocketWebsocketSendConstMeta =>
+      const TaskConstMeta(
+        debugName: "websocket_send",
+        argNames: ["handle", "message"],
+      );
+
   Future<void> Function(int, dynamic)
   encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
     FutureOr<void> Function(CancellationToken) raw,
@@ -922,6 +1199,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   get rust_arc_decrement_strong_count_RequestClient => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient;
 
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_WebsocketHandle => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_WebsocketHandle => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -987,6 +1272,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WebsocketHandle
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return WebsocketHandleImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   Dart2RustStreamSink
   dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     dynamic raw,
@@ -1011,6 +1305,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return RequestClientImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  WebsocketHandle
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return WebsocketHandleImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -1131,7 +1434,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WebsocketHandle
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return WebsocketHandleImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   RustStreamSink<Uint8List> dco_decode_StreamSink_list_prim_u_8_strict_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<WebsocketEvent> dco_decode_StreamSink_websocket_event_Sse(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -1260,6 +1580,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TlsVersion dco_decode_box_autoadd_tls_version(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_tls_version(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  WebsocketError dco_decode_box_autoadd_websocket_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_websocket_error(raw);
+  }
+
+  @protected
+  WebsocketMessage dco_decode_box_autoadd_websocket_message(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_websocket_message(raw);
   }
 
   @protected
@@ -1636,6 +1974,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_16(raw);
+  }
+
+  @protected
   List<(String, String)>? dco_decode_opt_list_record_string_string(
     dynamic raw,
   ) {
@@ -1818,6 +2162,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -1833,6 +2183,60 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt dco_decode_usize(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeU64(raw);
+  }
+
+  @protected
+  WebsocketError dco_decode_websocket_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return WebsocketError(
+      kind: dco_decode_websocket_error_kind(arr[0]),
+      message: dco_decode_String(arr[1]),
+      statusCode: dco_decode_opt_box_autoadd_u_16(arr[2]),
+    );
+  }
+
+  @protected
+  WebsocketErrorKind dco_decode_websocket_error_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return WebsocketErrorKind.values[raw as int];
+  }
+
+  @protected
+  WebsocketEvent dco_decode_websocket_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return WebsocketEvent_Message(
+          dco_decode_box_autoadd_websocket_message(raw[1]),
+        );
+      case 1:
+        return WebsocketEvent_Closed(
+          code: dco_decode_u_16(raw[1]),
+          reason: dco_decode_String(raw[2]),
+        );
+      case 2:
+        return WebsocketEvent_Error(
+          dco_decode_box_autoadd_websocket_error(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  WebsocketMessage dco_decode_websocket_message(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return WebsocketMessage_Text(dco_decode_String(raw[1]));
+      case 1:
+        return WebsocketMessage_Binary(dco_decode_list_prim_u_8_strict(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
   }
 
   @protected
@@ -1916,6 +2320,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WebsocketHandle
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return WebsocketHandleImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   Dart2RustStreamSink
   sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     SseDeserializer deserializer,
@@ -1946,6 +2362,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return RequestClientImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  WebsocketHandle
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return WebsocketHandleImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -2044,7 +2472,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WebsocketHandle
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return WebsocketHandleImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   RustStreamSink<Uint8List> sse_decode_StreamSink_list_prim_u_8_strict_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<WebsocketEvent> sse_decode_StreamSink_websocket_event_Sse(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2198,6 +2646,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TlsVersion sse_decode_box_autoadd_tls_version(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_tls_version(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_16(deserializer));
+  }
+
+  @protected
+  WebsocketError sse_decode_box_autoadd_websocket_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_websocket_error(deserializer));
+  }
+
+  @protected
+  WebsocketMessage sse_decode_box_autoadd_websocket_message(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_websocket_message(deserializer));
   }
 
   @protected
@@ -2728,6 +3198,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_16(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   List<(String, String)>? sse_decode_opt_list_record_string_string(
     SseDeserializer deserializer,
   ) {
@@ -2944,6 +3425,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
+  }
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
@@ -2958,6 +3445,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
+  WebsocketError sse_decode_websocket_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_websocket_error_kind(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    var var_statusCode = sse_decode_opt_box_autoadd_u_16(deserializer);
+    return WebsocketError(
+      kind: var_kind,
+      message: var_message,
+      statusCode: var_statusCode,
+    );
+  }
+
+  @protected
+  WebsocketErrorKind sse_decode_websocket_error_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return WebsocketErrorKind.values[inner];
+  }
+
+  @protected
+  WebsocketEvent sse_decode_websocket_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_websocket_message(deserializer);
+        return WebsocketEvent_Message(var_field0);
+      case 1:
+        var var_code = sse_decode_u_16(deserializer);
+        var var_reason = sse_decode_String(deserializer);
+        return WebsocketEvent_Closed(code: var_code, reason: var_reason);
+      case 2:
+        var var_field0 = sse_decode_box_autoadd_websocket_error(deserializer);
+        return WebsocketEvent_Error(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  WebsocketMessage sse_decode_websocket_message(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_String(deserializer);
+        return WebsocketMessage_Text(var_field0);
+      case 1:
+        var var_field0 = sse_decode_list_prim_u_8_strict(deserializer);
+        return WebsocketMessage_Binary(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -3049,6 +3596,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    WebsocketHandle self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as WebsocketHandleImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     Dart2RustStreamSink self,
     SseSerializer serializer,
@@ -3082,6 +3642,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
       (self as RequestClientImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    WebsocketHandle self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as WebsocketHandleImpl).frbInternalSseEncode(move: false),
       serializer,
     );
   }
@@ -3248,6 +3821,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+    WebsocketHandle self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as WebsocketHandleImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_list_prim_u_8_strict_Sse(
     RustStreamSink<Uint8List> self,
     SseSerializer serializer,
@@ -3257,6 +3843,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_websocket_event_Sse(
+    RustStreamSink<WebsocketEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_websocket_event,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -3435,6 +4038,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_tls_version(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_16(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_websocket_error(
+    WebsocketError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_websocket_error(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_websocket_message(
+    WebsocketMessage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_websocket_message(self, serializer);
   }
 
   @protected
@@ -3932,6 +4559,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_16(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_list_record_string_string(
     List<(String, String)>? self,
     SseSerializer serializer,
@@ -4123,6 +4760,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
+  }
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self);
@@ -4137,6 +4780,62 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_websocket_error(
+    WebsocketError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_websocket_error_kind(self.kind, serializer);
+    sse_encode_String(self.message, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.statusCode, serializer);
+  }
+
+  @protected
+  void sse_encode_websocket_error_kind(
+    WebsocketErrorKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_websocket_event(
+    WebsocketEvent self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case WebsocketEvent_Message(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_websocket_message(field0, serializer);
+      case WebsocketEvent_Closed(code: final code, reason: final reason):
+        sse_encode_i_32(1, serializer);
+        sse_encode_u_16(code, serializer);
+        sse_encode_String(reason, serializer);
+      case WebsocketEvent_Error(field0: final field0):
+        sse_encode_i_32(2, serializer);
+        sse_encode_box_autoadd_websocket_error(field0, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_websocket_message(
+    WebsocketMessage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case WebsocketMessage_Text(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(field0, serializer);
+      case WebsocketMessage_Binary(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_list_prim_u_8_strict(field0, serializer);
+    }
   }
 }
 
@@ -4265,5 +4964,25 @@ class RequestClientImpl extends RustOpaque implements RequestClient {
         RustLib.instance.api.rust_arc_decrement_strong_count_RequestClient,
     rustArcDecrementStrongCountPtr:
         RustLib.instance.api.rust_arc_decrement_strong_count_RequestClientPtr,
+  );
+}
+
+@sealed
+class WebsocketHandleImpl extends RustOpaque implements WebsocketHandle {
+  // Not to be used by end users
+  WebsocketHandleImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  WebsocketHandleImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_WebsocketHandle,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_WebsocketHandle,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_WebsocketHandlePtr,
   );
 }

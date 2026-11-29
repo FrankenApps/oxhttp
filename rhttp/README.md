@@ -24,6 +24,7 @@ Web is currently not supported.
 ## Features
 
 - ✅ HTTP/1, HTTP/1.1, HTTP/2, and HTTP/3 support
+- ✅ WebSockets with typed text and binary messages
 - ✅ TLS 1.2 and 1.3 support
 - ✅ Connection pooling
 - ✅ Interceptors
@@ -60,6 +61,7 @@ Checkout the benchmark code [here](https://github.com/Tienisto/rhttp/tree/main/b
 - [Request Lifecycle](#request-lifecycle)
   - [Cancel Requests](#-cancel-requests)
   - [Progress](#-progress)
+- [WebSockets](#websockets)
 - [Client Settings](#client-settings)
   - [Connection Reuse](#-connection-reuse)
   - [Keep-Alive](#-keep-alive)
@@ -345,6 +347,83 @@ final request = Rhttp.post(
   },
 );
 ```
+
+## WebSockets
+
+After `await Rhttp.init()`, create one connection per WebSocket session:
+
+```dart
+final connection = await RhttpWebsocketConnection.connect(
+  'wss://example.com/socket',
+  headers: const HttpHeaders.rawMap({'Authorization': 'Bearer token'}),
+  // Omit protocols unless the server supports subprotocol negotiation.
+  protocols: ['chat'],
+);
+
+connection.stream.listen(
+  (message) {
+    switch (message) {
+      case WebsocketText(:final text):
+        print(text);
+      case WebsocketBinary(:final bytes):
+        print('Received ${bytes.length} bytes');
+    }
+  },
+  onError: (Object error) => print(error),
+);
+
+await connection.sendText('Hello');
+await connection.sendBytes(Uint8List.fromList([0, 128, 255]));
+await connection.close(code: 1000, reason: 'Finished');
+```
+
+Import `dart:typed_data` for `Uint8List`. Binary messages retain arbitrary bytes
+and snapshot the input buffer. The single-subscription stream buffers early
+messages and messages received while paused; consume it promptly. Canceling the
+subscription aborts the transport. Ping/pong control frames are handled internally.
+
+`send`, `sendText`, and `sendBytes` complete after flushing to the transport, in
+call order; await them to apply backpressure. They do not acknowledge peer receipt.
+`close` waits for pending sends and the peer's close reply, with a five-second
+`closeTimeout` by default. Repeated closes share the same future. `abort()` stops
+immediately. `done` completes after transport cleanup even without a stream
+listener. Inspect `closeCode`, `closeReason`, and `error` afterward. Transport,
+protocol, timeout, and handshake failures use `RhttpWebsocketException`; failed
+upgrades retain the HTTP `statusCode`. Stream failures are followed by completion.
+A failed graceful close also throws from `close()`; `done` itself never throws.
+The underlying WebSocket library normalizes close frames without a status code
+to 1000. Abnormal termination uses 1006. Outgoing codes may be 1000–1003,
+1007–1013, or 3000–4999; reasons are limited to 123 UTF-8 bytes.
+
+Secure WebSockets support **both CA sources**, using the same `TlsSettings` as HTTP:
+
+```dart
+final connection = await RhttpWebsocketConnection.connect(
+  'wss://example.com/socket',
+  settings: const ClientSettings(
+    tlsSettings: TlsSettings(
+      rootCertSource: RootCertSource.platform, // Operating system trust store
+      // rootCertSource: RootCertSource.webpki, // Bundled Mozilla roots (default)
+    ),
+  ),
+);
+```
+
+`trustedRootCertificates` adds custom PEM roots to either source;
+`RootCertSource.none` trusts only those custom roots. Client certificates (mutual
+TLS), TLS version limits, certificate verification, proxies, custom DNS, base URL,
+and user agent settings also apply. Platform trust on Android requires the Flutter
+`rhttp` package's platform initialization, just as it does for HTTP.
+
+WebSockets always use HTTP/1.1 upgrades, regardless of `httpVersionPref`.
+Redirect responses are rejected, and HTTP interceptors, automatic retries, and
+existing HTTP client pools/cookies are not shared. Pass cookies explicitly as a
+header when needed. `protocols` must contain unique HTTP tokens; when supplied,
+the server must select one. Handshake headers are managed by the connection.
+Use `ClientSettings.timeoutSettings` to limit the opening handshake, `sendTimeout`
+(default 30 seconds) for writes, and `maxMessageSize` (default 16 MiB) to bound
+incoming frames and assembled messages. URLs must use `ws` or `wss` without URL
+credentials or fragments. Authentication belongs in headers.
 
 ## Client Settings
 

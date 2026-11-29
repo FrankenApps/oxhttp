@@ -6,6 +6,8 @@
 - `IoCompatibleClient`: pass the query string unchanged.
 - `IoCompatibleClient`: send no body if nothing was written.
 - Add `noProxy` to `ProxySettings.proxy` and `StaticProxy` to bypass a custom proxy for some hosts.
+- Add `RhttpWebsocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
+- Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.
 
 ## 0.18.0
 

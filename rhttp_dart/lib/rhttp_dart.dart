@@ -4,6 +4,9 @@ export 'src/client/compatible_client.dart'
     show RhttpCompatibleClient, RhttpWrappedClientException;
 export 'src/client/io/io_client.dart' show IoCompatibleClient;
 export 'src/client/rhttp_client.dart' show RhttpClient;
+export 'src/client/rhttp_websocket_connection.dart'
+    show RhttpWebsocketConnection;
+export 'src/model/websocket.dart';
 export 'src/interceptor/interceptor.dart'
     show
         Interceptor,

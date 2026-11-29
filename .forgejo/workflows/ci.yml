@@ -38,6 +38,12 @@ jobs:
       - name: Analyze
         run: flutter analyze rhttp rhttp_dart
 
+      - name: Test Rust WebSocket protocol and lifecycle
+        run: cargo test --locked
+        working-directory: rhttp_dart/rust
+        env:
+          RUSTFLAGS: '--cfg reqwest_unstable'
+
       - name: Test rhttp_dart
         run: dart test
         working-directory: rhttp_dart
