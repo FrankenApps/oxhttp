@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:rhttp/rhttp.dart';
 
 import '../mocks.dart';
@@ -44,6 +47,83 @@ void main() {
         'cookie1=value1; Path=/',
         'cookie2=value2; Path=/',
       ],
+    });
+  });
+
+  group('request body', () {
+    /// Sends [request] and returns the body and headers passed to rhttp.
+    Future<(HttpBody?, Map<String, String>)> capture(
+      BaseRequest request,
+    ) async {
+      clearInteractions(mockRhttpClient);
+      mockRhttpClient.mockStreamResponse();
+      await RhttpCompatibleClient.of(mockRhttpClient).send(request);
+      final captured = verify(
+        () => mockRhttpClient.requestStream(
+          method: any(named: 'method'),
+          url: any(named: 'url'),
+          headers: captureAny(named: 'headers'),
+          body: captureAny(named: 'body'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).captured;
+      final headers = captured[0] as HttpHeaders;
+      return (
+        captured[1] as HttpBody?,
+        headers.toMapList().map(
+          (key, value) => MapEntry(key.toLowerCase(), value.join(', ')),
+        ),
+      );
+    }
+
+    test('Should send an in-memory body as bytes', () async {
+      final (body, _) = await capture(
+        Request('POST', Uri.parse('https://example.com'))..body = 'hello',
+      );
+
+      expect(body, isA<HttpBodyBytes>());
+      expect((body as HttpBodyBytes).bytes, utf8.encode('hello'));
+    });
+
+    test('Should stream the body of a StreamedRequest', () async {
+      final request = StreamedRequest('POST', Uri.parse('https://example.com'))
+        ..contentLength = 5;
+      request.sink
+        ..add(utf8.encode('hello'))
+        ..close();
+
+      final (body, _) = await capture(request);
+
+      expect(body, isA<HttpBodyBytesStream>());
+      body as HttpBodyBytesStream;
+      expect(body.length, 5);
+      expect(utf8.decode(await body.stream.expand((e) => e).toList()), 'hello');
+    });
+
+    test('Should not attach a stream to an empty StreamedRequest', () async {
+      final request = StreamedRequest('GET', Uri.parse('https://example.com'))
+        ..contentLength = 0;
+      request.sink.close();
+
+      final (body, _) = await capture(request);
+
+      expect(body, isA<HttpBodyBytes>());
+      expect((body as HttpBodyBytes).bytes, isEmpty);
+    });
+
+    test('Should stream a MultipartRequest with its boundary header', () async {
+      final request = MultipartRequest('POST', Uri.parse('https://example.com'))
+        ..fields['a'] = 'b';
+
+      final (body, headers) = await capture(request);
+
+      expect(body, isA<HttpBodyBytesStream>());
+      body as HttpBodyBytesStream;
+      expect(body.length, request.contentLength);
+      final boundary = headers['content-type']!.split('boundary=').last;
+      final sent = utf8.decode(await body.stream.expand((e) => e).toList());
+      expect(sent, contains('--$boundary'));
+      expect(sent.length, request.contentLength);
     });
   });
 }

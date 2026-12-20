@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:http/http.dart';
 import 'package:rhttp/src/client/rhttp_client.dart';
 import 'package:rhttp/src/interceptor/interceptor.dart';
@@ -17,6 +19,10 @@ import 'package:rhttp/src/model/settings.dart';
 ///   that is only documented in StackOverflow (as of writing this).
 /// - no support for cancellation
 /// - no out-of-the-box support for multipart requests
+///
+/// Bodies of [StreamedRequest]s and [MultipartRequest]s are streamed instead of
+/// being buffered in memory. As a stream can only be read once, such requests
+/// cannot be repeated by the `RetryInterceptor`.
 class RhttpCompatibleClient with BaseClient {
   /// The actual client that is used to make requests.
   final RhttpClient client;
@@ -71,11 +77,24 @@ class RhttpCompatibleClient with BaseClient {
     }
 
     try {
+      // Finalize before reading the headers: e.g. `MultipartRequest` only sets
+      // its content-type (including the boundary) during finalization.
+      final bodyStream = request.finalize();
+      final body = switch (request) {
+        // The body is in memory already. Sending it as bytes avoids a copy and
+        // keeps the request replayable, e.g. for the `RetryInterceptor`.
+        Request() => HttpBody.bytes(request.bodyBytes),
+        BaseRequest(contentLength: 0) => HttpBody.bytes(Uint8List(0)),
+        // Send the body while it is being read (e.g. a file upload) instead of
+        // buffering all of it in memory first.
+        _ => HttpBody.stream(bodyStream, length: request.contentLength),
+      };
+
       final response = await client.requestStream(
         method: HttpMethod(request.method.toUpperCase()),
         url: request.url.toString(),
         headers: HttpHeaders.rawMap(request.headers),
-        body: HttpBody.bytes(await request.finalize().toBytes()),
+        body: body,
         cancelToken: cancelToken,
       );
 
