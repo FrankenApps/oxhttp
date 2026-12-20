@@ -1,3 +1,7 @@
+## Unreleased
+
+- Android: apply the Kotlin Android plugin only if AGP's built-in Kotlin is off, which fixes builds with AGP 9.
+
 ## 0.18.0
 
 - feat: restore previous behavior of trusting root certificates from webpki-roots broken by 0.17.0

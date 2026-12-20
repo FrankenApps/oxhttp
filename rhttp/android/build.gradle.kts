@@ -35,7 +35,19 @@ plugins {
     id("com.android.library")
 }
 
-apply(plugin = "org.jetbrains.kotlin.android")
+// AGP 9 compiles Kotlin itself ("built-in Kotlin"), and applying the Kotlin
+// Android plugin on top of it fails. Apps can opt out with
+// `android.builtInKotlin=false`, in which case the plugin is required again,
+// just like on AGP 8.
+val agpMajorVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION
+    .substringBefore('.')
+    .toInt()
+val builtInKotlin = agpMajorVersion >= 9 &&
+    providers.gradleProperty("android.builtInKotlin").orNull?.toBoolean() != false
+
+if (!builtInKotlin) {
+    apply(plugin = "org.jetbrains.kotlin.android")
+}
 
 android {
     namespace = "com.flutter_rust_bridge.rhttp"
@@ -61,9 +73,13 @@ android {
     }
 }
 
-project.extensions.configure(org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension::class.java) {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+// The Kotlin Android extension only exists if the Kotlin Android plugin is
+// applied. With built-in Kotlin, the JVM target follows compileOptions above.
+pluginManager.withPlugin("org.jetbrains.kotlin.android") {
+    extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension> {
+        compilerOptions {
+            jvmTarget = JvmTarget.JVM_17
+        }
     }
 }
 
