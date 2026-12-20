@@ -3,10 +3,15 @@ use std::{fmt, sync::Mutex, time::Duration};
 
 use flutter_rust_bridge::frb;
 use futures_util::{SinkExt, StreamExt};
-use reqwest::header::{HeaderName, HeaderValue};
-use reqwest_websocket::{Message, Upgrade, WebSocket};
+use reqwest::header::{self, HeaderName, HeaderValue};
 use tokio::sync::{mpsc, oneshot};
+use tokio_tungstenite::{tungstenite, WebSocketStream};
 use tokio_util::sync::CancellationToken;
+use tungstenite::{
+    handshake::{client::generate_key, derive_accept_key},
+    protocol::{CloseFrame, Role, WebSocketConfig},
+    Message,
+};
 
 use crate::{
     api::client::{ClientSettings, RequestClient},
@@ -48,22 +53,27 @@ fn error(kind: WebsocketErrorKind, message: impl Into<String>) -> WebsocketError
 fn closed() -> WebsocketError {
     error(WebsocketErrorKind::Closed, "WebSocket is closed")
 }
-fn map_error(e: reqwest_websocket::Error) -> WebsocketError {
+// Debug includes the underlying TLS / IO / protocol cause, unlike Display.
+fn map_reqwest_error(e: reqwest::Error) -> WebsocketError {
+    let kind = if e.is_timeout() {
+        WebsocketErrorKind::Timeout
+    } else {
+        WebsocketErrorKind::Connection
+    };
+    error(kind, format!("{e:?}"))
+}
+fn map_error(e: tungstenite::Error) -> WebsocketError {
     let kind = match &e {
-        reqwest_websocket::Error::Reqwest(e) if e.is_timeout() => WebsocketErrorKind::Timeout,
-        reqwest_websocket::Error::Reqwest(_) => WebsocketErrorKind::Connection,
-        reqwest_websocket::Error::Handshake(_) => WebsocketErrorKind::Handshake,
-        reqwest_websocket::Error::Tungstenite(
-            tungstenite::Error::Io(_)
-            | tungstenite::Error::Protocol(
-                tungstenite::error::ProtocolError::ResetWithoutClosingHandshake,
-            ),
+        tungstenite::Error::Io(_)
+        | tungstenite::Error::Protocol(
+            tungstenite::error::ProtocolError::ResetWithoutClosingHandshake,
         ) => WebsocketErrorKind::Connection,
         _ => WebsocketErrorKind::Protocol,
     };
-    // Debug includes the underlying TLS / IO / protocol cause, unlike Display.
     error(kind, format!("{e:?}"))
 }
+
+type WebSocket = WebSocketStream<reqwest::Upgraded>;
 
 #[derive(Clone, Debug)]
 pub enum WebsocketMessage {
@@ -111,7 +121,7 @@ pub async fn websocket_connect(
     close_timeout_ms: u32,
     send_timeout_ms: u32,
 ) -> Result<WebsocketHandle, WebsocketError> {
-    let parsed = reqwest::Url::parse(&url)
+    let mut parsed = reqwest::Url::parse(&url)
         .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
     if !matches!(parsed.scheme(), "ws" | "wss")
         || parsed.host_str().is_none()
@@ -147,7 +157,14 @@ pub async fn websocket_connect(
     settings.redirect_settings = Some(crate::api::client::RedirectSettings::NoRedirect);
     let client = RequestClient::new(settings)
         .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
-    let mut request = client.client.get(parsed);
+    // The upgrade is a plain HTTP request; both schemes are special, so this cannot fail.
+    let http_scheme = if parsed.scheme() == "ws" {
+        "http"
+    } else {
+        "https"
+    };
+    parsed.set_scheme(http_scheme).unwrap();
+    let mut request = client.client.get(parsed).version(reqwest::Version::HTTP_11);
     for (name, value) in headers {
         let name = HeaderName::from_bytes(name.as_bytes())
             .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
@@ -163,23 +180,32 @@ pub async fn websocket_connect(
             .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
         request = request.header(name, value);
     }
-    let config = tungstenite::protocol::WebSocketConfig::default()
-        .max_message_size(Some(max_message_size as usize))
-        .max_frame_size(Some(max_message_size as usize));
-    let response = request
-        .upgrade()
-        .protocols(protocols)
-        .web_socket_config(config)
-        .send()
-        .await
-        .map_err(map_error)?;
+    // RFC 6455, section 4.1: the opening handshake.
+    let key = generate_key();
+    request = request
+        .header(header::CONNECTION, "upgrade")
+        .header(header::UPGRADE, "websocket")
+        .header(header::SEC_WEBSOCKET_VERSION, "13")
+        .header(header::SEC_WEBSOCKET_KEY, &key);
+    if !protocols.is_empty() {
+        // Validated as tokens above, so this is a valid header value.
+        request = request.header(header::SEC_WEBSOCKET_PROTOCOL, protocols.join(", "));
+    }
+    let response = request.send().await.map_err(map_reqwest_error)?;
     let status = response.status().as_u16();
-    let socket = response.into_websocket().await.map_err(|e| {
-        let mut e = map_error(e);
+    let with_status = |mut e: WebsocketError| {
         e.status_code = Some(status);
         e
-    })?;
-    let protocol = socket.protocol().map(str::to_owned);
+    };
+    let protocol = validate_handshake(&response, &key, &protocols).map_err(with_status)?;
+    let upgraded = response
+        .upgrade()
+        .await
+        .map_err(|e| with_status(map_reqwest_error(e)))?;
+    let config = WebSocketConfig::default()
+        .max_message_size(Some(max_message_size as usize))
+        .max_frame_size(Some(max_message_size as usize));
+    let socket = WebSocketStream::from_raw_socket(upgraded, Role::Client, Some(config)).await;
     let (commands, receiver) = mpsc::channel(32);
     Ok(WebsocketHandle {
         session: Mutex::new(Some(Session {
@@ -192,6 +218,58 @@ pub async fn websocket_connect(
         close_timeout: Duration::from_millis(close_timeout_ms.into()),
         send_timeout: Duration::from_millis(send_timeout_ms.into()),
     })
+}
+
+/// Checks the server's handshake response and returns the selected subprotocol.
+fn validate_handshake(
+    response: &reqwest::Response,
+    key: &str,
+    protocols: &[String],
+) -> Result<Option<String>, WebsocketError> {
+    let fail = |message: String| Err(error(WebsocketErrorKind::Handshake, message));
+    if response.version() != reqwest::Version::HTTP_11 {
+        return fail(format!(
+            "Expected an HTTP/1.1 response, but got {:?}",
+            response.version()
+        ));
+    }
+    if response.status() != reqwest::StatusCode::SWITCHING_PROTOCOLS {
+        return fail(format!("Unexpected status code: {}", response.status()));
+    }
+    let headers = response.headers();
+    let get = |name: &HeaderName| headers.get(name).and_then(|v| v.to_str().ok());
+    // `Connection` is a token list, e.g. `keep-alive, Upgrade`.
+    let connection_upgrade = headers
+        .get_all(header::CONNECTION)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(','))
+        .any(|token| token.trim().eq_ignore_ascii_case("upgrade"));
+    if !connection_upgrade {
+        return fail(format!(
+            "Expected `Connection: upgrade`, but got {:?}",
+            get(&header::CONNECTION)
+        ));
+    }
+    if !get(&header::UPGRADE).is_some_and(|v| v.eq_ignore_ascii_case("websocket")) {
+        return fail(format!(
+            "Expected `Upgrade: websocket`, but got {:?}",
+            get(&header::UPGRADE)
+        ));
+    }
+    if get(&header::SEC_WEBSOCKET_ACCEPT) != Some(derive_accept_key(key.as_bytes()).as_str()) {
+        return fail(format!(
+            "Invalid Sec-WebSocket-Accept: {:?}",
+            get(&header::SEC_WEBSOCKET_ACCEPT)
+        ));
+    }
+    // The server must select one of the requested subprotocols, or none if none was requested.
+    let protocol = get(&header::SEC_WEBSOCKET_PROTOCOL).map(str::to_owned);
+    match &protocol {
+        None if !protocols.is_empty() => fail("Expected the server to select a subprotocol".into()),
+        Some(p) if !protocols.contains(p) => fail(format!("Unexpected subprotocol: {p}")),
+        _ => Ok(protocol),
+    }
 }
 
 fn is_token(b: u8) -> bool {
@@ -248,7 +326,7 @@ async fn run_session(
                         let _ = command.reply.send(Err(closed()));
                         continue;
                     }
-                    if matches!(command.message, Message::Close { .. }) {
+                    if matches!(command.message, Message::Close(_)) {
                         close_deadline = Some(tokio::time::Instant::now() + close_timeout);
                     }
                     let timeout = if close_deadline.is_some() { close_timeout.min(send_timeout) } else { send_timeout };
@@ -261,7 +339,7 @@ async fn run_session(
                 message = session.socket.next() => {
                     match message {
                         Some(Ok(Message::Text(text))) => {
-                            if !emit(WebsocketEvent::Message(WebsocketMessage::Text(text))) { return Ok(()) }
+                            if !emit(WebsocketEvent::Message(WebsocketMessage::Text(text.as_str().to_owned()))) { return Ok(()) }
                         }
                         Some(Ok(Message::Binary(bytes))) => {
                             if !emit(WebsocketEvent::Message(WebsocketMessage::Binary(bytes.to_vec()))) { return Ok(()) }
@@ -272,13 +350,18 @@ async fn run_session(
                                 .map_err(|_| error(WebsocketErrorKind::Timeout, "WebSocket pong timed out"))?.map_err(map_error)?;
                         }
                         Some(Ok(Message::Pong(_))) => {}
-                        Some(Ok(Message::Close { code, reason })) => {
+                        Some(Ok(Message::Close(frame))) => {
                             // Flush the automatic close reply before dropping the transport.
                             tokio::time::timeout(close_timeout, session.socket.flush()).await
                                 .map_err(|_| error(WebsocketErrorKind::Timeout, "WebSocket close reply timed out"))?.map_err(map_error)?;
-                            emit(WebsocketEvent::Closed { code: code.into(), reason });
+                            // A close frame without a status code is reported as a normal closure.
+                            let (code, reason) = frame
+                                .map_or((1000, String::new()), |f| (f.code.into(), f.reason.as_str().to_owned()));
+                            emit(WebsocketEvent::Closed { code, reason });
                             return Ok(());
                         }
+                        // Raw frames are only produced when writing, never when reading.
+                        Some(Ok(Message::Frame(_))) => {}
                         Some(Err(e)) => return Err(map_error(e)),
                         None => return Err(error(WebsocketErrorKind::Connection, "WebSocket ended without a close frame")),
                     }
@@ -316,7 +399,7 @@ pub async fn websocket_send(
     command(
         handle,
         match message {
-            WebsocketMessage::Text(text) => Message::Text(text),
+            WebsocketMessage::Text(text) => Message::Text(text.into()),
             WebsocketMessage::Binary(bytes) => Message::Binary(bytes.into()),
         },
     )
@@ -336,10 +419,10 @@ pub async fn websocket_close(
     }
     command(
         handle,
-        Message::Close {
+        Message::Close(Some(CloseFrame {
             code: code.into(),
-            reason,
-        },
+            reason: reason.into(),
+        })),
     )
     .await
 }
@@ -540,6 +623,64 @@ mod tests {
             .unwrap();
         assert!(events.recv().await.is_none());
         server.await.unwrap();
+    }
+
+    fn handshake_response(status: u16, headers: &[(&str, &str)]) -> reqwest::Response {
+        let mut response = tungstenite::http::Response::builder().status(status);
+        for (name, value) in headers {
+            response = response.header(*name, *value);
+        }
+        response.body(Vec::<u8>::new()).unwrap().into()
+    }
+
+    #[test]
+    fn validates_handshake_response() {
+        let key = generate_key();
+        let accept = derive_accept_key(key.as_bytes());
+        let valid = [
+            ("connection", "keep-alive, Upgrade"),
+            ("upgrade", "WebSocket"),
+            ("sec-websocket-accept", accept.as_str()),
+        ];
+        let validate = |status, headers: &[(&str, &str)], protocols: &[&str]| {
+            let protocols: Vec<String> = protocols.iter().map(|p| p.to_string()).collect();
+            validate_handshake(&handshake_response(status, headers), &key, &protocols)
+        };
+        let with = |extra: (&'static str, &'static str)| {
+            let mut headers = valid.to_vec();
+            headers.push(extra);
+            headers
+        };
+
+        assert_eq!(validate(101, &valid, &[]).unwrap(), None);
+        assert_eq!(
+            validate(101, &with(("sec-websocket-protocol", "b")), &["a", "b"]).unwrap(),
+            Some("b".to_owned())
+        );
+
+        type Case<'a> = (u16, Vec<(&'a str, &'a str)>, &'a [&'a str]);
+        let failures: [Case; 7] = [
+            (200, valid.to_vec(), &[]),
+            (101, valid[1..].to_vec(), &[]),
+            (101, vec![valid[0], valid[2]], &[]),
+            (
+                101,
+                vec![valid[0], valid[1], ("sec-websocket-accept", "wrong")],
+                &[],
+            ),
+            (101, valid.to_vec(), &["a"]),
+            (101, with(("sec-websocket-protocol", "c")), &["a", "b"]),
+            (101, with(("sec-websocket-protocol", "a")), &[]),
+        ];
+        for (status, headers, protocols) in failures {
+            assert!(matches!(
+                validate(status, &headers, protocols),
+                Err(WebsocketError {
+                    kind: WebsocketErrorKind::Handshake,
+                    ..
+                })
+            ));
+        }
     }
 
     #[test]

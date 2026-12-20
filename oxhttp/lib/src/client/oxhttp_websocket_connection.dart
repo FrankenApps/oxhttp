@@ -25,8 +25,8 @@ class OxhttpWebsocketConnection {
   final String? protocol;
 
   /// The peer's close code, or 1006 for an abnormal termination.
-  /// The underlying WebSocket library normalizes a peer close frame without
-  /// a status code to 1000.
+  ///
+  /// A peer close frame without a status code is reported as 1000.
   int? get closeCode => _closeCode;
   int? _closeCode;
 
