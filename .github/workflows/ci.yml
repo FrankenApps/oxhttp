@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  # Supported: the current and the previous minor Flutter stable release.
+  # OLDEST is the first release of the previous minor (3.47.0, Dart 3.13),
+  # which is the minimum allowed by the pubspec constraints.
+  # NEWEST is the latest release of the current minor.
+  FLUTTER_VERSION_OLDEST: "3.47.0"
+  FLUTTER_VERSION_NEWEST: "3.50.3"
+  # Needed by every build of the Rust crate (cargo test and the build hook).
+  RUSTFLAGS: '--cfg reqwest_unstable'
+
+jobs:
+  test:
+    name: Test (newest Flutter version)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Rust itself comes from rustup, which is preinstalled on the runner;
+      # the pinned toolchain from oxhttp/rust/rust-toolchain.toml is installed
+      # automatically on first use.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION_NEWEST }}
+          cache: true
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: oxhttp/rust
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Check format
+        run: dart format --set-exit-if-changed oxhttp_flutter/lib oxhttp_flutter/test oxhttp
+
+      - name: Analyze
+        run: flutter analyze oxhttp_flutter oxhttp
+
+      - name: Test Rust WebSocket protocol and lifecycle
+        run: cargo test --locked
+        working-directory: oxhttp/rust
+
+      - name: Test oxhttp
+        run: dart test
+        working-directory: oxhttp
+
+      - name: Test oxhttp_flutter
+        run: flutter test
+        working-directory: oxhttp_flutter
+
+  test_legacy:
+    name: Test (oldest Flutter version)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION_OLDEST }}
+          cache: true
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: oxhttp/rust
+
+      - name: Downgrade
+        run: flutter pub downgrade
+
+      - name: Test oxhttp
+        run: dart test
+        working-directory: oxhttp
+
+      - name: Test oxhttp_flutter
+        run: flutter test
+        working-directory: oxhttp_flutter
