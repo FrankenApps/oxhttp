@@ -1,5 +1,5 @@
 import 'package:benchmark/benchmark.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BenchmarkCard extends StatelessWidget {
   final BenchmarkMetadata benchmark;

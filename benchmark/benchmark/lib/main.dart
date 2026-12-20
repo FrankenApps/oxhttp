@@ -6,7 +6,7 @@ import 'package:benchmark/widgets/benchmark_card.dart';
 import 'package:benchmark/widgets/benchmark_section.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart';
 import 'package:http/io_client.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
