@@ -23,10 +23,7 @@ migrate_working_dir/
 
 # Flutter/Dart/Pub related
 # Libraries should not include pubspec.lock, per https://dart.dev/guides/libraries/private-files#pubspeclock.
-/rhttp/pubspec.lock
+/oxhttp_flutter/pubspec.lock
 **/doc/api/
 .dart_tool/
 build/
-
-# FVM Version Cache
-.fvm/

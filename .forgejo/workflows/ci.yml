@@ -7,11 +7,15 @@ on:
     branches: [ main ]
 
 env:
-  # Flutter 3.38.1 is the first stable release shipping with Dart 3.10,
-  # which is the minimum required by the build hook dependencies
-  # (hooks ^2.0.2 and code_assets both require Dart >=3.10.0).
-  FLUTTER_VERSION_OLDEST: "3.38.1"
-  FLUTTER_VERSION_NEWEST: "3.41.9"
+  # Only the current minor Flutter stable release is supported.
+  # OLDEST is its first release (3.50.0, Dart 3.14), which is the minimum
+  # allowed by the pubspec constraints. NEWEST is its latest release.
+  FLUTTER_VERSION_OLDEST: "3.50.0"
+  FLUTTER_VERSION_NEWEST: "3.50.3"
+  # Only used as the build environment (git, curl, xz, C toolchain for the
+  # Rust build). There are no prebuilt images for the supported Flutter
+  # versions, so the exact version is installed from the official archive.
+  CI_IMAGE: "ghcr.io/cirruslabs/flutter:3.44.0"
 
 jobs:
   test:
@@ -19,10 +23,17 @@ jobs:
     runs-on: self-hosted
 
     container:
-      image: ghcr.io/cirruslabs/flutter:${{ env.FLUTTER_VERSION_NEWEST }}
+      image: ${{ env.CI_IMAGE }}
 
     steps:
       - uses: https://codeberg.org/Tienisto/checkout@v0.1.0
+
+      - name: Install Flutter ${{ env.FLUTTER_VERSION_NEWEST }}
+        run: |
+          curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION_NEWEST}-stable.tar.xz" | tar -xJ -C "$HOME"
+          git config --global --add safe.directory "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          "$HOME/flutter/bin/flutter" --version
 
       - name: Install Rust
         run: |
@@ -33,34 +44,41 @@ jobs:
         run: flutter pub get
 
       - name: Check format
-        run: dart format --set-exit-if-changed rhttp/lib rhttp/test rhttp_dart
+        run: dart format --set-exit-if-changed oxhttp_flutter/lib oxhttp_flutter/test oxhttp
 
       - name: Analyze
-        run: flutter analyze rhttp rhttp_dart
+        run: flutter analyze oxhttp_flutter oxhttp
 
       - name: Test Rust WebSocket protocol and lifecycle
         run: cargo test --locked
-        working-directory: rhttp_dart/rust
+        working-directory: oxhttp/rust
         env:
           RUSTFLAGS: '--cfg reqwest_unstable'
 
-      - name: Test rhttp_dart
+      - name: Test oxhttp
         run: dart test
-        working-directory: rhttp_dart
+        working-directory: oxhttp
 
-      - name: Test rhttp
+      - name: Test oxhttp_flutter
         run: flutter test
-        working-directory: rhttp
+        working-directory: oxhttp_flutter
 
   test_legacy:
     name: Test (oldest Flutter version)
     runs-on: self-hosted
 
     container:
-      image: ghcr.io/cirruslabs/flutter:${{ env.FLUTTER_VERSION_OLDEST }}
+      image: ${{ env.CI_IMAGE }}
 
     steps:
       - uses: https://codeberg.org/Tienisto/checkout@v0.1.0
+
+      - name: Install Flutter ${{ env.FLUTTER_VERSION_OLDEST }}
+        run: |
+          curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION_OLDEST}-stable.tar.xz" | tar -xJ -C "$HOME"
+          git config --global --add safe.directory "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          "$HOME/flutter/bin/flutter" --version
 
       - name: Install Rust
         run: |
@@ -70,10 +88,10 @@ jobs:
       - name: Downgrade
         run: flutter pub downgrade
 
-      - name: Test rhttp_dart
+      - name: Test oxhttp
         run: dart test
-        working-directory: rhttp_dart
+        working-directory: oxhttp
 
-      - name: Test rhttp
+      - name: Test oxhttp_flutter
         run: flutter test
-        working-directory: rhttp
+        working-directory: oxhttp_flutter

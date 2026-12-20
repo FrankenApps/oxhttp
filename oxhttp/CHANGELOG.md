@@ -1,0 +1,11 @@
+## Unreleased
+
+- **BREAKING**: Renamed the package from `rhttp_dart` to `oxhttp` (this project is now a fork of `rhttp`). Import `package:oxhttp/oxhttp.dart`.
+- **BREAKING**: Renamed all `Rhttp*` classes to `Oxhttp*` (e.g. `Rhttp` to `Oxhttp`, `RhttpClient` to `OxhttpClient`, `RhttpException` to `OxhttpException`).
+- **BREAKING**: Require Dart 3.13.
+- Add `OxhttpWebsocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
+- Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.
+
+## 0.1.0
+
+- Initial version.
