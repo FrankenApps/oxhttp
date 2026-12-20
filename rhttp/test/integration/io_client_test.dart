@@ -2,6 +2,7 @@ import 'dart:io' as io;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:rhttp/rhttp.dart';
 import 'package:rhttp/src/client/io/io_request.dart';
 
 import '../mocks.dart';
@@ -54,6 +55,34 @@ void main() {
       final response = await request.close();
 
       expect(response.persistentConnection, isFalse);
+    });
+  });
+
+  group('request', () {
+    /// The URL and body passed to rhttp for the last request.
+    (String, HttpBody?) captured() {
+      final captured = verify(
+        () => mockRhttpClient.requestStream(
+          method: any(named: 'method'),
+          url: captureAny(named: 'url'),
+          headers: any(named: 'headers'),
+          body: captureAny(named: 'body'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).captured;
+      return (captured[0] as String, captured[1] as HttpBody?);
+    }
+
+    test('Should pass the query string unchanged', () async {
+      mockRhttpClient.mockStreamResponse();
+      // Encoded characters, characters that form encoding would escape,
+      // and a repeated key must all survive as is (e.g. for signed URLs).
+      const url = 'https://example.com/a?sig=x%2By%3D&path=/b&k=1&k=2';
+      final request = RhttpIoRequest(mockRhttpClient, 'GET', Uri.parse(url));
+
+      await request.close();
+
+      expect(captured().$1, url);
     });
   });
 }

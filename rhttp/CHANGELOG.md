@@ -3,6 +3,7 @@
 - Android: apply the Kotlin Android plugin only if AGP's built-in Kotlin is off, which fixes builds with AGP 9.
 - `RhttpCompatibleClient` streams the bodies of `StreamedRequest`s and `MultipartRequest`s instead of buffering them.
 - `IoCompatibleClient`: implement `compressionState` and `persistentConnection` on responses.
+- `IoCompatibleClient`: pass the query string unchanged.
 
 ## 0.18.0
 

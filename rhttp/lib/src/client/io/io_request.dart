@@ -44,13 +44,15 @@ class RhttpIoRequest implements HttpClientRequest {
 
     final response = client.requestStream(
       method: HttpMethod(method.toUpperCase()),
-      url: '${uri.scheme}://${uri.host}:${uri.port}${uri.path}',
+      // Pass the query as is: splitting it into `uri.queryParameters` decodes
+      // it, and re-encoding it changes it (e.g. `/` becomes `%2F`, repeated
+      // keys collapse), which breaks signed URLs.
+      url: uri.toString(),
       headers: HttpHeaders.list([
         for (final entry in headers.headers.entries)
           for (final value in entry.value) (entry.key, value),
         if (contentLength != -1) ('content-length', contentLength.toString()),
       ]),
-      query: uri.queryParameters,
       body: HttpBody.stream(_controller.stream),
       cancelToken: _cancelToken,
     );
