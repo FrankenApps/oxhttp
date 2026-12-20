@@ -942,9 +942,11 @@ impl SseDecode for crate::api::client::CustomProxy {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_condition = <crate::api::client::ProxyCondition>::sse_decode(deserializer);
+        let mut var_noProxy = <Vec<String>>::sse_decode(deserializer);
         return crate::api::client::CustomProxy {
             url: var_url,
             condition: var_condition,
+            no_proxy: var_noProxy,
         };
     }
 }
@@ -1891,6 +1893,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::client::CustomProxy {
         [
             self.url.into_into_dart().into_dart(),
             self.condition.into_into_dart().into_dart(),
+            self.no_proxy.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2589,6 +2592,7 @@ impl SseEncode for crate::api::client::CustomProxy {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.url, serializer);
         <crate::api::client::ProxyCondition>::sse_encode(self.condition, serializer);
+        <Vec<String>>::sse_encode(self.no_proxy, serializer);
     }
 }
 

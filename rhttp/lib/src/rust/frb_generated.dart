@@ -1326,11 +1326,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CustomProxy dco_decode_custom_proxy(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return CustomProxy(
       url: dco_decode_String(arr[0]),
       condition: dco_decode_proxy_condition(arr[1]),
+      noProxy: dco_decode_list_String(arr[2]),
     );
   }
 
@@ -2314,7 +2315,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_url = sse_decode_String(deserializer);
     var var_condition = sse_decode_proxy_condition(deserializer);
-    return CustomProxy(url: var_url, condition: var_condition);
+    var var_noProxy = sse_decode_list_String(deserializer);
+    return CustomProxy(
+      url: var_url,
+      condition: var_condition,
+      noProxy: var_noProxy,
+    );
   }
 
   @protected
@@ -3535,6 +3541,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.url, serializer);
     sse_encode_proxy_condition(self.condition, serializer);
+    sse_encode_list_String(self.noProxy, serializer);
   }
 
   @protected

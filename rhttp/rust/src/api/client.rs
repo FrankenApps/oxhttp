@@ -35,6 +35,8 @@ pub enum ProxySettings {
 pub struct CustomProxy {
     pub url: String,
     pub condition: ProxyCondition,
+    /// Hosts that bypass this proxy, in the format of `NO_PROXY` entries.
+    pub no_proxy: Vec<String>,
 }
 
 pub enum ProxyCondition {
@@ -140,15 +142,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, RhttpError> 
                 ProxySettings::NoProxy => client = client.no_proxy(),
                 ProxySettings::CustomProxyList(proxies) => {
                     for proxy in proxies {
-                        let proxy = match proxy.condition {
-                            ProxyCondition::Http => reqwest::Proxy::http(&proxy.url),
-                            ProxyCondition::Https => reqwest::Proxy::https(&proxy.url),
-                            ProxyCondition::All => reqwest::Proxy::all(&proxy.url),
-                        }
-                        .map_err(|e| {
-                            RhttpError::RhttpUnknownError(format!("Error creating proxy: {e:?}"))
-                        })?;
-                        client = client.proxy(proxy);
+                        client = client.proxy(create_proxy(proxy)?);
                     }
                 }
             }
@@ -335,6 +329,18 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, RhttpError> 
         throw_on_status_code: settings.throw_on_status_code,
         cancel_token: CancellationToken::new(),
     })
+}
+
+fn create_proxy(proxy: CustomProxy) -> Result<reqwest::Proxy, RhttpError> {
+    let reqwest_proxy = match proxy.condition {
+        ProxyCondition::Http => reqwest::Proxy::http(&proxy.url),
+        ProxyCondition::Https => reqwest::Proxy::https(&proxy.url),
+        ProxyCondition::All => reqwest::Proxy::all(&proxy.url),
+    }
+    .map_err(|e| RhttpError::RhttpUnknownError(format!("Error creating proxy: {e:?}")))?;
+
+    // `from_string` returns `None` for an empty list, which keeps the default.
+    Ok(reqwest_proxy.no_proxy(reqwest::NoProxy::from_string(&proxy.no_proxy.join(","))))
 }
 
 /// The webpki (Mozilla) root certificates bundled with the crate.

@@ -136,12 +136,20 @@ sealed class ProxySettings {
 
   /// Use a single proxy for all requests.
   /// Example: `ProxySettings.proxy('http://localhost:8080')`
-  const factory ProxySettings.proxy(String url) = StaticProxy.all;
+  ///
+  /// Requests to hosts in [noProxy] bypass the proxy, see [StaticProxy.noProxy].
+  const factory ProxySettings.proxy(
+    String url, {
+    List<String> noProxy,
+  }) = StaticProxy.all;
 
   /// Use a single static proxy for specific requests.
+  ///
+  /// Requests to hosts in [noProxy] bypass the proxy, see [StaticProxy.noProxy].
   const factory ProxySettings.static({
     required String url,
     required ProxyCondition condition,
+    List<String> noProxy,
   }) = StaticProxy;
 
   /// Use a list of custom proxies.
@@ -163,19 +171,31 @@ class StaticProxy extends CustomProxy {
   /// Which requests to proxy.
   final ProxyCondition condition;
 
+  /// Hosts that bypass this proxy, e.g. local or LAN hosts that a remote
+  /// proxy cannot reach.
+  ///
+  /// Each entry has the format of a `NO_PROXY` environment variable entry:
+  /// - an IP address (`127.0.0.1`) or a network in CIDR notation
+  ///   (`192.168.0.0/16`),
+  /// - a domain, which also matches its subdomains (`example.com` and
+  ///   `.example.com` both match `www.example.com`),
+  /// - `*` to bypass the proxy for all hosts.
+  final List<String> noProxy;
+
   const StaticProxy({
     required this.url,
     required this.condition,
+    this.noProxy = const [],
   }) : super._();
 
-  const StaticProxy.http(String url)
-    : this(url: url, condition: ProxyCondition.onlyHttp);
+  const StaticProxy.http(String url, {List<String> noProxy = const []})
+    : this(url: url, condition: ProxyCondition.onlyHttp, noProxy: noProxy);
 
-  const StaticProxy.https(String url)
-    : this(url: url, condition: ProxyCondition.onlyHttps);
+  const StaticProxy.https(String url, {List<String> noProxy = const []})
+    : this(url: url, condition: ProxyCondition.onlyHttps, noProxy: noProxy);
 
-  const StaticProxy.all(String url)
-    : this(url: url, condition: ProxyCondition.all);
+  const StaticProxy.all(String url, {List<String> noProxy = const []})
+    : this(url: url, condition: ProxyCondition.all, noProxy: noProxy);
 }
 
 class CustomProxyList extends ProxySettings {
@@ -416,6 +436,7 @@ extension on CustomProxy {
           ProxyCondition.onlyHttps => rust_client.ProxyCondition.https,
           ProxyCondition.all => rust_client.ProxyCondition.all,
         },
+        noProxy: s.noProxy,
       ),
     };
   }

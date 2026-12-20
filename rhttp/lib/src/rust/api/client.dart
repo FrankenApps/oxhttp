@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'client.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `create_client`, `new_default`, `new`
+// These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `new_default`, `new`, `webpki_root_certs`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `DynamicDnsSettings`, `DynamicResolver`, `StaticResolver`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `resolve`, `resolve`
 
@@ -127,13 +127,17 @@ class CustomProxy {
   final String url;
   final ProxyCondition condition;
 
+  /// Hosts that bypass this proxy, in the format of `NO_PROXY` entries.
+  final List<String> noProxy;
+
   const CustomProxy({
     required this.url,
     required this.condition,
+    required this.noProxy,
   });
 
   @override
-  int get hashCode => url.hashCode ^ condition.hashCode;
+  int get hashCode => url.hashCode ^ condition.hashCode ^ noProxy.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -141,7 +145,8 @@ class CustomProxy {
       other is CustomProxy &&
           runtimeType == other.runtimeType &&
           url == other.url &&
-          condition == other.condition;
+          condition == other.condition &&
+          noProxy == other.noProxy;
 }
 
 enum ProxyCondition {

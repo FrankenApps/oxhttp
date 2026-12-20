@@ -5,6 +5,7 @@
 - `IoCompatibleClient`: implement `compressionState` and `persistentConnection` on responses.
 - `IoCompatibleClient`: pass the query string unchanged.
 - `IoCompatibleClient`: send no body if nothing was written.
+- Add `noProxy` to `ProxySettings.proxy` and `StaticProxy` to bypass a custom proxy for some hosts.
 
 ## 0.18.0
 

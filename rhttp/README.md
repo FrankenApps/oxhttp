@@ -601,6 +601,21 @@ final client = await RhttpClient.create(
 );
 ```
 
+Bypass the proxy for some hosts, e.g. local or LAN hosts that a remote proxy cannot reach.
+Entries have the format of `NO_PROXY` entries: IP addresses, networks in CIDR notation,
+and domains (which also match their subdomains):
+
+```dart
+final client = await RhttpClient.create(
+  settings: const ClientSettings(
+    proxySettings: ProxySettings.proxy(
+      'http://proxy.example.com:8080',
+      noProxy: ['localhost', '127.0.0.1', '192.168.0.0/16', 'internal.example.com'],
+    ),
+  ),
+);
+```
+
 Only proxy unencrypted HTTP traffic:
 
 ```dart
