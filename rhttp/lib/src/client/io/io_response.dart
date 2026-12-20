@@ -26,7 +26,9 @@ class RhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
 
   @override
   HttpClientResponseCompressionState get compressionState =>
-      throw UnimplementedError();
+      // reqwest decompresses gzip, brotli, deflate and zstd bodies itself and
+      // removes the content-encoding header, so the body is never compressed.
+      HttpClientResponseCompressionState.notCompressed;
 
   @override
   HttpConnectionInfo? get connectionInfo => throw UnimplementedError();
@@ -68,7 +70,12 @@ class RhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   }
 
   @override
-  bool get persistentConnection => throw UnimplementedError();
+  bool get persistentConnection =>
+      // The connection pool is not exposed, so rely on the response header.
+      !(_response.headerMap['connection'] ?? '')
+          .toLowerCase()
+          .split(',')
+          .any((token) => token.trim() == 'close');
 
   @override
   String get reasonPhrase => "";
