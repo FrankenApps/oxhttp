@@ -35,7 +35,9 @@ class RhttpIoRequest implements HttpClientRequest {
 
   bool started = false;
 
-  void startRequest() async {
+  /// Starts the request on the first write, or on [close] if nothing was
+  /// written. [hasBody] is false in the latter case.
+  void startRequest({required bool hasBody}) async {
     if (started) {
       return;
     }
@@ -53,7 +55,10 @@ class RhttpIoRequest implements HttpClientRequest {
           for (final value in entry.value) (entry.key, value),
         if (contentLength != -1) ('content-length', contentLength.toString()),
       ]),
-      body: HttpBody.stream(_controller.stream),
+      // Without anything written, send no body at all: a stream body has an
+      // unknown length even if empty, so e.g. a GET over HTTP/2 would not end
+      // its stream with the headers, which some servers reject.
+      body: hasBody ? HttpBody.stream(_controller.stream) : null,
       cancelToken: _cancelToken,
     );
 
@@ -94,7 +99,7 @@ class RhttpIoRequest implements HttpClientRequest {
   @override
   void add(List<int> data) {
     _controller.add(data);
-    startRequest();
+    startRequest(hasBody: true);
   }
 
   @override
@@ -109,37 +114,37 @@ class RhttpIoRequest implements HttpClientRequest {
   @override
   Future addStream(Stream<List<int>> stream) {
     final future = _controller.addStream(stream);
-    startRequest();
+    startRequest(hasBody: true);
     return future;
   }
 
   @override
   void write(Object? object) {
     _controller.add(utf8.encode(object.toString()));
-    startRequest();
+    startRequest(hasBody: true);
   }
 
   @override
   void writeAll(Iterable objects, [String separator = ""]) {
     _controller.add(utf8.encode(objects.join(separator)));
-    startRequest();
+    startRequest(hasBody: true);
   }
 
   @override
   void writeCharCode(int charCode) {
     _controller.add([charCode]);
-    startRequest();
+    startRequest(hasBody: true);
   }
 
   @override
   void writeln([Object? object = ""]) {
     _controller.add(utf8.encode('$object\n'));
-    startRequest();
+    startRequest(hasBody: true);
   }
 
   @override
   Future<HttpClientResponse> close() async {
-    startRequest();
+    startRequest(hasBody: false);
     final response = await _responseCompleter.future;
     return RhttpIoResponse(response, headers);
   }

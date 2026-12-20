@@ -4,6 +4,7 @@
 - `RhttpCompatibleClient` streams the bodies of `StreamedRequest`s and `MultipartRequest`s instead of buffering them.
 - `IoCompatibleClient`: implement `compressionState` and `persistentConnection` on responses.
 - `IoCompatibleClient`: pass the query string unchanged.
+- `IoCompatibleClient`: send no body if nothing was written.
 
 ## 0.18.0
 

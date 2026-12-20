@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' as io;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +84,37 @@ void main() {
       await request.close();
 
       expect(captured().$1, url);
+    });
+    test('Should send no body if nothing was written', () async {
+      mockRhttpClient.mockStreamResponse();
+      final request = RhttpIoRequest(
+        mockRhttpClient,
+        'GET',
+        Uri.parse('https://example.com'),
+      );
+
+      await request.close();
+
+      expect(captured().$2, isNull);
+    });
+
+    test('Should stream a written body', () async {
+      mockRhttpClient.mockStreamResponse();
+      final request = RhttpIoRequest(
+        mockRhttpClient,
+        'POST',
+        Uri.parse('https://example.com'),
+      );
+
+      request.write('hello');
+      await request.close();
+
+      final body = captured().$2;
+      expect(body, isA<HttpBodyBytesStream>());
+      final bytes = await (body as HttpBodyBytesStream).stream
+          .expand((e) => e)
+          .toList();
+      expect(utf8.decode(bytes), 'hello');
     });
   });
 }
