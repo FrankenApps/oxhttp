@@ -37,6 +37,8 @@ Web is currently not supported.
 ## Table of Contents
 
 - [Getting Started](#getting-started)
+- [Build Environment](#build-environment)
+  - [Debug build of the native library](#-debug-build-of-the-native-library)
 - [Request Basics](#request-basics)
   - [HTTP methods](#-http-methods)
   - [Request query parameters](#-request-query-parameters)
@@ -139,6 +141,32 @@ void main() async {
   print(response.body);
 }
 ```
+
+## Build Environment
+
+### ➤ Debug build of the native library
+
+The Rust part of this package is compiled by a [build hook](https://dart.dev/tools/hooks).
+Build hooks do not know whether your app is built in debug or release mode,
+so the native library is always compiled in release mode (`cargo build --release`),
+also for `dart run` and `dart test`.
+
+To compile it in debug mode instead (`cargo build`, using the crate's `[profile.dev]`),
+add the following to your app's `pubspec.yaml`
+(or to the root `pubspec.yaml` if you use a [pub workspace](https://dart.dev/tools/pub/workspaces)):
+
+```yaml
+hooks:
+  user_defines:
+    oxhttp:
+      debug: true
+```
+
+The key is always placed under `oxhttp`, because that package owns the build hook.
+Changing the value re-runs the build hook automatically.
+
+Note: `--dart-define` values and environment variables are **not** passed to build hooks,
+so `hooks.user_defines` is the only way to change this setting.
 
 ## Request Basics
 

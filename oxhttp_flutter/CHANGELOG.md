@@ -4,6 +4,7 @@
 - **BREAKING**: Renamed all `Rhttp*` classes to `Oxhttp*` (e.g. `Rhttp` to `Oxhttp`, `RhttpClient` to `OxhttpClient`, `RhttpException` to `OxhttpException`).
 - **BREAKING**: Changed the Android namespace from `com.flutter_rust_bridge.rhttp` to `de.frankenapps.oxhttp_flutter`.
 - **BREAKING**: Require Flutter 3.47.
+- Add `hooks.user_defines.oxhttp.debug` to build the native library in debug mode (see "Build Environment" in the README).
 - Android: apply the Kotlin Android plugin only if AGP's built-in Kotlin is off, which fixes builds with AGP 9.
 - `OxhttpCompatibleClient` streams the bodies of `StreamedRequest`s and `MultipartRequest`s instead of buffering them.
 - `IoCompatibleClient`: implement `compressionState` and `persistentConnection` on responses.

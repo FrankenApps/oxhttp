@@ -30,7 +30,20 @@ void main(List<String> args) async {
 
     await RustBuilder(
       assetName: 'src/rust/frb_generated.dart',
+      buildMode: _isDebugBuild(input) ? BuildMode.debug : BuildMode.release,
       extraCargoEnvironmentVariables: cargoEnvironmentVariables,
     ).run(input: input, output: output);
   });
+}
+
+/// Reads `hooks.user_defines.oxhttp.debug` from the app's pubspec.yaml.
+bool _isDebugBuild(BuildInput input) {
+  final debug = input.userDefines['debug'];
+  return switch (debug) {
+    null || false || 'false' => false,
+    true || 'true' => true,
+    _ => throw FormatException(
+      'hooks.user_defines.oxhttp.debug must be true or false, but was: $debug',
+    ),
+  };
 }

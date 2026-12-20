@@ -1,0 +1,12 @@
+# The SchemaStore Cargo schema splits `lints.rust` into a separate file that
+# Taplo (Even Better TOML) cannot resolve, so every `[lints.rust]` entry is
+# reported as invalid: https://github.com/tamasfe/taplo/issues/863
+# Use the self-contained manifest schema published by Cargo itself instead.
+[[rule]]
+include = ["Cargo.toml", "**/Cargo.toml"]
+
+[rule.schema]
+# Schema of Cargo 1.100 (`cargo --version` 1.100.0). Cargo's git tags use the
+# internal crate version, which is one minor ahead, so 1.100 is tag 0.101.0.
+path = "https://raw.githubusercontent.com/rust-lang/cargo/refs/tags/0.101.0/crates/cargo-util-schemas/manifest.schema.json"
+enabled = true
