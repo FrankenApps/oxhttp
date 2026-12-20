@@ -150,6 +150,7 @@ class MockOxhttpClient extends Mock implements OxhttpClient {
     List<(String, String)>? headers,
     int? statusCode,
     Stream<Uint8List>? bodyStream,
+    bool readRequestBody = false,
   }) {
     when<Future<HttpStreamResponse>>(
       () => requestStream(
@@ -163,20 +164,23 @@ class MockOxhttpClient extends Mock implements OxhttpClient {
         onSendProgress: any(named: 'onSendProgress'),
         onReceiveProgress: any(named: 'onReceiveProgress'),
       ),
-    ).thenAnswer((invocation) {
-      return Future.value(
-        HttpStreamResponse(
-          remoteIp: null,
-          request: FakeRequest(),
-          version: HttpVersion.http1_1,
-          statusCode: statusCode ?? 200,
-          headers: headers ?? [],
-          body:
-              bodyStream ??
-              Stream<Uint8List>.fromIterable(
-                [Uint8List.fromList('Fake stream body'.codeUnits)],
-              ),
-        ),
+    ).thenAnswer((invocation) async {
+      // Like a server that responds only after the whole request body.
+      final requestBody = invocation.namedArguments[#body];
+      if (readRequestBody && requestBody is HttpBodyBytesStream) {
+        await requestBody.stream.drain<void>();
+      }
+      return HttpStreamResponse(
+        remoteIp: null,
+        request: FakeRequest(),
+        version: HttpVersion.http1_1,
+        statusCode: statusCode ?? 200,
+        headers: headers ?? [],
+        body:
+            bodyStream ??
+            Stream<Uint8List>.fromIterable(
+              [Uint8List.fromList('Fake stream body'.codeUnits)],
+            ),
       );
     });
   }

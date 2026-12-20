@@ -85,6 +85,7 @@ void main() {
 
       expect(captured().$1, url);
     });
+
     test('Should send no body if nothing was written', () async {
       mockOxhttpClient.mockStreamResponse();
       final request = OxhttpIoRequest(
@@ -115,6 +116,24 @@ void main() {
           .expand((e) => e)
           .toList();
       expect(utf8.decode(bytes), 'hello');
+    });
+
+    test('Should end the body on close', () async {
+      // Without a content length, the body is sent chunked and only ends when
+      // the request is closed. A server that waits for it must get a response.
+      mockOxhttpClient.mockStreamResponse(readRequestBody: true);
+      final request = OxhttpIoRequest(
+        mockOxhttpClient,
+        'POST',
+        Uri.parse('https://example.com'),
+      );
+
+      request.write('hello');
+      final response = await request.close().timeout(
+        const Duration(seconds: 1),
+      );
+
+      expect(response.statusCode, 200);
     });
   });
 }

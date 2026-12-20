@@ -6,6 +6,7 @@
 - Add `hooks.user_defines.oxhttp.debug` to build the native library in debug mode (see "Build Environment" in the README).
 - Add `OxhttpWebsocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
 - Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.
+- `IoCompatibleClient`: end the request body on `close()`.
 
 ## 0.1.0
 

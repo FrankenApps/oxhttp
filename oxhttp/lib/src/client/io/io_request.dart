@@ -141,6 +141,9 @@ class OxhttpIoRequest implements HttpClientRequest {
   @override
   Future<HttpClientResponse> close() async {
     startRequest(hasBody: false);
+    // End the body. Otherwise a body of unknown length (sent chunked) never
+    // ends, and a server waiting for it never responds.
+    unawaited(_controller.close());
     final response = await _responseCompleter.future;
     return OxhttpIoResponse(response, headers);
   }
