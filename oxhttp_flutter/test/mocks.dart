@@ -14,7 +14,12 @@ import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 class MockRustLibApi extends Mock implements RustLibApi {
   /// Creates the mock and registers the fallback values for `any()` matchers.
   MockRustLibApi.createAndRegister() {
-    registerFallbackValue(rust_http.HttpMethod(method: "GET"));
+    registerFallbackValue(
+      rust_http.OxhttpRequest(
+        method: rust_http.HttpMethod(method: "GET"),
+        url: '',
+      ),
+    );
     registerFallbackValue(rust_http.HttpExpectBody.text);
     registerFallbackValue(
       const ClientSettings(
@@ -39,8 +44,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
   }) {
     when<Future<rust_http.HttpResponse>>(
       () => crateApiHttpMakeHttpRequest(
-        method: any(named: 'method'),
-        url: any(named: 'url'),
+        request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
         onCancelToken: any(named: 'onCancelToken'),
         cancelable: any(named: 'cancelable'),
@@ -57,7 +61,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
       if (delay != null) {
         await Future.delayed(delay);
       }
-      onAnswer?.call(invocation.namedArguments[#url]);
+      onAnswer?.call(_url(invocation));
       return Future.value(
         rust_http.HttpResponse(
           remoteIp: null,
@@ -87,14 +91,13 @@ class MockRustLibApi extends Mock implements RustLibApi {
       () => crateApiHttpMakeHttpRequest(
         client: any(named: 'client'),
         settings: any(named: 'settings'),
-        method: any(named: 'method'),
-        url: any(named: 'url'),
+        request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
         onCancelToken: any(named: 'onCancelToken'),
         cancelable: any(named: 'cancelable'),
       ),
     ).thenAnswer((invocation) async {
-      onAnswer(invocation.namedArguments[#url]);
+      onAnswer(_url(invocation));
       return const rust_http.HttpResponse(
         remoteIp: null,
         headers: [],
@@ -112,14 +115,13 @@ class MockRustLibApi extends Mock implements RustLibApi {
   }) {
     when<Future<rust_http.HttpResponse>>(
       () => crateApiHttpMakeHttpRequest(
-        method: any(named: 'method'),
-        url: any(named: 'url'),
+        request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
         onCancelToken: any(named: 'onCancelToken'),
         cancelable: any(named: 'cancelable'),
       ),
     ).thenAnswer((invocation) async {
-      onAnswer(invocation.namedArguments[#url]);
+      onAnswer(_url(invocation));
       throw exception ?? 'Fake error';
     });
   }
@@ -229,6 +231,10 @@ rust_error.OxhttpError fakeOxhttpError(String message) {
 rust_error.OxhttpError fakeCancelError() {
   return const rust_error.OxhttpError.oxhttpCancelError();
 }
+
+/// Returns the URL of a captured [RustLibApi.crateApiHttpMakeHttpRequest] invocation.
+String _url(Invocation invocation) =>
+    (invocation.namedArguments[#request] as rust_http.OxhttpRequest).url;
 
 /// Ignores [url].
 void _noop(String url) {}

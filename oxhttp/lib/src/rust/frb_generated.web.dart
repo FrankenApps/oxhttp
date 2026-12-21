@@ -244,9 +244,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HttpHeaders dco_decode_box_autoadd_http_headers(dynamic raw);
 
   @protected
-  HttpMethod dco_decode_box_autoadd_http_method(dynamic raw);
-
-  @protected
   HttpResponseBody dco_decode_box_autoadd_http_response_body(dynamic raw);
 
   @protected
@@ -254,6 +251,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MultipartPayload dco_decode_box_autoadd_multipart_payload(dynamic raw);
+
+  @protected
+  OxhttpRequest dco_decode_box_autoadd_oxhttp_request(dynamic raw);
 
   @protected
   ProxySettings dco_decode_box_autoadd_proxy_settings(dynamic raw);
@@ -438,6 +438,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OxhttpError dco_decode_oxhttp_error(dynamic raw);
+
+  @protected
+  OxhttpRequest dco_decode_oxhttp_request(dynamic raw);
 
   @protected
   ProxyCondition dco_decode_proxy_condition(dynamic raw);
@@ -687,9 +690,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HttpHeaders sse_decode_box_autoadd_http_headers(SseDeserializer deserializer);
 
   @protected
-  HttpMethod sse_decode_box_autoadd_http_method(SseDeserializer deserializer);
-
-  @protected
   HttpResponseBody sse_decode_box_autoadd_http_response_body(
     SseDeserializer deserializer,
   );
@@ -699,6 +699,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MultipartPayload sse_decode_box_autoadd_multipart_payload(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  OxhttpRequest sse_decode_box_autoadd_oxhttp_request(
     SseDeserializer deserializer,
   );
 
@@ -927,6 +932,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OxhttpError sse_decode_oxhttp_error(SseDeserializer deserializer);
+
+  @protected
+  OxhttpRequest sse_decode_oxhttp_request(SseDeserializer deserializer);
 
   @protected
   ProxyCondition sse_decode_proxy_condition(SseDeserializer deserializer);
@@ -1250,12 +1258,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_http_method(
-    HttpMethod self,
-    SseSerializer serializer,
-  );
-
-  @protected
   void sse_encode_box_autoadd_http_response_body(
     HttpResponseBody self,
     SseSerializer serializer,
@@ -1270,6 +1272,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_multipart_payload(
     MultipartPayload self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_oxhttp_request(
+    OxhttpRequest self,
     SseSerializer serializer,
   );
 
@@ -1569,6 +1577,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_oxhttp_error(OxhttpError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_oxhttp_request(OxhttpRequest self, SseSerializer serializer);
 
   @protected
   void sse_encode_proxy_condition(

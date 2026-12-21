@@ -38,24 +38,14 @@ Future<void> cancelRunningRequests({required RequestClient client}) =>
 Future<HttpResponse> makeHttpRequest({
   RequestClient? client,
   ClientSettings? settings,
-  required HttpMethod method,
-  required String url,
-  List<(String, String)>? query,
-  HttpHeaders? headers,
-  HttpBody? body,
-  Dart2RustStreamReceiver? bodyStream,
+  required OxhttpRequest request,
   required HttpExpectBody expectBody,
   required FutureOr<void> Function(CancellationToken) onCancelToken,
   required bool cancelable,
 }) => RustLib.instance.api.crateApiHttpMakeHttpRequest(
   client: client,
   settings: settings,
-  method: method,
-  url: url,
-  query: query,
-  headers: headers,
-  body: body,
-  bodyStream: bodyStream,
+  request: request,
   expectBody: expectBody,
   onCancelToken: onCancelToken,
   cancelable: cancelable,
@@ -68,12 +58,7 @@ Future<HttpResponse> makeHttpRequest({
 Stream<Uint8List> makeHttpRequestReceiveStream({
   RequestClient? client,
   ClientSettings? settings,
-  required HttpMethod method,
-  required String url,
-  List<(String, String)>? query,
-  HttpHeaders? headers,
-  HttpBody? body,
-  Dart2RustStreamReceiver? bodyStream,
+  required OxhttpRequest request,
   required FutureOr<void> Function(HttpResponse) onResponse,
   required FutureOr<void> Function(OxhttpError) onError,
   required FutureOr<void> Function(CancellationToken) onCancelToken,
@@ -81,12 +66,7 @@ Stream<Uint8List> makeHttpRequestReceiveStream({
 }) => RustLib.instance.api.crateApiHttpMakeHttpRequestReceiveStream(
   client: client,
   settings: settings,
-  method: method,
-  url: url,
-  query: query,
-  headers: headers,
-  body: body,
-  bodyStream: bodyStream,
+  request: request,
   onResponse: onResponse,
   onError: onError,
   onCancelToken: onCancelToken,
@@ -107,7 +87,7 @@ sealed class HttpBody with _$HttpBody {
   /// A binary body.
   const factory HttpBody.bytes(Uint8List field0) = HttpBody_Bytes;
 
-  /// A body streamed from Dart through the `body_stream` argument.
+  /// A body streamed from Dart through `OxhttpRequest::body_stream`.
   const factory HttpBody.bytesStream() = HttpBody_BytesStream;
 
   /// An `application/x-www-form-urlencoded` body.
@@ -312,4 +292,56 @@ sealed class MultipartValue with _$MultipartValue {
 
   /// The path of a file whose content is streamed.
   const factory MultipartValue.file(String field0) = MultipartValue_File;
+}
+
+/// What to send: everything about a request except the client that sends it and how
+/// the response is received.
+class OxhttpRequest {
+  /// The request method.
+  final HttpMethod method;
+
+  /// The absolute URL, without the `query` parameters.
+  final String url;
+
+  /// Query parameters appended to `url`, in order.
+  final List<(String, String)>? query;
+
+  /// The request headers.
+  final HttpHeaders? headers;
+
+  /// The request body.
+  final HttpBody? body;
+
+  /// The chunks of the body if `body` is `HttpBody::BytesStream`.
+  final Dart2RustStreamReceiver? bodyStream;
+
+  const OxhttpRequest({
+    required this.method,
+    required this.url,
+    this.query,
+    this.headers,
+    this.body,
+    this.bodyStream,
+  });
+
+  @override
+  int get hashCode =>
+      method.hashCode ^
+      url.hashCode ^
+      query.hashCode ^
+      headers.hashCode ^
+      body.hashCode ^
+      bodyStream.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OxhttpRequest &&
+          runtimeType == other.runtimeType &&
+          method == other.method &&
+          url == other.url &&
+          query == other.query &&
+          headers == other.headers &&
+          body == other.body &&
+          bodyStream == other.bodyStream;
 }

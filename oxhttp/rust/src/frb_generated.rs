@@ -498,17 +498,12 @@ fn wire__crate__api__http__make_http_request_impl(
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_client = <Option<RustAutoOpaqueMoi<RequestClient>>>::sse_decode(&mut deserializer);
 let api_settings = <Option<crate::api::client::ClientSettings>>::sse_decode(&mut deserializer);
-let api_method = <crate::api::http::HttpMethod>::sse_decode(&mut deserializer);
-let api_url = <String>::sse_decode(&mut deserializer);
-let api_query = <Option<Vec<(String,String,)>>>::sse_decode(&mut deserializer);
-let api_headers = <Option<crate::api::http::HttpHeaders>>::sse_decode(&mut deserializer);
-let api_body = <Option<crate::api::http::HttpBody>>::sse_decode(&mut deserializer);
-let api_body_stream = <Option< Dart2RustStreamReceiver>>::sse_decode(&mut deserializer);
+let api_request = <crate::api::http::OxhttpRequest>::sse_decode(&mut deserializer);
 let api_expect_body = <crate::api::http::HttpExpectBody>::sse_decode(&mut deserializer);
 let api_on_cancel_token = decode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(<flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer));
 let api_cancelable = <bool>::sse_decode(&mut deserializer);deserializer.end(); move |context| async move {
                     transform_result_sse::<_, crate::api::error::OxhttpError>((move || async move {
-                         let output_ok = crate::api::http::make_http_request(api_client, api_settings, api_method, api_url, api_query, api_headers, api_body, api_body_stream, api_expect_body, api_on_cancel_token, api_cancelable).await?;   std::result::Result::Ok(output_ok)
+                         let output_ok = crate::api::http::make_http_request(api_client, api_settings, api_request, api_expect_body, api_on_cancel_token, api_cancelable).await?;   std::result::Result::Ok(output_ok)
                     })().await)
                 } })
 }
@@ -523,19 +518,14 @@ fn wire__crate__api__http__make_http_request_receive_stream_impl(
             let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_client = <Option<RustAutoOpaqueMoi<RequestClient>>>::sse_decode(&mut deserializer);
 let api_settings = <Option<crate::api::client::ClientSettings>>::sse_decode(&mut deserializer);
-let api_method = <crate::api::http::HttpMethod>::sse_decode(&mut deserializer);
-let api_url = <String>::sse_decode(&mut deserializer);
-let api_query = <Option<Vec<(String,String,)>>>::sse_decode(&mut deserializer);
-let api_headers = <Option<crate::api::http::HttpHeaders>>::sse_decode(&mut deserializer);
-let api_body = <Option<crate::api::http::HttpBody>>::sse_decode(&mut deserializer);
-let api_body_stream = <Option< Dart2RustStreamReceiver>>::sse_decode(&mut deserializer);
+let api_request = <crate::api::http::OxhttpRequest>::sse_decode(&mut deserializer);
 let api_stream_sink = <StreamSink<Vec<u8>,flutter_rust_bridge::for_generated::SseCodec>>::sse_decode(&mut deserializer);
 let api_on_response = decode_DartFn_Inputs_http_response_Output_unit_AnyhowException(<flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer));
 let api_on_error = decode_DartFn_Inputs_oxhttp_error_Output_unit_AnyhowException(<flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer));
 let api_on_cancel_token = decode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(<flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer));
 let api_cancelable = <bool>::sse_decode(&mut deserializer);deserializer.end(); move |context| async move {
                     transform_result_sse::<_, ()>((move || async move {
-                         let output_ok = Ok::<_, ()>({ crate::api::http::make_http_request_receive_stream(api_client, api_settings, api_method, api_url, api_query, api_headers, api_body, api_body_stream, api_stream_sink, api_on_response, api_on_error, api_on_cancel_token, api_cancelable).await; })?;   std::result::Result::Ok(output_ok)
+                         let output_ok = Ok::<_, ()>({ crate::api::http::make_http_request_receive_stream(api_client, api_settings, api_request, api_stream_sink, api_on_response, api_on_error, api_on_cancel_token, api_cancelable).await; })?;   std::result::Result::Ok(output_ok)
                     })().await)
                 } })
 }
@@ -1967,6 +1957,26 @@ impl SseDecode for crate::api::error::OxhttpError {
     }
 }
 
+impl SseDecode for crate::api::http::OxhttpRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_method = <crate::api::http::HttpMethod>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_query = <Option<Vec<(String, String)>>>::sse_decode(deserializer);
+        let mut var_headers = <Option<crate::api::http::HttpHeaders>>::sse_decode(deserializer);
+        let mut var_body = <Option<crate::api::http::HttpBody>>::sse_decode(deserializer);
+        let mut var_bodyStream = <Option<Dart2RustStreamReceiver>>::sse_decode(deserializer);
+        return crate::api::http::OxhttpRequest {
+            method: var_method,
+            url: var_url,
+            query: var_query,
+            headers: var_headers,
+            body: var_body,
+            body_stream: var_bodyStream,
+        };
+    }
+}
+
 impl SseDecode for crate::api::client::ProxyCondition {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2853,6 +2863,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::error::OxhttpError>
     for crate::api::error::OxhttpError
 {
     fn into_into_dart(self) -> crate::api::error::OxhttpError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::http::OxhttpRequest {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.method.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.query.into_into_dart().into_dart(),
+            self.headers.into_into_dart().into_dart(),
+            self.body.into_into_dart().into_dart(),
+            self.body_stream.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::http::OxhttpRequest
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::http::OxhttpRequest>
+    for crate::api::http::OxhttpRequest
+{
+    fn into_into_dart(self) -> crate::api::http::OxhttpRequest {
         self
     }
 }
@@ -3946,6 +3981,18 @@ impl SseEncode for crate::api::error::OxhttpError {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for crate::api::http::OxhttpRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::http::HttpMethod>::sse_encode(self.method, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <Option<Vec<(String, String)>>>::sse_encode(self.query, serializer);
+        <Option<crate::api::http::HttpHeaders>>::sse_encode(self.headers, serializer);
+        <Option<crate::api::http::HttpBody>>::sse_encode(self.body, serializer);
+        <Option<Dart2RustStreamReceiver>>::sse_encode(self.body_stream, serializer);
     }
 }
 

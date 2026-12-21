@@ -1,7 +1,7 @@
 //! Normalization of IP addresses given without port.
 
 /// The port reqwest replaces with the default port of the scheme, e.g. 443 for HTTPS.
-const FALLBACK_PORT: &'static str = "0";
+const FALLBACK_PORT: &str = "0";
 
 /// Turns IP addresses into parseable socket addresses.
 pub(crate) trait SocketAddrDigester {

@@ -122,12 +122,7 @@ abstract class RustLibApi extends BaseApi {
   Future<HttpResponse> crateApiHttpMakeHttpRequest({
     RequestClient? client,
     ClientSettings? settings,
-    required HttpMethod method,
-    required String url,
-    List<(String, String)>? query,
-    HttpHeaders? headers,
-    HttpBody? body,
-    Dart2RustStreamReceiver? bodyStream,
+    required OxhttpRequest request,
     required HttpExpectBody expectBody,
     required FutureOr<void> Function(CancellationToken) onCancelToken,
     required bool cancelable,
@@ -136,12 +131,7 @@ abstract class RustLibApi extends BaseApi {
   Stream<Uint8List> crateApiHttpMakeHttpRequestReceiveStream({
     RequestClient? client,
     ClientSettings? settings,
-    required HttpMethod method,
-    required String url,
-    List<(String, String)>? query,
-    HttpHeaders? headers,
-    HttpBody? body,
-    Dart2RustStreamReceiver? bodyStream,
+    required OxhttpRequest request,
     required FutureOr<void> Function(HttpResponse) onResponse,
     required FutureOr<void> Function(OxhttpError) onError,
     required FutureOr<void> Function(CancellationToken) onCancelToken,
@@ -562,12 +552,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<HttpResponse> crateApiHttpMakeHttpRequest({
     RequestClient? client,
     ClientSettings? settings,
-    required HttpMethod method,
-    required String url,
-    List<(String, String)>? query,
-    HttpHeaders? headers,
-    HttpBody? body,
-    Dart2RustStreamReceiver? bodyStream,
+    required OxhttpRequest request,
     required HttpExpectBody expectBody,
     required FutureOr<void> Function(CancellationToken) onCancelToken,
     required bool cancelable,
@@ -581,15 +566,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_opt_box_autoadd_client_settings(settings, serializer);
-          sse_encode_box_autoadd_http_method(method, serializer);
-          sse_encode_String(url, serializer);
-          sse_encode_opt_list_record_string_string(query, serializer);
-          sse_encode_opt_box_autoadd_http_headers(headers, serializer);
-          sse_encode_opt_box_autoadd_http_body(body, serializer);
-          sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
-            bodyStream,
-            serializer,
-          );
+          sse_encode_box_autoadd_oxhttp_request(request, serializer);
           sse_encode_http_expect_body(expectBody, serializer);
           sse_encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken_Output_unit_AnyhowException(
             onCancelToken,
@@ -611,12 +588,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argValues: [
           client,
           settings,
-          method,
-          url,
-          query,
-          headers,
-          body,
-          bodyStream,
+          request,
           expectBody,
           onCancelToken,
           cancelable,
@@ -632,12 +604,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argNames: [
           "client",
           "settings",
-          "method",
-          "url",
-          "query",
-          "headers",
-          "body",
-          "bodyStream",
+          "request",
           "expectBody",
           "onCancelToken",
           "cancelable",
@@ -648,12 +615,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Stream<Uint8List> crateApiHttpMakeHttpRequestReceiveStream({
     RequestClient? client,
     ClientSettings? settings,
-    required HttpMethod method,
-    required String url,
-    List<(String, String)>? query,
-    HttpHeaders? headers,
-    HttpBody? body,
-    Dart2RustStreamReceiver? bodyStream,
+    required OxhttpRequest request,
     required FutureOr<void> Function(HttpResponse) onResponse,
     required FutureOr<void> Function(OxhttpError) onError,
     required FutureOr<void> Function(CancellationToken) onCancelToken,
@@ -670,15 +632,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
               serializer,
             );
             sse_encode_opt_box_autoadd_client_settings(settings, serializer);
-            sse_encode_box_autoadd_http_method(method, serializer);
-            sse_encode_String(url, serializer);
-            sse_encode_opt_list_record_string_string(query, serializer);
-            sse_encode_opt_box_autoadd_http_headers(headers, serializer);
-            sse_encode_opt_box_autoadd_http_body(body, serializer);
-            sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
-              bodyStream,
-              serializer,
-            );
+            sse_encode_box_autoadd_oxhttp_request(request, serializer);
             sse_encode_StreamSink_list_prim_u_8_strict_Sse(
               streamSink,
               serializer,
@@ -711,12 +665,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           argValues: [
             client,
             settings,
-            method,
-            url,
-            query,
-            headers,
-            body,
-            bodyStream,
+            request,
             streamSink,
             onResponse,
             onError,
@@ -736,12 +685,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argNames: [
           "client",
           "settings",
-          "method",
-          "url",
-          "query",
-          "headers",
-          "body",
-          "bodyStream",
+          "request",
           "streamSink",
           "onResponse",
           "onError",
@@ -1565,12 +1509,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HttpMethod dco_decode_box_autoadd_http_method(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_http_method(raw);
-  }
-
-  @protected
   HttpResponseBody dco_decode_box_autoadd_http_response_body(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_http_response_body(raw);
@@ -1586,6 +1524,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MultipartPayload dco_decode_box_autoadd_multipart_payload(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_multipart_payload(raw);
+  }
+
+  @protected
+  OxhttpRequest dco_decode_box_autoadd_oxhttp_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_oxhttp_request(raw);
   }
 
   @protected
@@ -2083,6 +2027,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  OxhttpRequest dco_decode_oxhttp_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return OxhttpRequest(
+      method: dco_decode_http_method(arr[0]),
+      url: dco_decode_String(arr[1]),
+      query: dco_decode_opt_list_record_string_string(arr[2]),
+      headers: dco_decode_opt_box_autoadd_http_headers(arr[3]),
+      body: dco_decode_opt_box_autoadd_http_body(arr[4]),
+      bodyStream:
+          dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
+            arr[5],
+          ),
+    );
   }
 
   @protected
@@ -2677,12 +2640,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  HttpMethod sse_decode_box_autoadd_http_method(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_http_method(deserializer));
-  }
-
-  @protected
   HttpResponseBody sse_decode_box_autoadd_http_response_body(
     SseDeserializer deserializer,
   ) {
@@ -2702,6 +2659,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_multipart_payload(deserializer));
+  }
+
+  @protected
+  OxhttpRequest sse_decode_box_autoadd_oxhttp_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_oxhttp_request(deserializer));
   }
 
   @protected
@@ -3404,6 +3369,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw UnimplementedError('');
     }
+  }
+
+  @protected
+  OxhttpRequest sse_decode_oxhttp_request(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_method = sse_decode_http_method(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    var var_query = sse_decode_opt_list_record_string_string(deserializer);
+    var var_headers = sse_decode_opt_box_autoadd_http_headers(deserializer);
+    var var_body = sse_decode_opt_box_autoadd_http_body(deserializer);
+    var var_bodyStream =
+        sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
+          deserializer,
+        );
+    return OxhttpRequest(
+      method: var_method,
+      url: var_url,
+      query: var_query,
+      headers: var_headers,
+      body: var_body,
+      bodyStream: var_bodyStream,
+    );
   }
 
   @protected
@@ -4144,15 +4131,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_http_method(
-    HttpMethod self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_http_method(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_http_response_body(
     HttpResponseBody self,
     SseSerializer serializer,
@@ -4177,6 +4155,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_multipart_payload(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_oxhttp_request(
+    OxhttpRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_oxhttp_request(self, serializer);
   }
 
   @protected
@@ -4851,6 +4838,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(6, serializer);
         sse_encode_String(field0, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_oxhttp_request(OxhttpRequest self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_http_method(self.method, serializer);
+    sse_encode_String(self.url, serializer);
+    sse_encode_opt_list_record_string_string(self.query, serializer);
+    sse_encode_opt_box_autoadd_http_headers(self.headers, serializer);
+    sse_encode_opt_box_autoadd_http_body(self.body, serializer);
+    sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
+      self.bodyStream,
+      serializer,
+    );
   }
 
   @protected

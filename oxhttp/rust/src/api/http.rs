@@ -14,6 +14,23 @@ use crate::api::error::OxhttpError;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
 
+/// What to send: everything about a request except the client that sends it and how
+/// the response is received.
+pub struct OxhttpRequest {
+    /// The request method.
+    pub method: HttpMethod,
+    /// The absolute URL, without the `query` parameters.
+    pub url: String,
+    /// Query parameters appended to `url`, in order.
+    pub query: Option<Vec<(String, String)>>,
+    /// The request headers.
+    pub headers: Option<HttpHeaders>,
+    /// The request body.
+    pub body: Option<HttpBody>,
+    /// The chunks of the body if `body` is `HttpBody::BytesStream`.
+    pub body_stream: Option<stream::Dart2RustStreamReceiver>,
+}
+
 /// An HTTP method such as `GET`, including custom methods.
 pub struct HttpMethod {
     /// The method name, e.g. `GET`.
@@ -41,7 +58,7 @@ pub enum HttpBody {
     Text(String),
     /// A binary body.
     Bytes(Vec<u8>),
-    /// A body streamed from Dart through the `body_stream` argument.
+    /// A body streamed from Dart through `OxhttpRequest::body_stream`.
     BytesStream,
     /// An `application/x-www-form-urlencoded` body.
     Form(HashMap<String, String>),
@@ -189,12 +206,7 @@ pub fn cancel_running_requests(client: &RequestClient) {
 pub async fn make_http_request(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    method: HttpMethod,
-    url: String,
-    query: Option<Vec<(String, String)>>,
-    headers: Option<HttpHeaders>,
-    body: Option<HttpBody>,
-    body_stream: Option<stream::Dart2RustStreamReceiver>,
+    request: OxhttpRequest,
     expect_body: HttpExpectBody,
     on_cancel_token: impl Fn(CancellationToken) -> DartFnFuture<()>,
     cancelable: bool,
@@ -211,12 +223,7 @@ pub async fn make_http_request(
         response = make_http_request_inner(
             client,
             settings,
-            method,
-            url.to_owned(),
-            query,
-            headers,
-            body,
-            body_stream,
+            request,
             expect_body,
         ) => response,
     }
@@ -232,11 +239,9 @@ struct RequestCancelTokens {
 
 /// Creates the request token and takes the client token, or a new one without client.
 fn build_cancel_tokens(client: Option<RustAutoOpaque<RequestClient>>) -> RequestCancelTokens {
-    let client_cancel_token = match client {
-        Some(client) => Some(client.try_read().unwrap().cancel_token.clone()),
-        None => None,
-    }
-    .unwrap_or_else(|| CancellationToken::new());
+    let client_cancel_token = client
+        .map(|client| client.try_read().unwrap().cancel_token.clone())
+        .unwrap_or_default();
 
     RequestCancelTokens {
         request_cancel_token: CancellationToken::new(),
@@ -248,26 +253,10 @@ fn build_cancel_tokens(client: Option<RustAutoOpaque<RequestClient>>) -> Request
 async fn make_http_request_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    method: HttpMethod,
-    url: String,
-    query: Option<Vec<(String, String)>>,
-    headers: Option<HttpHeaders>,
-    body: Option<HttpBody>,
-    body_stream: Option<stream::Dart2RustStreamReceiver>,
+    request: OxhttpRequest,
     expect_body: HttpExpectBody,
 ) -> Result<HttpResponse, OxhttpError> {
-    let response = make_http_request_helper(
-        client,
-        settings,
-        method,
-        url,
-        query,
-        headers,
-        body,
-        body_stream,
-        Some(expect_body),
-    )
-    .await?;
+    let response = make_http_request_helper(client, settings, request, Some(expect_body)).await?;
 
     Ok(HttpResponse {
         remote_ip: extract_ip(&response),
@@ -296,15 +285,12 @@ async fn make_http_request_inner(
 ///
 /// The response head goes to `on_response`, a failure before it to `on_error`.
 /// Cancellation is reported to both `stream_sink` and `on_error`.
+// frb cannot pass the sink and the Dart callbacks inside a struct.
+#[allow(clippy::too_many_arguments)]
 pub async fn make_http_request_receive_stream(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    method: HttpMethod,
-    url: String,
-    query: Option<Vec<(String, String)>>,
-    headers: Option<HttpHeaders>,
-    body: Option<HttpBody>,
-    body_stream: Option<stream::Dart2RustStreamReceiver>,
+    request: OxhttpRequest,
     stream_sink: StreamSink<Vec<u8>>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: impl Fn(OxhttpError) -> DartFnFuture<()>,
@@ -329,12 +315,7 @@ pub async fn make_http_request_receive_stream(
         _ = make_http_request_receive_stream_inner(
             client,
             settings,
-            method,
-            url.to_owned(),
-            query,
-            headers,
-            body,
-            body_stream,
+            request,
             stream_sink.clone(),
             on_response,
             &on_error,
@@ -346,28 +327,12 @@ pub async fn make_http_request_receive_stream(
 async fn make_http_request_receive_stream_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    method: HttpMethod,
-    url: String,
-    query: Option<Vec<(String, String)>>,
-    headers: Option<HttpHeaders>,
-    body: Option<HttpBody>,
-    body_stream: Option<stream::Dart2RustStreamReceiver>,
+    request: OxhttpRequest,
     stream_sink: StreamSink<Vec<u8>>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: &impl Fn(OxhttpError) -> DartFnFuture<()>,
 ) {
-    let response = make_http_request_helper(
-        client,
-        settings,
-        method,
-        url,
-        query,
-        headers,
-        body,
-        body_stream,
-        None,
-    )
-    .await;
+    let response = make_http_request_helper(client, settings, request, None).await;
 
     let response: Response = match response {
         Ok(res) => res,
@@ -415,12 +380,7 @@ async fn make_http_request_receive_stream_inner(
 async fn make_http_request_helper(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    method: HttpMethod,
-    url: String,
-    query: Option<Vec<(String, String)>>,
-    headers: Option<HttpHeaders>,
-    body: Option<HttpBody>,
-    body_stream: Option<stream::Dart2RustStreamReceiver>,
+    request: OxhttpRequest,
     expect_body: Option<HttpExpectBody>,
 ) -> Result<Response, OxhttpError> {
     let client: RequestClient = match client {
@@ -431,6 +391,15 @@ async fn make_http_request_helper(
             None => RequestClient::new_default(),
         },
     };
+
+    let OxhttpRequest {
+        method,
+        url,
+        query,
+        headers,
+        body,
+        body_stream,
+    } = request;
 
     let request = {
         let mut request = client.client.request(
@@ -479,7 +448,7 @@ async fn make_http_request_helper(
                 let stream = body_stream
                     .expect("body_stream should exist for HttpBody::BytesStream")
                     .receiver
-                    .map(|v| Ok::<Vec<u8>, OxhttpError>(v));
+                    .map(Ok::<Vec<u8>, OxhttpError>);
 
                 let body = reqwest::Body::wrap_stream(stream);
                 request.body(body)

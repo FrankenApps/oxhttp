@@ -36,7 +36,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   TLS, DNS), `create_client` which turns them into a `reqwest::Client`, and the opaque
   `RequestClient` (reqwest client, version preference, client-wide `CancellationToken`, optional
   cookie jar). Static and Dart-callback DNS resolvers.
-- `api/http.rs`: request entry points. `make_http_request` returns the full body as text or
+- `api/http.rs`: request entry points, which take the request as one `OxhttpRequest` (method, URL,
+  query, headers, body, body stream). `make_http_request` returns the full body as text or
   bytes; `make_http_request_receive_stream` streams the body through a `StreamSink` and reports
   the head via `on_response` / `on_error` callbacks. Both race the request against the request
   and client cancel tokens with `tokio::select!`. `make_http_request_helper` builds and executes

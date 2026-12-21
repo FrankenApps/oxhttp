@@ -124,20 +124,24 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   );
 
   try {
+    final rustRequest = rust.OxhttpRequest(
+      method: request.method._toRustType(),
+      url: url,
+      query:
+          request.queryRaw ??
+          request.query?.entries.map((e) => (e.key, e.value)).toList(),
+      headers: headers?._toRustType(),
+      body: request.body?._toRustType(),
+      bodyStream: requestBodyStream,
+    );
+
     if (request.expectBody == HttpExpectBody.stream) {
       final cancelRefCompleter = Completer<rust_lib.CancellationToken>();
       final responseCompleter = Completer<rust.HttpResponse>();
       Stream<Uint8List> stream = rust.makeHttpRequestReceiveStream(
         client: request.client?.ref,
         settings: request.settings?.toRustType(),
-        method: request.method._toRustType(),
-        url: url,
-        query:
-            request.queryRaw ??
-            request.query?.entries.map((e) => (e.key, e.value)).toList(),
-        headers: headers?._toRustType(),
-        body: request.body?._toRustType(),
-        bodyStream: requestBodyStream,
+        request: rustRequest,
         onResponse: (r) {
           if (!responseCompleter.isCompleted) {
             responseCompleter.complete(r);
@@ -253,14 +257,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       final responseFuture = rust.makeHttpRequest(
         client: request.client?.ref,
         settings: request.settings?.toRustType(),
-        method: request.method._toRustType(),
-        url: url,
-        query:
-            request.queryRaw ??
-            request.query?.entries.map((e) => (e.key, e.value)).toList(),
-        headers: headers?._toRustType(),
-        body: request.body?._toRustType(),
-        bodyStream: requestBodyStream,
+        request: rustRequest,
         expectBody: request.expectBody.toRustType(),
         onCancelToken: (cancelRef) => cancelRefCompleter.complete(cancelRef),
         cancelable: request.cancelToken != null,
