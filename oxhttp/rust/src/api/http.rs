@@ -12,7 +12,7 @@ use tokio_util::sync::CancellationToken;
 use crate::api::client::{ClientSettings, RequestClient};
 use crate::api::error::OxhttpError;
 use crate::api::{error, stream};
-use crate::frb_generated::{RustAutoOpaque, StreamSink};
+use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
 
 /// An HTTP method such as `GET`, including custom methods.
 pub struct HttpMethod {
@@ -165,6 +165,9 @@ pub async fn register_client(settings: ClientSettings) -> Result<RequestClient, 
 /// Creates a client from `settings`, blocking the calling thread.
 #[frb(sync)]
 pub fn register_client_sync(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
+    // Sync calls run on the Dart thread, but HTTP/3 binds its QUIC endpoint to the current
+    // Tokio runtime, therefore the runtime that also runs the requests must be used.
+    let _runtime = FLUTTER_RUST_BRIDGE_HANDLER.async_runtime().0.enter();
     register_client_internal(settings)
 }
 
@@ -596,4 +599,18 @@ pub fn cancel_request(token: &CancellationToken) {
 /// Returns the IP address of the server that sent `response`.
 fn extract_ip(response: &Response) -> Option<String> {
     response.remote_addr().map(|addr| addr.ip().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn registers_http3_client_synchronously() {
+        let settings = ClientSettings {
+            http_version_pref: HttpVersionPref::Http3,
+            ..ClientSettings::default()
+        };
+        assert!(register_client_sync(settings).is_ok());
+    }
 }

@@ -185,7 +185,8 @@ dependency lower bounds honest.
 ## Gotchas
 
 - Do not edit generated files (`oxhttp/lib/src/rust/**`, `oxhttp/rust/src/frb_generated.rs`).
-- `OxhttpClient.createSync` crashes with HTTP/3 ([rhttp#10](https://codeberg.org/Tienisto/rhttp/issues/10)).
+- Synchronous Rust calls (`#[frb(sync)]`) run on the Dart thread without a Tokio runtime; enter
+  `FLUTTER_RUST_BRIDGE_HANDLER.async_runtime()` when the code needs one (see `register_client_sync`).
 - Without `TlsSettings`, the client trusts only the bundled webpki roots, not the platform store.
 - Android init must stay idempotent: several Flutter engines can attach the plugin in one process,
   and `deinit_android` is intentionally a no-op.

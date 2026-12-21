@@ -10,6 +10,7 @@
 - `IoCompatibleClient`: implement `compressionState` and `persistentConnection` on responses.
 - `IoCompatibleClient`: pass the query string unchanged.
 - `IoCompatibleClient`: send no body if nothing was written.
+- `createSync` of `OxhttpClient`, `OxhttpCompatibleClient` and `IoCompatibleClient` now works with HTTP/3 ([rhttp#10](https://codeberg.org/Tienisto/rhttp/issues/10)).
 - `IoCompatibleClient`: treat header names case-insensitively and send them in lowercase unless added with `preserveHeaderCase`, which previously did the opposite.
 - `IoCompatibleClient`: return the response headers from `HttpClientResponse.headers` instead of the request headers.
 - Add `noProxy` to `ProxySettings.proxy` and `StaticProxy` to bypass a custom proxy for some hosts.
