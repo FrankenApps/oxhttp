@@ -13,6 +13,7 @@ use crate::api::client::{ClientSettings, RequestClient};
 use crate::api::error::OxhttpError;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
+use crate::utils::logger;
 
 /// What to send: everything about a request except the client that sends it and how
 /// the response is received.
@@ -95,7 +96,7 @@ pub enum MultipartValue {
 }
 
 /// The HTTP version(s) a client may use.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum HttpVersionPref {
     /// Only HTTP/1.0.
     Http10,
@@ -188,6 +189,17 @@ pub fn register_client_sync(settings: ClientSettings) -> Result<RequestClient, O
     register_client_internal(settings)
 }
 
+/// Returns the logger of `client`, or of `settings` if there is no client.
+fn logger_id_of(
+    client: Option<&RustAutoOpaque<RequestClient>>,
+    settings: Option<&ClientSettings>,
+) -> Option<u32> {
+    match client {
+        Some(client) => client.try_read().unwrap().logger_id,
+        None => settings.and_then(|settings| settings.logger_id),
+    }
+}
+
 /// Creates a client from `settings`.
 fn register_client_internal(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
     let client = RequestClient::new(settings)?;
@@ -211,22 +223,26 @@ pub async fn make_http_request(
     on_cancel_token: impl Fn(CancellationToken) -> DartFnFuture<()>,
     cancelable: bool,
 ) -> Result<HttpResponse, OxhttpError> {
+    let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
     let cancel_tokens = build_cancel_tokens(client.clone());
 
     if cancelable {
         on_cancel_token(cancel_tokens.request_cancel_token.clone()).await;
     }
 
-    tokio::select! {
-        _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
-        _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
-        response = make_http_request_inner(
-            client,
-            settings,
-            request,
-            expect_body,
-        ) => response,
-    }
+    logger::scope(logger_id, async move {
+        tokio::select! {
+            _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
+            _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
+            response = make_http_request_inner(
+                client,
+                settings,
+                request,
+                expect_body,
+            ) => response,
+        }
+    })
+    .await
 }
 
 /// The tokens that cancel one request.
@@ -297,30 +313,34 @@ pub async fn make_http_request_receive_stream(
     on_cancel_token: impl Fn(CancellationToken) -> DartFnFuture<()>,
     cancelable: bool,
 ) {
+    let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
     let cancel_tokens = build_cancel_tokens(client.clone());
 
     if cancelable {
         on_cancel_token(cancel_tokens.request_cancel_token.clone()).await;
     }
 
-    tokio::select! {
-        _ = cancel_tokens.request_cancel_token.cancelled() => {
-            let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
-            on_error(OxhttpError::OxhttpCancelError).await;
-        },
-        _ = cancel_tokens.client_cancel_token.cancelled() => {
-            let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
-            on_error(OxhttpError::OxhttpCancelError).await;
-        },
-        _ = make_http_request_receive_stream_inner(
-            client,
-            settings,
-            request,
-            stream_sink.clone(),
-            on_response,
-            &on_error,
-        ) => {},
-    }
+    logger::scope(logger_id, async move {
+        tokio::select! {
+            _ = cancel_tokens.request_cancel_token.cancelled() => {
+                let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
+                on_error(OxhttpError::OxhttpCancelError).await;
+            },
+            _ = cancel_tokens.client_cancel_token.cancelled() => {
+                let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
+                on_error(OxhttpError::OxhttpCancelError).await;
+            },
+            _ = make_http_request_receive_stream_inner(
+                client,
+                settings,
+                request,
+                stream_sink.clone(),
+                on_response,
+                &on_error,
+            ) => {},
+        }
+    })
+    .await
 }
 
 /// Sends a request, reports its head and forwards the body chunks to `stream_sink`.
@@ -356,6 +376,7 @@ async fn make_http_request_receive_stream_inner(
 
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.inspect_err(|e| {
+            log::debug!("Reading the response body failed: {e:?}");
             let _ = stream_sink.add_error(anyhow::anyhow!(e.to_string()));
         });
 
@@ -494,6 +515,7 @@ async fn make_http_request_helper(
     };
 
     let response = client.client.execute(request).await.map_err(|e| {
+        log::debug!("Request failed: {e:?}");
         if e.is_redirect() {
             OxhttpError::OxhttpRedirectError
         } else if e.is_timeout() {

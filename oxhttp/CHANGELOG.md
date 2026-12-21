@@ -11,6 +11,8 @@
 - `IoCompatibleClient`: treat header names case-insensitively and send them in lowercase unless added with `preserveHeaderCase`, which previously did the opposite.
 - `IoCompatibleClient`: return the response headers from `HttpClientResponse.headers` instead of the request headers.
 - Add `OxhttpClient.getCookies` to read the stored cookies as `OxhttpCookie`s, and `CookieSettings.cookies` to supply cookies to a new client, e.g. to persist them as JSON ([rhttp#93](https://codeberg.org/Tienisto/rhttp/issues/93)).
+- Add `ClientSettings.logger` to log the records of a client, from Dart and from Rust (reqwest, hyper, rustls, ...), to a `Logger` of the `logging` package (see "Logging" in the README).
+- **BREAKING**: Rust no longer logs to the console; pass `ClientSettings.logger` instead. Progress callback warnings are logged to it instead of printed.
 
 ## 0.1.0
 

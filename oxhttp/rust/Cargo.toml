@@ -12,6 +12,8 @@ chrono = "0.4.45"
 flutter_rust_bridge = { version = "=2.13.0", features = ["chrono"] }
 futures-util = "0.3.32"
 log = "0.4.32"
+# Only for its `log` feature: h2, h3 and quinn log through `tracing`.
+tracing = { version = "0.1.44", default-features = false, features = ["std", "log"] }
 webpki-root-certs = "1.0"
 tokio = { version = "1.52", features = ["full"] }
 tokio-util = "0.7.18"

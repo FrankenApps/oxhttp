@@ -88,6 +88,9 @@ class ClientSettings {
   /// The `User-Agent` header sent with every request.
   final String? userAgent;
 
+  /// The logger (see `register_logger`) that receives the records of this client.
+  final int? loggerId;
+
   const ClientSettings({
     this.cookieSettings,
     required this.httpVersionPref,
@@ -98,6 +101,7 @@ class ClientSettings {
     this.tlsSettings,
     this.dnsSettings,
     this.userAgent,
+    this.loggerId,
   });
 
   /// Returns the settings of a client created without explicit settings.
@@ -114,7 +118,8 @@ class ClientSettings {
       redirectSettings.hashCode ^
       tlsSettings.hashCode ^
       dnsSettings.hashCode ^
-      userAgent.hashCode;
+      userAgent.hashCode ^
+      loggerId.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -129,7 +134,8 @@ class ClientSettings {
           redirectSettings == other.redirectSettings &&
           tlsSettings == other.tlsSettings &&
           dnsSettings == other.dnsSettings &&
-          userAgent == other.userAgent;
+          userAgent == other.userAgent &&
+          loggerId == other.loggerId;
 }
 
 /// Cookie handling of a client.

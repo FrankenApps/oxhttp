@@ -25,10 +25,13 @@ import 'package:oxhttp/src/util/strings.dart';
 /// Sends [request] through its interceptors and the Rust client: the one request
 /// pipeline behind `Oxhttp` and every client.
 ///
-/// Converts Rust errors into [OxhttpException]s and reports to DevTools.
+/// Converts Rust errors into [OxhttpException]s, reports to DevTools and logs
+/// to [ClientSettings.logger].
 @internal
 Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
+  final logger = request.settings?.logger;
   if (request.client?.ref.isDisposed ?? false) {
+    logger?.info('${request.method.value} ${request.url}: client is disposed');
     throw OxhttpClientDisposedException(request);
   }
 
@@ -42,11 +45,16 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             InterceptorStopResult<HttpRequest>():
           request = result.value ?? request;
         case InterceptorResolveResult<HttpRequest>():
+          logger?.fine(
+            '${request.method.value} ${request.url}: resolved by an interceptor',
+          );
           return result.response;
       }
-    } on OxhttpException {
+    } on OxhttpException catch (e) {
+      logger?.info('Interceptor rejected the request: $e');
       rethrow;
     } catch (e, st) {
+      logger?.info('Interceptor failed before the request', e, st);
       Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
     }
   }
@@ -68,7 +76,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         break;
       default:
         sendNotifier = null;
-        print(
+        logger?.warning(
           'Progress callback is not supported for ${request.body.runtimeType}',
         );
     }
@@ -104,7 +112,9 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       default:
         receiveNotifier = null;
         convertBackToBytes = false;
-        print('Progress callback is not supported for ${request.expectBody}');
+        logger?.warning(
+          'Progress callback is not supported for ${request.expectBody}',
+        );
     }
   } else {
     receiveNotifier = null;
@@ -121,6 +131,16 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     request: request,
     url: url,
     headers: headers,
+  );
+
+  final method = request.method.value;
+  final stopwatch = logger == null ? null : (Stopwatch()..start());
+  logger?.fine('--> $method $url');
+
+  /// Logs the head of [response] with the time since the request started.
+  void logResponse(HttpResponse response) => logger?.fine(
+    '<-- ${response.statusCode} $method $url '
+    '(${response.version.name}, ${stopwatch!.elapsedMilliseconds} ms)',
   );
 
   try {
@@ -210,6 +230,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         rustResponse,
         bodyStream: stream,
       );
+      logResponse(response);
 
       if (convertBackToBytes) {
         response = HttpBytesResponse(
@@ -242,11 +263,13 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             case InterceptorResolveResult<HttpResponse>():
               return result.response;
           }
-        } on OxhttpException {
+        } on OxhttpException catch (e) {
           exceptionByInterceptor = true;
+          logger?.info('Interceptor rejected the response: $e');
           rethrow;
         } catch (e, st) {
           exceptionByInterceptor = true;
+          logger?.info('Interceptor failed after the response', e, st);
           Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
         }
       }
@@ -272,6 +295,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       final rustResponse = await responseFuture;
 
       HttpResponse response = parseHttpResponse(request, rustResponse);
+      logResponse(response);
 
       profile?.trackResponse(response);
 
@@ -285,11 +309,13 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             case InterceptorResolveResult<HttpResponse>():
               return result.response;
           }
-        } on OxhttpException {
+        } on OxhttpException catch (e) {
           exceptionByInterceptor = true;
+          logger?.info('Interceptor rejected the response: $e');
           rethrow;
         } catch (e, st) {
           exceptionByInterceptor = true;
+          logger?.info('Interceptor failed after the response', e, st);
           Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
         }
       }
@@ -302,6 +328,15 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     }
     if (e is rust_error.OxhttpError) {
       OxhttpException exception = parseError(request, e);
+      final elapsed = '${stopwatch?.elapsedMilliseconds} ms';
+      switch (exception) {
+        case OxhttpCancelException():
+          logger?.fine('<-- cancelled $method $url ($elapsed)');
+        case OxhttpStatusCodeException(:final statusCode):
+          logger?.fine('<-- $statusCode $method $url ($elapsed)');
+        default:
+          logger?.info('<-- failed $method $url ($elapsed): $exception');
+      }
 
       if (profile != null) {
         if (exception is OxhttpStatusCodeException) {
@@ -326,12 +361,14 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
               InterceptorStopResult<OxhttpException>():
             exception = result.value ?? exception;
           case InterceptorResolveResult<OxhttpException>():
+            logger?.fine('$method $url: error resolved by an interceptor');
             return result.response;
         }
         Error.throwWithStackTrace(exception, st);
       } on OxhttpException {
         rethrow;
       } catch (e, st) {
+        logger?.info('Interceptor failed handling an error', e, st);
         Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
       }
     } else {

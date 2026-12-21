@@ -12,7 +12,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'websocket.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `closed`, `command`, `error`, `is_token`, `map_error`, `map_reqwest_error`, `run_session`, `valid_close_code`, `validate_handshake`
+// These functions are ignored because they are not marked as `pub`: `closed`, `command`, `connect`, `error`, `is_token`, `map_error`, `map_reqwest_error`, `run_session`, `valid_close_code`, `validate_handshake`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Session`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `drop`, `fmt`, `fmt`, `fmt`, `fmt`
 

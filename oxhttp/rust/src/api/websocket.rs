@@ -17,6 +17,7 @@ use crate::{
     api::client::{ClientSettings, RequestClient},
     api::http::HttpVersionPref,
     frb_generated::StreamSink,
+    utils::logger,
 };
 
 /// The category of a WebSocket error.
@@ -146,6 +147,8 @@ pub struct WebsocketHandle {
     close_timeout: Duration,
     /// The maximum time to send one message.
     send_timeout: Duration,
+    /// The logger that receives the records of this connection.
+    logger_id: Option<u32>,
 }
 
 impl Drop for WebsocketHandle {
@@ -160,7 +163,7 @@ impl Drop for WebsocketHandle {
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
 /// redirects. Messages are only received after `websocket_listen`.
 pub async fn websocket_connect(
-    mut settings: ClientSettings,
+    settings: ClientSettings,
     url: String,
     headers: Vec<(String, String)>,
     protocols: Vec<String>,
@@ -168,7 +171,40 @@ pub async fn websocket_connect(
     close_timeout_ms: u32,
     send_timeout_ms: u32,
 ) -> Result<WebsocketHandle, WebsocketError> {
-    let mut parsed = reqwest::Url::parse(&url)
+    let logger_id = settings.logger_id;
+    logger::scope(logger_id, async move {
+        log::debug!("Connecting a WebSocket to {url}");
+        let result = connect(
+            settings,
+            &url,
+            headers,
+            protocols,
+            max_message_size,
+            close_timeout_ms,
+            send_timeout_ms,
+        )
+        .await;
+        match &result {
+            Ok(_) => log::debug!("WebSocket connected to {url}"),
+            Err(e) => log::debug!("WebSocket connection to {url} failed: {e:?}"),
+        }
+        result
+    })
+    .await
+}
+
+/// Opens the connection for `websocket_connect`.
+async fn connect(
+    mut settings: ClientSettings,
+    url: &str,
+    headers: Vec<(String, String)>,
+    protocols: Vec<String>,
+    max_message_size: u32,
+    close_timeout_ms: u32,
+    send_timeout_ms: u32,
+) -> Result<WebsocketHandle, WebsocketError> {
+    let logger_id = settings.logger_id;
+    let mut parsed = reqwest::Url::parse(url)
         .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
     if !matches!(parsed.scheme(), "ws" | "wss")
         || parsed.host_str().is_none()
@@ -264,6 +300,7 @@ pub async fn websocket_connect(
         protocol,
         close_timeout: Duration::from_millis(close_timeout_ms.into()),
         send_timeout: Duration::from_millis(send_timeout_ms.into()),
+        logger_id,
     })
 }
 
@@ -345,12 +382,12 @@ pub async fn websocket_listen(
     let cancel = handle.cancel.clone();
     let close_timeout = handle.close_timeout;
     let send_timeout = handle.send_timeout;
-    tokio::spawn(async move {
+    tokio::spawn(logger::scope(handle.logger_id, async move {
         run_session(session, cancel, close_timeout, send_timeout, |event| {
             sink.add(event).is_ok()
         })
         .await;
-    });
+    }));
     Ok(())
 }
 
@@ -404,6 +441,7 @@ async fn run_session(
                         }
                         Some(Ok(Message::Pong(_))) => {}
                         Some(Ok(Message::Close(frame))) => {
+                            log::debug!("WebSocket closed by the peer: {frame:?}");
                             // Flush the automatic close reply before dropping the transport.
                             tokio::time::timeout(close_timeout, session.socket.flush()).await
                                 .map_err(|_| error(WebsocketErrorKind::Timeout, "WebSocket close reply timed out"))?.map_err(map_error)?;
@@ -424,10 +462,17 @@ async fn run_session(
     };
     // Cancellation interrupts every IO operation, including automatic control replies.
     let result: Result<(), WebsocketError> = tokio::select! {
-        _ = cancel.cancelled() => Ok(()),
+        _ = cancel.cancelled() => {
+            log::debug!("WebSocket aborted");
+            Ok(())
+        },
         result = operation => result,
     };
     drop(session);
+    match &result {
+        Ok(()) => log::debug!("WebSocket session ended"),
+        Err(e) => log::debug!("WebSocket session failed: {e:?}"),
+    }
     if let Err(e) = result {
         emit(WebsocketEvent::Error(e));
     }
@@ -437,13 +482,19 @@ async fn run_session(
 /// Passes `message` to the session task and waits until it is sent.
 async fn command(handle: &WebsocketHandle, message: Message) -> Result<(), WebsocketError> {
     let (reply, receive) = oneshot::channel();
-    tokio::select! {
-        _ = handle.cancel.cancelled() => Err(closed()),
-        result = async {
-            handle.commands.send(Command { message, reply }).await.map_err(|_| closed())?;
-            receive.await.map_err(|_| closed())?
-        } => result,
-    }
+    logger::scope(handle.logger_id, async {
+        if let Message::Close(frame) = &message {
+            log::debug!("Closing the WebSocket: {frame:?}");
+        }
+        tokio::select! {
+            _ = handle.cancel.cancelled() => Err(closed()),
+            result = async {
+                handle.commands.send(Command { message, reply }).await.map_err(|_| closed())?;
+                receive.await.map_err(|_| closed())?
+            } => result,
+        }
+    })
+    .await
 }
 
 /// Sends `message` and waits until it is written.

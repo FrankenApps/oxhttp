@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 
 import 'package:oxhttp/src/client/cookies.dart';
+import 'package:oxhttp/src/logging.dart';
 import 'package:oxhttp/src/model/cookie.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
@@ -55,6 +57,17 @@ class ClientSettings {
   /// By default, there is no User-Agent header.
   final String? userAgent;
 
+  /// Receives the log records of the client, both of the Dart side and of the
+  /// Rust side (oxhttp, reqwest, hyper, rustls, ...). Nothing is logged if null.
+  ///
+  /// Requests and responses are logged at [Level.FINE], failures at
+  /// [Level.INFO], and the internals of the Rust libraries down to
+  /// [Level.FINEST]. Rust records are only forwarded up to the effective level
+  /// of the logger and carry their Rust module in brackets, e.g.
+  /// `[reqwest::connect]`. Records of shared connection tasks that cannot be
+  /// attributed to one client go to the loggers of all clients.
+  final Logger? logger;
+
   /// Creates settings; omitted values use the defaults of the Rust client.
   const ClientSettings({
     this.baseUrl,
@@ -67,10 +80,11 @@ class ClientSettings {
     this.tlsSettings,
     this.dnsSettings,
     this.userAgent,
+    this.logger,
   });
 
   /// Returns a copy with the given fields replaced; nullable settings can be set
-  /// to null explicitly.
+  /// to null explicitly, except [logger], which is kept if null.
   ClientSettings copyWith({
     String? baseUrl = _keepBaseUrl,
     CookieSettings? cookieSettings = _keepCookieSettings,
@@ -82,6 +96,7 @@ class ClientSettings {
     TlsSettings? tlsSettings = _keepTlsSettings,
     DnsSettings? dnsSettings = _keepDnsSettings,
     String? userAgent = _keepUserAgent,
+    Logger? logger,
   }) {
     return ClientSettings(
       baseUrl: identical(baseUrl, _keepBaseUrl) ? this.baseUrl : baseUrl,
@@ -108,6 +123,7 @@ class ClientSettings {
       userAgent: identical(userAgent, _keepUserAgent)
           ? this.userAgent
           : userAgent,
+      logger: logger ?? this.logger,
     );
   }
 }
@@ -435,7 +451,8 @@ class DynamicDnsSettings extends DnsSettings {
 /// Conversion to the Rust type.
 @internal
 extension ClientSettingsExt on ClientSettings {
-  /// Returns the settings passed to Rust; [ClientSettings.baseUrl] stays in Dart.
+  /// Returns the settings passed to Rust, registering [ClientSettings.logger]
+  /// with Rust; [ClientSettings.baseUrl] stays in Dart.
   rust_client.ClientSettings toRustType() {
     return rust_client.ClientSettings(
       cookieSettings: cookieSettings?._toRustType(),
@@ -447,6 +464,10 @@ extension ClientSettingsExt on ClientSettings {
       tlsSettings: tlsSettings?._toRustType(),
       dnsSettings: dnsSettings?._toRustType(),
       userAgent: userAgent,
+      loggerId: switch (logger) {
+        final logger? => loggerId(logger),
+        null => null,
+      },
     );
   }
 }

@@ -138,6 +138,11 @@ class RetryInterceptor extends Interceptor {
         await Future.delayed(delay);
       }
 
+      request.settings?.logger?.info(
+        'Retrying ${request.method.value} ${request.url} '
+        '(${i + 1} of $maxRetries) after ${response?.statusCode ?? exception}',
+      );
+
       final beforeRetryResult = await beforeRetry(
         i,
         request,

@@ -15,9 +15,9 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'stream.dart';
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
+// These functions are ignored because they are not marked as `pub`: `build_cancel_tokens`, `cancelled`, `extract_ip`, `from_version`, `header_to_vec`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
 /// Creates a client from `settings`.
 Future<RequestClient> registerClient({required ClientSettings settings}) =>

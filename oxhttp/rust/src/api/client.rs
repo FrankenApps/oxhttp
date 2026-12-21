@@ -3,6 +3,7 @@ use crate::api::cookie::StoredCookie;
 use crate::api::error::OxhttpError;
 use crate::api::http::HttpVersionPref;
 use crate::utils::cookie_jar::CookieJar;
+use crate::utils::logger;
 use crate::utils::socket_addr::SocketAddrDigester;
 use chrono::Duration;
 use flutter_rust_bridge::{frb, DartFnFuture};
@@ -34,6 +35,8 @@ pub struct ClientSettings {
     pub dns_settings: Option<DnsSettings>,
     /// The `User-Agent` header sent with every request.
     pub user_agent: Option<String>,
+    /// The logger (see `register_logger`) that receives the records of this client.
+    pub logger_id: Option<u32>,
 }
 
 /// Cookie handling of a client.
@@ -171,6 +174,7 @@ impl Default for ClientSettings {
             tls_settings: None,
             dns_settings: None,
             user_agent: None,
+            logger_id: None,
         }
     }
 }
@@ -190,6 +194,9 @@ pub struct RequestClient {
 
     /// The cookie jar, if cookies are stored. Shared with the `reqwest` client.
     pub(crate) cookie_jar: Option<Arc<CookieJar>>,
+
+    /// The logger that receives the records of this client's requests.
+    pub(crate) logger_id: Option<u32>,
 }
 
 impl RequestClient {
@@ -200,7 +207,15 @@ impl RequestClient {
 
     /// Creates a client from `settings`.
     pub(crate) fn new(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
-        create_client(settings)
+        logger::sync_scope(settings.logger_id, || {
+            let version = settings.http_version_pref;
+            let client = create_client(settings);
+            match &client {
+                Ok(_) => log::debug!("Created a client for {version:?}"),
+                Err(e) => log::warn!("Failed to create a client: {e:?}"),
+            }
+            client
+        })
     }
 }
 
@@ -409,6 +424,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
         throw_on_status_code: settings.throw_on_status_code,
         cancel_token: CancellationToken::new(),
         cookie_jar,
+        logger_id: settings.logger_id,
     })
 }
 

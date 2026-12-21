@@ -87,6 +87,7 @@ Checkout the benchmark code [here](https://github.com/FrankenApps/oxhttp/tree/ma
   - [DNS resolution](#-dns-resolution)
   - [Cookies](#-cookies)
   - [User-Agent](#-user-agent)
+  - [Logging](#-logging)
 - [Intercept](#intercept)
   - [Interceptors](#-interceptors)
   - [RetryInterceptor](#-retryinterceptor)
@@ -924,6 +925,38 @@ final client = await OxhttpClient.create(
   ),
 );
 ```
+
+### ➤ Logging
+
+Pass a `Logger` of the [logging](https://pub.dev/packages/logging) package to receive the log records of a client.
+Without a logger, nothing is logged.
+
+```dart
+import 'package:logging/logging.dart';
+
+final logger = Logger('http');
+
+final client = await OxhttpClient.create(
+  settings: ClientSettings(
+    logger: logger,
+  ),
+);
+```
+
+The logger receives the records of the Dart side and of the Rust side (oxhttp, reqwest, hyper, h2, rustls, ...),
+which are passed over the bridge:
+
+| Level | Records |
+|---|---|
+| `FINE` | Requests and responses, e.g. `--> GET https://example.com/` and `<-- 200 GET https://example.com/ (http2, 85 ms)` |
+| `INFO` | Failed requests, retries of the `RetryInterceptor`, failing interceptors |
+| `WARNING` | Unsupported progress callbacks |
+| `SEVERE` to `FINEST` | Rust records, mapped from `error`, `warn`, `info`, `debug` and `trace` |
+
+Rust records carry their Rust module in brackets, e.g. `[reqwest::connect] starting new connection`.
+They are only forwarded up to the effective level of the logger, so `FINEST` (e.g. TLS handshakes or HTTP/2 frames) costs nothing unless enabled.
+
+Log records can contain URLs including their query parameters. Keep this in mind before you send them elsewhere.
 
 ## Intercept
 

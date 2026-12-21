@@ -81,6 +81,7 @@ class OxhttpClient {
       await rust.cancelRunningRequests(client: ref);
     }
     ref.dispose();
+    settings.logger?.fine('Disposed the client');
   }
 
   /// Returns the cookies stored by this client, e.g. to persist them.

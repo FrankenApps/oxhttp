@@ -1,13 +1,10 @@
 //! Library initialization, including the Android platform context.
 
-/// Sets up logging and backtraces; called by frb when the library is initialized.
+/// Installs the logger that forwards to Dart and sets up backtraces; called by frb when
+/// the library is initialized.
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
-    flutter_rust_bridge::setup_log_to_console(if cfg!(debug_assertions) {
-        log::LevelFilter::Trace
-    } else {
-        log::LevelFilter::Warn
-    });
+    crate::utils::logger::install();
     flutter_rust_bridge::setup_backtrace();
 }
 
