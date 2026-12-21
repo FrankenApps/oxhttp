@@ -213,25 +213,22 @@ pub fn cancel_running_requests(client: &RequestClient) {
 
 /// Sends a request and returns the response with its complete body.
 ///
-/// Uses `client` if given, otherwise a new client from `settings`. If `cancelable`,
-/// `on_cancel_token` receives the token that cancels this request.
+/// Uses `client` if given, otherwise a new client from `settings`. Cancelling
+/// `cancel_token` (from `create_cancel_token`), even before the call, cancels it.
 pub async fn make_http_request(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
     request: OxhttpRequest,
     expect_body: HttpExpectBody,
-    on_cancel_token: impl Fn(CancellationToken) -> DartFnFuture<()>,
-    cancelable: bool,
+    cancel_token: Option<RustAutoOpaque<CancellationToken>>,
 ) -> Result<HttpResponse, OxhttpError> {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
-    let cancel_tokens = build_cancel_tokens(client.clone());
-
-    if cancelable {
-        on_cancel_token(cancel_tokens.request_cancel_token.clone()).await;
-    }
+    let cancel_tokens = build_cancel_tokens(client.clone(), cancel_token).await;
 
     logger::scope(logger_id, async move {
         tokio::select! {
+            // Check the tokens first: a token cancelled before the call must win.
+            biased;
             _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
             _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
             response = make_http_request_inner(
@@ -253,14 +250,22 @@ struct RequestCancelTokens {
     client_cancel_token: CancellationToken,
 }
 
-/// Creates the request token and takes the client token, or a new one without client.
-fn build_cancel_tokens(client: Option<RustAutoOpaque<RequestClient>>) -> RequestCancelTokens {
+/// Takes the request token from Dart and the client token, or new tokens where
+/// there is none.
+async fn build_cancel_tokens(
+    client: Option<RustAutoOpaque<RequestClient>>,
+    cancel_token: Option<RustAutoOpaque<CancellationToken>>,
+) -> RequestCancelTokens {
     let client_cancel_token = client
         .map(|client| client.try_read().unwrap().cancel_token.clone())
         .unwrap_or_default();
+    let request_cancel_token = match cancel_token {
+        Some(token) => token.read().await.clone(),
+        None => CancellationToken::new(),
+    };
 
     RequestCancelTokens {
-        request_cancel_token: CancellationToken::new(),
+        request_cancel_token,
         client_cancel_token,
     }
 }
@@ -300,7 +305,8 @@ async fn make_http_request_inner(
 /// Sends a request and streams the response body into `stream_sink`.
 ///
 /// The response head goes to `on_response`, a failure before it to `on_error`.
-/// Cancellation is reported to both `stream_sink` and `on_error`.
+/// Cancelling `cancel_token` (from `create_cancel_token`), even before the call,
+/// cancels it; cancellation is reported to both `stream_sink` and `on_error`.
 // frb cannot pass the sink and the Dart callbacks inside a struct.
 #[allow(clippy::too_many_arguments)]
 pub async fn make_http_request_receive_stream(
@@ -310,18 +316,15 @@ pub async fn make_http_request_receive_stream(
     stream_sink: StreamSink<Vec<u8>>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: impl Fn(OxhttpError) -> DartFnFuture<()>,
-    on_cancel_token: impl Fn(CancellationToken) -> DartFnFuture<()>,
-    cancelable: bool,
+    cancel_token: Option<RustAutoOpaque<CancellationToken>>,
 ) {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
-    let cancel_tokens = build_cancel_tokens(client.clone());
-
-    if cancelable {
-        on_cancel_token(cancel_tokens.request_cancel_token.clone()).await;
-    }
+    let cancel_tokens = build_cancel_tokens(client.clone(), cancel_token).await;
 
     logger::scope(logger_id, async move {
         tokio::select! {
+            // Check the tokens first: a token cancelled before the call must win.
+            biased;
             _ = cancel_tokens.request_cancel_token.cancelled() => {
                 let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
                 on_error(OxhttpError::OxhttpCancelError).await;
@@ -582,7 +585,14 @@ fn header_to_vec(headers: &reqwest::header::HeaderMap) -> Vec<(String, String)> 
         .collect()
 }
 
-/// Cancels the request that `token` belongs to.
+/// Creates a token that cancels the requests it is passed to; Dart creates it
+/// before the request so that no callback has to return it first.
+#[frb(sync)]
+pub fn create_cancel_token() -> CancellationToken {
+    CancellationToken::new()
+}
+
+/// Cancels the requests that `token` was passed to.
 pub fn cancel_request(token: &CancellationToken) {
     token.cancel();
 }

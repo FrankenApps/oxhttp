@@ -155,8 +155,9 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       bodyStream: requestBodyStream,
     );
 
+    final cancelToken = _createCancelToken(request.abortTrigger);
+
     if (request.expectBody == HttpExpectBody.stream) {
-      final cancelRefCompleter = Completer<rust_lib.CancellationToken>();
       final responseCompleter = Completer<rust.HttpResponse>();
       Stream<Uint8List> stream = rust.makeHttpRequestReceiveStream(
         client: request.client?.ref,
@@ -172,15 +173,8 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             responseCompleter.completeError(e);
           }
         },
-        onCancelToken: (cancelRef) => cancelRefCompleter.complete(cancelRef),
-        cancelable: request.cancelToken != null,
+        cancelToken: cancelToken,
       );
-
-      final cancelToken = request.cancelToken;
-      if (cancelToken != null) {
-        final cancelRef = await cancelRefCompleter.future;
-        cancelToken.addRef(cancelRef);
-      }
 
       final rustResponse = await responseCompleter.future;
       final profileByteStream = profile == null || convertBackToBytes
@@ -276,21 +270,13 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
       return response;
     } else {
-      final cancelRefCompleter = Completer<rust_lib.CancellationToken>();
       final responseFuture = rust.makeHttpRequest(
         client: request.client?.ref,
         settings: request.settings?.toRustType(),
         request: rustRequest,
         expectBody: request.expectBody.toRustType(),
-        onCancelToken: (cancelRef) => cancelRefCompleter.complete(cancelRef),
-        cancelable: request.cancelToken != null,
+        cancelToken: cancelToken,
       );
-
-      final cancelToken = request.cancelToken;
-      if (cancelToken != null) {
-        final cancelRef = await cancelRefCompleter.future;
-        cancelToken.addRef(cancelRef);
-      }
 
       final rustResponse = await responseFuture;
 
@@ -375,6 +361,18 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       rethrow;
     }
   }
+}
+
+/// Creates the Rust token passed to the request, cancelled once [abortTrigger]
+/// completes with a value or an error; returns null without a trigger.
+rust_lib.CancellationToken? _createCancelToken(Future<void>? abortTrigger) {
+  if (abortTrigger == null) {
+    return null;
+  }
+  final token = rust.createCancelToken();
+  // An error of the trigger also aborts, and must not surface as unhandled.
+  abortTrigger.whenComplete(() => rust.cancelRequest(token: token)).ignore();
+  return token;
 }
 
 /// Adds the Content-Type of JSON bodies and the Content-Length of streamed

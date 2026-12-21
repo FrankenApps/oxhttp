@@ -349,25 +349,29 @@ They all extend the `HttpResponse` class, which contains the following propertie
 
 ### ➤ Cancel Requests
 
-You can cancel a request by providing a `CancelToken`.
+You can cancel a request by passing an `abortTrigger`, the same way as `Abortable` requests of the
+`http` package: when the future completes, the request is canceled and throws an `OxhttpCancelException`.
 
-If the same `CancelToken` is used for multiple requests, all requests will be canceled.
-
-If a canceled `CancelToken` is used for a request, the request will be canceled immediately.
+If the same trigger is used for multiple requests, all of them are canceled.
+If a request receives a trigger that has already completed, it is canceled immediately.
 
 ```dart
-final cancelToken = CancelToken();
+final abort = Completer<void>();
 final request = Oxhttp.get(
    'https://example.com',
-   cancelToken: cancelToken,
+   abortTrigger: abort.future,
 );
 
 // Cancel the request
-cancelToken.cancel();
+abort.complete();
 
 // Will throw a `OxhttpCancelException`
 await request;
 ```
+
+`OxhttpCompatibleClient` honors the `abortTrigger` of `AbortableRequest`, `AbortableStreamedRequest` and
+`AbortableMultipartRequest` and throws a `RequestAbortedException`. `IoCompatibleClient` cancels on
+`HttpClientRequest.abort()`.
 
 ### ➤ Progress
 

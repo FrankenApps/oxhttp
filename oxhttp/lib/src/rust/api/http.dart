@@ -15,7 +15,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'stream.dart';
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `build_cancel_tokens`, `cancelled`, `extract_ip`, `from_version`, `header_to_vec`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
+// These functions are ignored because they are not marked as `pub`: `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
@@ -33,47 +33,49 @@ Future<void> cancelRunningRequests({required RequestClient client}) =>
 
 /// Sends a request and returns the response with its complete body.
 ///
-/// Uses `client` if given, otherwise a new client from `settings`. If `cancelable`,
-/// `on_cancel_token` receives the token that cancels this request.
+/// Uses `client` if given, otherwise a new client from `settings`. Cancelling
+/// `cancel_token` (from `create_cancel_token`), even before the call, cancels it.
 Future<HttpResponse> makeHttpRequest({
   RequestClient? client,
   ClientSettings? settings,
   required OxhttpRequest request,
   required HttpExpectBody expectBody,
-  required FutureOr<void> Function(CancellationToken) onCancelToken,
-  required bool cancelable,
+  CancellationToken? cancelToken,
 }) => RustLib.instance.api.crateApiHttpMakeHttpRequest(
   client: client,
   settings: settings,
   request: request,
   expectBody: expectBody,
-  onCancelToken: onCancelToken,
-  cancelable: cancelable,
+  cancelToken: cancelToken,
 );
 
 /// Sends a request and streams the response body into `stream_sink`.
 ///
 /// The response head goes to `on_response`, a failure before it to `on_error`.
-/// Cancellation is reported to both `stream_sink` and `on_error`.
+/// Cancelling `cancel_token` (from `create_cancel_token`), even before the call,
+/// cancels it; cancellation is reported to both `stream_sink` and `on_error`.
 Stream<Uint8List> makeHttpRequestReceiveStream({
   RequestClient? client,
   ClientSettings? settings,
   required OxhttpRequest request,
   required FutureOr<void> Function(HttpResponse) onResponse,
   required FutureOr<void> Function(OxhttpError) onError,
-  required FutureOr<void> Function(CancellationToken) onCancelToken,
-  required bool cancelable,
+  CancellationToken? cancelToken,
 }) => RustLib.instance.api.crateApiHttpMakeHttpRequestReceiveStream(
   client: client,
   settings: settings,
   request: request,
   onResponse: onResponse,
   onError: onError,
-  onCancelToken: onCancelToken,
-  cancelable: cancelable,
+  cancelToken: cancelToken,
 );
 
-/// Cancels the request that `token` belongs to.
+/// Creates a token that cancels the requests it is passed to; Dart creates it
+/// before the request so that no callback has to return it first.
+CancellationToken createCancelToken() =>
+    RustLib.instance.api.crateApiHttpCreateCancelToken();
+
+/// Cancels the requests that `token` was passed to.
 Future<void> cancelRequest({required CancellationToken token}) =>
     RustLib.instance.api.crateApiHttpCancelRequest(token: token);
 

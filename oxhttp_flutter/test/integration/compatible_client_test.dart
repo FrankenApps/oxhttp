@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -64,7 +65,7 @@ void main() {
           url: any(named: 'url'),
           headers: captureAny(named: 'headers'),
           body: captureAny(named: 'body'),
-          cancelToken: any(named: 'cancelToken'),
+          abortTrigger: any(named: 'abortTrigger'),
         ),
       ).captured;
       final headers = captured[0] as HttpHeaders;
@@ -124,6 +125,47 @@ void main() {
       final sent = utf8.decode(await body.stream.expand((e) => e).toList());
       expect(sent, contains('--$boundary'));
       expect(sent.length, request.contentLength);
+    });
+  });
+
+  group('abort', () {
+    /// Sends [request] and returns the abort trigger passed to oxhttp, wrapped in
+    /// a record because an async function would await a returned future.
+    Future<(Object?,)> captureTrigger(BaseRequest request) async {
+      clearInteractions(mockOxhttpClient);
+      mockOxhttpClient.mockStreamResponse();
+      await OxhttpCompatibleClient.of(mockOxhttpClient).send(request);
+      final captured = verify(
+        () => mockOxhttpClient.requestStream(
+          method: any(named: 'method'),
+          url: any(named: 'url'),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+          abortTrigger: captureAny(named: 'abortTrigger'),
+        ),
+      ).captured.single;
+      return (captured,);
+    }
+
+    test('Should pass the abort trigger of an AbortableRequest', () async {
+      final abort = Completer<void>();
+      final (trigger,) = await captureTrigger(
+        AbortableRequest(
+          'GET',
+          Uri.parse('https://example.com'),
+          abortTrigger: abort.future,
+        ),
+      );
+
+      expect(trigger, same(abort.future));
+    });
+
+    test('Should pass no abort trigger for a plain Request', () async {
+      final (trigger,) = await captureTrigger(
+        Request('GET', Uri.parse('https://example.com')),
+      );
+
+      expect(trigger, isNull);
     });
   });
 }

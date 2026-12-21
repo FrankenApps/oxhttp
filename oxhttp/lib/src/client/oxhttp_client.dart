@@ -4,7 +4,6 @@ import 'package:meta/meta.dart';
 import 'package:oxhttp/src/client/cookies.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/cookie.dart';
-import 'package:oxhttp/src/model/cancel_token.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
@@ -118,7 +117,7 @@ class OxhttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     required HttpExpectBody expectBody,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestInternalGeneric(
@@ -133,7 +132,7 @@ class OxhttpClient {
       headers: headers,
       body: body,
       expectBody: expectBody,
-      cancelToken: cancelToken,
+      abortTrigger: abortTrigger,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     ),
@@ -158,7 +157,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -170,7 +169,7 @@ class OxhttpClient {
       headers: headers,
       body: body,
       expectBody: HttpExpectBody.text,
-      cancelToken: cancelToken,
+      abortTrigger: abortTrigger,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -185,7 +184,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -197,7 +196,7 @@ class OxhttpClient {
       headers: headers,
       body: body,
       expectBody: HttpExpectBody.bytes,
-      cancelToken: cancelToken,
+      abortTrigger: abortTrigger,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -212,7 +211,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -224,7 +223,7 @@ class OxhttpClient {
       headers: headers,
       body: body,
       expectBody: HttpExpectBody.stream,
-      cancelToken: cancelToken,
+      abortTrigger: abortTrigger,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -237,7 +236,7 @@ class OxhttpClient {
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
     method: HttpMethod.get,
@@ -245,7 +244,7 @@ class OxhttpClient {
     query: query,
     queryRaw: queryRaw,
     headers: headers,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -255,7 +254,7 @@ class OxhttpClient {
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
     method: HttpMethod.get,
@@ -263,7 +262,7 @@ class OxhttpClient {
     query: query,
     queryRaw: queryRaw,
     headers: headers,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -273,7 +272,7 @@ class OxhttpClient {
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestBytes(
     method: HttpMethod.get,
@@ -281,7 +280,7 @@ class OxhttpClient {
     query: query,
     queryRaw: queryRaw,
     headers: headers,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -291,7 +290,7 @@ class OxhttpClient {
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestStream(
     method: HttpMethod.get,
@@ -299,7 +298,7 @@ class OxhttpClient {
     query: query,
     queryRaw: queryRaw,
     headers: headers,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -311,7 +310,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -321,7 +320,7 @@ class OxhttpClient {
     queryRaw: queryRaw,
     headers: headers,
     body: body,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -334,7 +333,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -344,7 +343,7 @@ class OxhttpClient {
     queryRaw: queryRaw,
     headers: headers,
     body: body,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -357,7 +356,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -367,7 +366,7 @@ class OxhttpClient {
     queryRaw: queryRaw,
     headers: headers,
     body: body,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -379,7 +378,7 @@ class OxhttpClient {
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
     method: HttpMethod.head,
@@ -387,7 +386,7 @@ class OxhttpClient {
     query: query,
     queryRaw: queryRaw,
     headers: headers,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -399,7 +398,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -409,7 +408,7 @@ class OxhttpClient {
     queryRaw: queryRaw,
     headers: headers,
     body: body,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -422,7 +421,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -432,7 +431,7 @@ class OxhttpClient {
     queryRaw: queryRaw,
     headers: headers,
     body: body,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -445,7 +444,7 @@ class OxhttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     HttpBody? body,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -455,7 +454,7 @@ class OxhttpClient {
     queryRaw: queryRaw,
     headers: headers,
     body: body,
-    cancelToken: cancelToken,
+    abortTrigger: abortTrigger,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );

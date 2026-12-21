@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/exception.dart';
@@ -20,9 +22,9 @@ typedef BeforeRetry = Future<HttpRequest?> Function(
 
 /// An interceptor that retries requests if they fail.
 ///
-/// If a [CancelToken] is provided in the original request,
-/// the subsequent requests triggered by this interceptor
-/// will be cancelled as well via internal delegation.
+/// Retries share the [HttpRequest.abortTrigger] of the original request: once it
+/// completes, the running retry is cancelled and a pending delay ends early, both
+/// with an [OxhttpCancelException].
 class RetryInterceptor extends Interceptor {
   /// The [HttpRequest.additionalData] key marking a retried request.
   static const key = 'oxhttp_retry';
@@ -122,7 +124,7 @@ class RetryInterceptor extends Interceptor {
     return null;
   }
 
-  /// Retries up to [maxRetries] times with the original cancel token; resolves with
+  /// Retries up to [maxRetries] times with the original abort trigger; resolves with
   /// the first response [shouldRetry] accepts, otherwise continues unchanged.
   Future<InterceptorResult<T>> _retry<T>(
     HttpResponse? response,
@@ -130,12 +132,13 @@ class RetryInterceptor extends Interceptor {
   ) async {
     assert(response != null || exception != null);
     HttpRequest request = response?.request ?? exception!.request;
-    final originalCancelToken = request.cancelToken;
+    final abortTrigger = request.abortTrigger;
+    final aborted = abortTrigger?.then((_) => true, onError: (_) => true);
 
     for (var i = 0; i < maxRetries; i++) {
       final delay = getDelay(i);
-      if (delay != Duration.zero) {
-        await Future.delayed(delay);
+      if (delay != Duration.zero && await _waitUnlessAborted(delay, aborted)) {
+        throw OxhttpCancelException(request);
       }
 
       request.settings?.logger?.info(
@@ -151,7 +154,7 @@ class RetryInterceptor extends Interceptor {
       );
 
       request = (beforeRetryResult ?? request).copyWith(
-        cancelToken: originalCancelToken,
+        abortTrigger: abortTrigger,
       );
       request.additionalData[key] = true;
 
@@ -177,6 +180,27 @@ class RetryInterceptor extends Interceptor {
 
     return Interceptor.next();
   }
+}
+
+/// Waits for [delay] and returns false, or returns true as soon as [aborted]
+/// completes first.
+Future<bool> _waitUnlessAborted(Duration delay, Future<bool>? aborted) {
+  if (aborted == null) {
+    return Future.delayed(delay, () => false);
+  }
+  final completer = Completer<bool>();
+  final timer = Timer(delay, () {
+    if (!completer.isCompleted) {
+      completer.complete(false);
+    }
+  });
+  aborted.then((_) {
+    timer.cancel();
+    if (!completer.isCompleted) {
+      completer.complete(true);
+    }
+  });
+  return completer.future;
 }
 
 /// Retries on a 5xx status or any exception.

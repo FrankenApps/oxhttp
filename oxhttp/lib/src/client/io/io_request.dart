@@ -6,7 +6,6 @@ import 'package:meta/meta.dart';
 import 'package:oxhttp/src/client/io/io_headers.dart';
 import 'package:oxhttp/src/client/io/io_response.dart';
 import 'package:oxhttp/src/client/oxhttp_client.dart';
-import 'package:oxhttp/src/model/cancel_token.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 
@@ -32,8 +31,8 @@ class OxhttpIoRequest implements HttpClientRequest {
   /// Completes with the response once its head arrives.
   final _responseCompleter = Completer<HttpStreamResponse>();
 
-  /// Cancels the request on [abort].
-  final _cancelToken = CancelToken();
+  /// Completed by [abort] to cancel the request.
+  final _abort = Completer<void>();
 
   /// Creates a request; nothing is sent before a write or [close].
   OxhttpIoRequest(this.client, this.method, this.uri);
@@ -64,7 +63,7 @@ class OxhttpIoRequest implements HttpClientRequest {
       // unknown length even if empty, so e.g. a GET over HTTP/2 would not end
       // its stream with the headers, which some servers reject.
       body: hasBody ? HttpBody.stream(_controller.stream) : null,
-      cancelToken: _cancelToken,
+      abortTrigger: _abort.future,
     );
 
     response
@@ -104,7 +103,9 @@ class OxhttpIoRequest implements HttpClientRequest {
   /// Cancels the request; [exception] and [stackTrace] are ignored.
   @override
   void abort([Object? exception, StackTrace? stackTrace]) {
-    _cancelToken.cancel();
+    if (!_abort.isCompleted) {
+      _abort.complete();
+    }
   }
 
   @override

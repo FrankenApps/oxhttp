@@ -20,6 +20,9 @@
 - Add `OxhttpClient.getCookies` to read the stored cookies as `OxhttpCookie`s, and `CookieSettings.cookies` to supply cookies to a new client, e.g. to persist them as JSON ([rhttp#93](https://codeberg.org/Tienisto/rhttp/issues/93)).
 - Add `ClientSettings.logger` to log the records of a client, from Dart and from Rust (reqwest, hyper, rustls, ...), to a `Logger` of the `logging` package (see "Logging" in the README).
 - **BREAKING**: Rust no longer logs to the console; pass `ClientSettings.logger` instead. Progress callback warnings are logged to it instead of printed.
+- **BREAKING**: Replaced `CancelToken` with `abortTrigger` (a `Future<void>`), matching `Abortable` of the `http` package. Complete the future, e.g. of a `Completer<void>`, to cancel; one trigger still cancels every request it is passed to.
+- `RetryInterceptor`: completing the `abortTrigger` during the retry delay now cancels at once instead of after the delay.
+- Requests with an `abortTrigger` no longer wait for a round trip to Dart before they are sent.
 
 ## 0.18.0
 

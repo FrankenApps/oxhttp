@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:http/http.dart';
 import 'package:oxhttp/src/client/oxhttp_client.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
-import 'package:oxhttp/src/model/cancel_token.dart';
 import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
@@ -17,7 +16,6 @@ import 'package:oxhttp/src/model/settings.dart';
 ///   instead of a sane supertype.
 /// - body of type [Map] is implicitly interpreted as `x-www-form-urlencoded`
 ///   that is only documented in StackOverflow (as of writing this).
-/// - no support for cancellation
 /// - no out-of-the-box support for multipart requests
 ///
 /// Bodies of [StreamedRequest]s and [MultipartRequest]s are streamed instead of
@@ -61,17 +59,7 @@ class OxhttpCompatibleClient with BaseClient {
   /// Sends [request], streaming the response body; errors become [ClientException]s.
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
-    final CancelToken? cancelToken;
-    switch (request) {
-      case Abortable(abortTrigger: final trigger?):
-        cancelToken = CancelToken();
-        trigger.then((_) {
-          cancelToken?.cancel();
-        });
-        break;
-      case _:
-        cancelToken = null;
-    }
+    final abortTrigger = request is Abortable ? request.abortTrigger : null;
 
     try {
       // Finalize before reading the headers: e.g. `MultipartRequest` only sets
@@ -92,7 +80,7 @@ class OxhttpCompatibleClient with BaseClient {
         url: request.url.toString(),
         headers: HttpHeaders.rawMap(request.headers),
         body: body,
-        cancelToken: cancelToken,
+        abortTrigger: abortTrigger,
       );
 
       final responseHeaderMap = response.headerMapList.map(

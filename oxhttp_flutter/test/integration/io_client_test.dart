@@ -93,7 +93,7 @@ void main() {
           url: captureAny(named: 'url'),
           headers: any(named: 'headers'),
           body: captureAny(named: 'body'),
-          cancelToken: any(named: 'cancelToken'),
+          abortTrigger: any(named: 'abortTrigger'),
         ),
       ).captured;
       return (captured[0] as String, captured[1] as HttpBody?);
@@ -107,7 +107,7 @@ void main() {
           url: any(named: 'url'),
           headers: captureAny(named: 'headers'),
           body: any(named: 'body'),
-          cancelToken: any(named: 'cancelToken'),
+          abortTrigger: any(named: 'abortTrigger'),
         ),
       ).captured.single;
       return (headers as HttpHeaderList).list;
@@ -194,6 +194,38 @@ void main() {
           .expand((e) => e)
           .toList();
       expect(utf8.decode(bytes), 'hello');
+    });
+
+    test('Should cancel the request on abort', () async {
+      mockOxhttpClient.mockStreamResponse();
+      final request = OxhttpIoRequest(
+        mockOxhttpClient,
+        'GET',
+        Uri.parse('https://example.com'),
+      );
+      await request.close();
+
+      final trigger =
+          verify(
+                () => mockOxhttpClient.requestStream(
+                  method: any(named: 'method'),
+                  url: any(named: 'url'),
+                  headers: any(named: 'headers'),
+                  body: any(named: 'body'),
+                  abortTrigger: captureAny(named: 'abortTrigger'),
+                ),
+              ).captured.single
+              as Future<void>;
+      var aborted = false;
+      trigger.then((_) => aborted = true);
+      await Future<void>.delayed(Duration.zero);
+      expect(aborted, false);
+
+      request.abort();
+      request.abort();
+
+      await expectLater(trigger, completes);
+      expect(aborted, true);
     });
 
     test('Should end the body on close', () async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp/src/rust/frb_generated.dart';
@@ -13,7 +15,7 @@ void main() {
     RustLib.initMock(api: mockApi);
   });
 
-  test('Should cancel request with same CancelToken during retry', () async {
+  test('Should cancel request with same abort trigger during retry', () async {
     bool receivedCancelRequest = false;
     mockApi.mockCancelRequest(
       onAnswer: (cancelRef) {
@@ -25,8 +27,6 @@ void main() {
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      cancelRef: FakeCancellationToken(),
-      cancelDelay: const Duration(milliseconds: 10),
       delay: const Duration(milliseconds: 100),
       onAnswer: (_) {
         called++;
@@ -39,11 +39,11 @@ void main() {
       },
     );
 
-    final cancelToken = CancelToken();
+    final abort = Completer<void>();
     int retryCount = 0;
     final responseFuture = Oxhttp.post(
       'https://example.com',
-      cancelToken: cancelToken,
+      abortTrigger: abort.future,
       interceptors: [
         RetryInterceptor(
           beforeRetry: (attempt, request, response, exception) async {
@@ -63,7 +63,8 @@ void main() {
     expect(called, 1);
     expect(retryCount, 1);
 
-    await cancelToken.cancel();
+    abort.complete();
+    await Future<void>.delayed(Duration.zero);
     expect(receivedCancelRequest, true);
 
     Object? exception;
@@ -76,7 +77,7 @@ void main() {
     expect(exception, isA<OxhttpCancelException>());
   });
 
-  test('Should cancel request with same CancelToken before retry', () async {
+  test('Should cancel request with same abort trigger before retry', () async {
     bool receivedCancelRequest = false;
     mockApi.mockCancelRequest(
       onAnswer: (cancelRef) {
@@ -88,8 +89,6 @@ void main() {
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      cancelRef: FakeCancellationToken(),
-      cancelDelay: const Duration(milliseconds: 10),
       delay: const Duration(milliseconds: 100),
       onAnswer: (_) {
         called++;
@@ -102,11 +101,11 @@ void main() {
       },
     );
 
-    final cancelToken = CancelToken();
+    final abort = Completer<void>();
     int retryCount = 0;
     final responseFuture = Oxhttp.post(
       'https://example.com',
-      cancelToken: cancelToken,
+      abortTrigger: abort.future,
       interceptors: [
         RetryInterceptor(
           beforeRetry: (attempt, request, response, exception) async {
@@ -122,7 +121,8 @@ void main() {
     expect(retryCount, 0);
     expect(called, 0);
 
-    await cancelToken.cancel();
+    abort.complete();
+    await Future<void>.delayed(Duration.zero);
     expect(receivedCancelRequest, true);
 
     Object? exception;
@@ -135,7 +135,7 @@ void main() {
     expect(exception, isA<OxhttpCancelException>());
   });
 
-  test('Should do nothing with same CancelToken after retry', () async {
+  test('Should do nothing with same abort trigger after retry', () async {
     bool receivedCancelRequest = false;
     mockApi.mockCancelRequest(
       onAnswer: (cancelRef) {
@@ -147,8 +147,6 @@ void main() {
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      cancelRef: FakeCancellationToken(),
-      cancelDelay: const Duration(milliseconds: 10),
       delay: const Duration(milliseconds: 100),
       onAnswer: (_) {
         called++;
@@ -161,11 +159,11 @@ void main() {
       },
     );
 
-    final cancelToken = CancelToken();
+    final abort = Completer<void>();
     int retryCount = 0;
     final responseFuture = Oxhttp.post(
       'https://example.com',
-      cancelToken: cancelToken,
+      abortTrigger: abort.future,
       interceptors: [
         RetryInterceptor(
           beforeRetry: (attempt, request, response, exception) async {
@@ -190,7 +188,8 @@ void main() {
     expect(called, 2);
     expect(retryCount, 1);
 
-    await cancelToken.cancel();
+    abort.complete();
+    await Future<void>.delayed(Duration.zero);
     expect(receivedCancelRequest, true);
 
     HttpTextResponse? response;
@@ -206,5 +205,44 @@ void main() {
       isA<HttpTextResponse>().having((r) => r.body, 'body', 'Hello, world!'),
     );
     expect(exception, null);
+  });
+  test('Should cancel retry during its delay', () async {
+    int called = 0;
+    mockApi.mockCustomResponse(
+      statusCode: 200,
+      body: 'Hello, world!',
+      delay: const Duration(milliseconds: 100),
+      onAnswer: (_) {
+        called++;
+        throw fakeOxhttpError('Error 123');
+      },
+    );
+
+    final abort = Completer<void>();
+    int retryCount = 0;
+    final responseFuture = Oxhttp.post(
+      'https://example.com',
+      abortTrigger: abort.future,
+      interceptors: [
+        RetryInterceptor(
+          delay: (_) => const Duration(seconds: 30),
+          beforeRetry: (attempt, request, response, exception) async {
+            retryCount++;
+            return null;
+          },
+        ),
+      ],
+    );
+
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(called, 1);
+    abort.complete();
+
+    await expectLater(
+      responseFuture.timeout(const Duration(seconds: 1)),
+      throwsA(isA<OxhttpCancelException>()),
+    );
+    expect(called, 1);
+    expect(retryCount, 0);
   });
 }

@@ -46,6 +46,8 @@ class MockRustLibApi extends Mock implements RustLibApi {
       ),
     );
     registerFallbackValue(FakeCancellationToken());
+    when(crateApiHttpCreateCancelToken)
+        .thenAnswer((_) => FakeCancellationToken());
   }
 
   /// Answers every request with the given response; [onAnswer] sees the invocation.
@@ -62,8 +64,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
         settings: any(named: 'settings'),
         request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
-        onCancelToken: any(named: 'onCancelToken'),
-        cancelable: any(named: 'cancelable'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((invocation) async {
       onAnswer?.call(invocation);
@@ -105,8 +106,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
         settings: any(named: 'settings'),
         request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
-        onCancelToken: any(named: 'onCancelToken'),
-        cancelable: any(named: 'cancelable'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((invocation) async {
       onAnswer?.call(invocation);

@@ -4,7 +4,7 @@ import 'package:meta/meta.dart';
 import 'package:oxhttp/src/client/oxhttp_client.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/interceptor/sequential_interceptor.dart';
-import 'package:oxhttp/src/model/cancel_token.dart';
+import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/header.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
@@ -58,8 +58,12 @@ class BaseHttpRequest {
   /// The expected body type of the response.
   final HttpExpectBody expectBody;
 
-  /// The cancel token to use for the request.
-  final CancelToken? cancelToken;
+  /// Cancels the request when it completes, like `Abortable.abortTrigger` of
+  /// `package:http`; the request then fails with an [OxhttpCancelException].
+  ///
+  /// One trigger can be shared by several requests to cancel them together. A
+  /// request whose trigger has already completed is cancelled right after it starts.
+  final Future<void>? abortTrigger;
 
   /// Send progress callback.
   final ProgressCallback? onSendProgress;
@@ -81,7 +85,7 @@ class BaseHttpRequest {
     this.headers,
     this.body,
     this.expectBody = HttpExpectBody.stream,
-    this.cancelToken,
+    this.abortTrigger,
     this.onSendProgress,
     this.onReceiveProgress,
   }) {
@@ -115,7 +119,7 @@ class HttpRequest extends BaseHttpRequest {
     super.headers,
     super.body,
     super.expectBody,
-    super.cancelToken,
+    super.abortTrigger,
     super.onSendProgress,
     super.onReceiveProgress,
   });
@@ -137,7 +141,7 @@ class HttpRequest extends BaseHttpRequest {
     headers: request.headers,
     body: request.body,
     expectBody: request.expectBody,
-    cancelToken: request.cancelToken,
+    abortTrigger: request.abortTrigger,
     onSendProgress: request.onSendProgress,
     onReceiveProgress: request.onReceiveProgress,
   );
@@ -158,7 +162,7 @@ class HttpRequest extends BaseHttpRequest {
     HttpHeaders? headers = _keepHeaders,
     HttpBody? body = _keepBody,
     HttpExpectBody? expectBody,
-    CancelToken? cancelToken,
+    Future<void>? abortTrigger,
   }) {
     final request = HttpRequest(
       client: client ?? this.client,
@@ -171,7 +175,7 @@ class HttpRequest extends BaseHttpRequest {
       headers: identical(headers, _keepHeaders) ? this.headers : headers,
       body: identical(body, _keepBody) ? this.body : body,
       expectBody: expectBody ?? this.expectBody,
-      cancelToken: cancelToken ?? this.cancelToken,
+      abortTrigger: abortTrigger ?? this.abortTrigger,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );

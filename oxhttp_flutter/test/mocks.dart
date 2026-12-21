@@ -28,17 +28,18 @@ class MockRustLibApi extends Mock implements RustLibApi {
       ),
     );
     registerFallbackValue(FakeCancellationToken());
+    when(crateApiHttpCreateCancelToken).thenAnswer(
+      (_) => FakeCancellationToken(),
+    );
   }
 
-  /// Answers every request with the given response after [delay]; passes
-  /// [cancelRef] to the request after [cancelDelay]. [onAnswer] sees the URL.
+  /// Answers every request with the given response after [delay]; [onAnswer]
+  /// sees the URL.
   void mockCustomResponse({
     List<(String, String)>? headers,
     HttpVersion? version,
     int? statusCode,
     Object? body,
-    rust_lib.CancellationToken? cancelRef,
-    Duration? cancelDelay,
     Duration? delay,
     void Function(String)? onAnswer,
   }) {
@@ -46,18 +47,9 @@ class MockRustLibApi extends Mock implements RustLibApi {
       () => crateApiHttpMakeHttpRequest(
         request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
-        onCancelToken: any(named: 'onCancelToken'),
-        cancelable: any(named: 'cancelable'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((invocation) async {
-      final onCancelToken =
-          invocation.namedArguments[#onCancelToken] as Function;
-      if (cancelDelay != null) {
-        Future.delayed(cancelDelay, () {
-          onCancelToken(cancelRef ?? FakeCancellationToken());
-        });
-      }
-
       if (delay != null) {
         await Future.delayed(delay);
       }
@@ -93,8 +85,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
         settings: any(named: 'settings'),
         request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
-        onCancelToken: any(named: 'onCancelToken'),
-        cancelable: any(named: 'cancelable'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((invocation) async {
       onAnswer(_url(invocation));
@@ -117,8 +108,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
       () => crateApiHttpMakeHttpRequest(
         request: any(named: 'request'),
         expectBody: any(named: 'expectBody'),
-        onCancelToken: any(named: 'onCancelToken'),
-        cancelable: any(named: 'cancelable'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((invocation) async {
       onAnswer(_url(invocation));
@@ -174,7 +164,7 @@ class MockOxhttpClient extends Mock implements OxhttpClient {
         queryRaw: any(named: 'queryRaw'),
         headers: any(named: 'headers'),
         body: any(named: 'body'),
-        cancelToken: any(named: 'cancelToken'),
+        abortTrigger: any(named: 'abortTrigger'),
         onSendProgress: any(named: 'onSendProgress'),
         onReceiveProgress: any(named: 'onReceiveProgress'),
       ),
