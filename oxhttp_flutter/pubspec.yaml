@@ -1,7 +1,7 @@
 name: oxhttp_flutter
 description: Make HTTP requests using Rust for Flutter developers. It uses FFI to call Rust functions from Dart. On the Rust side, it uses reqwest to make HTTP requests.
 version: 0.18.0
-repository: https://codeberg.org/Tienisto/rhttp
+repository: https://github.com/FrankenApps/oxhttp/tree/main/oxhttp_flutter
 resolution: workspace
 topics:
   - http
@@ -9,8 +9,6 @@ topics:
   - ffi
   - http2
   - http3
-funding:
-  - https://github.com/sponsors/Tienisto/
 
 environment:
   sdk: ^3.13.0

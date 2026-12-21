@@ -43,15 +43,17 @@ The project is a fork of [rhttp](https://codeberg.org/Tienisto/rhttp) migrated t
 
 ## Benchmark
 
-oxhttp_flutter is much faster at downloading large files and a bit faster at downloading small files compared to the default HTTP client in Dart.
+oxhttp_flutter is much faster at downloading large files and faster at downloading small files compared to the default HTTP client in Dart.
 
-| Small Files (1 KB)                                                                                 | Large Files (10 MB)                                                                                |
-|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| ![benchmark-small](https://codeberg.org/Tienisto/rhttp/raw/branch/main/benchmark/result-small.png) | ![benchmark-large](https://codeberg.org/Tienisto/rhttp/raw/branch/main/benchmark/result-large.png) |
+| Small Files (1 KB)                                                                                       | Large Files (10 MB)                                                                                      |
+|----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| ![benchmark-small](https://raw.githubusercontent.com/FrankenApps/oxhttp/main/benchmark/result-small.png) | ![benchmark-large](https://raw.githubusercontent.com/FrankenApps/oxhttp/main/benchmark/result-large.png) |
 
-Referred packages: [dio](https://pub.dev/packages/dio) (5.5.0+1), [http](https://pub.dev/packages/http) (1.2.2), [rhttp](https://pub.dev/packages/rhttp) (0.3.0, the upstream of this fork; the benchmark was not re-run for oxhttp_flutter)
+Referred packages: [dio](https://pub.dev/packages/dio) (5.11.1), [http](https://pub.dev/packages/http) (1.6.0), oxhttp_flutter (0.18.0)
 
-Checkout the benchmark code [here](https://github.com/Tienisto/rhttp/tree/main/benchmark).
+Median of 3 runs of a macOS release build against a local HTTPS server, on an Intel Core i5-1038NG7.
+
+Checkout the benchmark code [here](https://github.com/FrankenApps/oxhttp/tree/main/benchmark).
 
 ## Table of Contents
 
@@ -109,7 +111,7 @@ support for the oldest one may be dropped in the next release of this package.
 1. Install Rust via [rustup](https://rustup.rs/).
    - The fitting Rust version will be downloaded by the [native_toolchain_rust](https://pub.dev/packages/native_toolchain_rust) build tool
 2. For Android: Install [Command-line tools](https://stackoverflow.com/questions/68236007/i-am-getting-error-cmdline-tools-component-is-missing-after-installing-flutter)
-   - Make sure to have the latest NDK installed. [#44](https://github.com/Tienisto/rhttp/issues/44)
+   - Make sure to have the latest NDK installed. [rhttp#44](https://github.com/Tienisto/rhttp/issues/44)
 3. Add `oxhttp_flutter` to `pubspec.yaml`:
 
 ```yaml
@@ -1018,7 +1020,7 @@ class RefreshTokenInterceptor extends RetryInterceptor {
 }
 ```
 
-Checkout this [example](https://github.com/Tienisto/rhttp/blob/main/rhttp/example/lib/interceptor_riverpod.dart)
+Checkout this [example](https://github.com/FrankenApps/oxhttp/blob/main/oxhttp_flutter/example/lib/interceptor_riverpod.dart)
 to see how access tokens can be refreshed using Riverpod.
 
 ## Error Handling
