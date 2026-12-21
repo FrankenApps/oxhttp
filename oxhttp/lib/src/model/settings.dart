@@ -136,17 +136,17 @@ class CookieSettings {
   /// and send them with later requests.
   ///
   /// The cookies are kept in memory for the lifetime of the client.
-  /// Use `OxhttpClient.getCookies` to read them, e.g. to persist them,
+  /// Use `OxHttpClient.getCookies` to read them, e.g. to persist them,
   /// and [cookies] to supply them to a new client.
   final bool storeCookies;
 
   /// The cookies the client starts with, e.g. cookies returned by
-  /// `OxhttpClient.getCookies` of a previous client.
+  /// `OxHttpClient.getCookies` of a previous client.
   ///
   /// Expired cookies are ignored. Only used if [storeCookies] is true.
   /// Creating the client throws an [ArgumentError] for a cookie with an
   /// invalid name, value, domain or path.
-  final List<OxhttpCookie> cookies;
+  final List<OxHttpCookie> cookies;
 
   /// Creates cookie settings that store cookies by default.
   const CookieSettings({this.storeCookies = true, this.cookies = const []});
@@ -158,7 +158,7 @@ class CookieSettings {
   const factory CookieSettings.none() = CookieSettings._none;
 
   /// Returns a copy with the given fields replaced.
-  CookieSettings copyWith({bool? storeCookies, List<OxhttpCookie>? cookies}) {
+  CookieSettings copyWith({bool? storeCookies, List<OxHttpCookie>? cookies}) {
     return CookieSettings(
       storeCookies: storeCookies ?? this.storeCookies,
       cookies: cookies ?? this.cookies,

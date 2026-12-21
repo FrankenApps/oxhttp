@@ -7,10 +7,10 @@ import 'package:oxhttp/src/model/response.dart';
 /// An interceptor that can be used
 /// to modify requests / responses, handle errors, observe requests, etc.
 ///
-/// Any exceptions thrown in an interceptor that is not a [OxhttpException]
-/// will be caught and wrapped in a [OxhttpInterceptorException].
+/// Any exceptions thrown in an interceptor that is not a [OxHttpException]
+/// will be caught and wrapped in a [OxHttpInterceptorException].
 /// To increase type safety, it is recommended to
-/// throw a (custom) subclass of [OxhttpException].
+/// throw a (custom) subclass of [OxHttpException].
 class Interceptor {
   /// Called before the request is sent.
   Future<InterceptorResult<HttpRequest>> beforeRequest(
@@ -27,8 +27,8 @@ class Interceptor {
   }
 
   /// Called when an exception is thrown.
-  Future<InterceptorResult<OxhttpException>> onError(
-    OxhttpException exception,
+  Future<InterceptorResult<OxHttpException>> onError(
+    OxHttpException exception,
   ) async {
     return next();
   }
@@ -60,8 +60,8 @@ class SimpleInterceptor extends Interceptor {
   _afterResponse;
 
   /// The callback of [onError].
-  final Future<InterceptorResult<OxhttpException>> Function(
-    OxhttpException exception,
+  final Future<InterceptorResult<OxHttpException>> Function(
+    OxHttpException exception,
   )?
   _onError;
 
@@ -71,8 +71,8 @@ class SimpleInterceptor extends Interceptor {
     beforeRequest,
     Future<InterceptorResult<HttpResponse>> Function(HttpResponse response)?
     afterResponse,
-    Future<InterceptorResult<OxhttpException>> Function(
-      OxhttpException exception,
+    Future<InterceptorResult<OxHttpException>> Function(
+      OxHttpException exception,
     )?
     onError,
   }) // `this._onError` parameters need Dart 3.14; Dart 3.13 is still supported.
@@ -98,8 +98,8 @@ class SimpleInterceptor extends Interceptor {
   }
 
   @override
-  Future<InterceptorResult<OxhttpException>> onError(
-    OxhttpException exception,
+  Future<InterceptorResult<OxHttpException>> onError(
+    OxHttpException exception,
   ) async {
     return await _onError?.call(exception) ?? Interceptor.next(exception);
   }

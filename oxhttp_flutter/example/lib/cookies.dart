@@ -8,7 +8,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of storing, reading and restoring cookies.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -29,7 +29,7 @@ class _MyAppState extends State<MyApp> {
   );
 
   /// The client; replaced to simulate an app restart.
-  OxhttpClient client = OxhttpClient.createSync(settings: _settings);
+  OxHttpClient client = OxHttpClient.createSync(settings: _settings);
   /// The last response, shown below the buttons.
   HttpResponse? response;
 
@@ -99,12 +99,12 @@ class _MyAppState extends State<MyApp> {
                           // supplied when creating the new client.
                           final json = jsonDecode(saved!) as List<Object?>;
                           client.dispose();
-                          client = OxhttpClient.createSync(
+                          client = OxHttpClient.createSync(
                             settings: _settings.copyWith(
                               cookieSettings: CookieSettings(
                                 cookies: [
                                   for (final cookie in json)
-                                    OxhttpCookie.fromJson(
+                                    OxHttpCookie.fromJson(
                                         cookie as Map<String, Object?>),
                                 ],
                               ),
@@ -117,7 +117,7 @@ class _MyAppState extends State<MyApp> {
                   onPressed: () => run(() async {
                     // A new client without cookies, e.g. after a logout.
                     client.dispose();
-                    client = OxhttpClient.createSync(settings: _settings);
+                    client = OxHttpClient.createSync(settings: _settings);
                   }),
                   child: const Text('Start without cookies'),
                 ),

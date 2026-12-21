@@ -9,17 +9,17 @@ enum CookieSameSite {
   /// Also sent with top-level cross-site navigations.
   lax,
 
-  /// Sent with all requests; requires [OxhttpCookie.secure].
+  /// Sent with all requests; requires [OxHttpCookie.secure].
   none,
 }
 
-/// A cookie, as stored by an `OxhttpClient`.
+/// A cookie, as stored by an `OxHttpClient`.
 ///
-/// Read the cookies of a client with `OxhttpClient.getCookies` and supply them
+/// Read the cookies of a client with `OxHttpClient.getCookies` and supply them
 /// to a new client with `CookieSettings.cookies`.
-/// Use [toJson] and [OxhttpCookie.fromJson] to persist them.
+/// Use [toJson] and [OxHttpCookie.fromJson] to persist them.
 @immutable
-class OxhttpCookie {
+class OxHttpCookie {
   /// The name of the cookie.
   final String name;
 
@@ -56,7 +56,7 @@ class OxhttpCookie {
   final DateTime? expires;
 
   /// Creates a host-only session cookie for the path `/` unless specified otherwise.
-  const OxhttpCookie({
+  const OxHttpCookie({
     required this.name,
     required this.value,
     required this.domain,
@@ -69,10 +69,10 @@ class OxhttpCookie {
   });
 
   /// Creates a cookie from the result of [toJson].
-  factory OxhttpCookie.fromJson(Map<String, Object?> json) {
+  factory OxHttpCookie.fromJson(Map<String, Object?> json) {
     final expires = json['expires'] as String?;
     final sameSite = json['sameSite'] as String?;
-    return OxhttpCookie(
+    return OxHttpCookie(
       name: json['name'] as String,
       value: json['value'] as String,
       domain: json['domain'] as String,
@@ -91,7 +91,7 @@ class OxhttpCookie {
   bool get isSessionCookie => expires == null;
 
   /// Converts the cookie to JSON, e.g. to persist it.
-  /// [OxhttpCookie.fromJson] restores it.
+  /// [OxHttpCookie.fromJson] restores it.
   Map<String, Object?> toJson() => {
     'name': name,
     'value': value,
@@ -108,7 +108,7 @@ class OxhttpCookie {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is OxhttpCookie &&
+      other is OxHttpCookie &&
           name == other.name &&
           value == other.value &&
           domain == other.domain &&
@@ -136,6 +136,6 @@ class OxhttpCookie {
   /// Omits the [value], which often is a credential, to keep it out of logs.
   @override
   String toString() =>
-      'OxhttpCookie($name, domain: $domain, hostOnly: $hostOnly, path: $path'
+      'OxHttpCookie($name, domain: $domain, hostOnly: $hostOnly, path: $path'
       '${expires == null ? '' : ', expires: ${expires!.toIso8601String()}'})';
 }

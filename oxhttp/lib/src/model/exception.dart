@@ -10,18 +10,18 @@ import 'package:oxhttp/src/util/http_header.dart';
 /// or by interceptors.
 ///
 /// This class is not sealed to allow for custom exceptions.
-class OxhttpException {
+class OxHttpException {
   /// The associated request when the exception was thrown.
   final HttpRequest request;
 
   /// Creates an exception for [request].
-  const OxhttpException(this.request);
+  const OxHttpException(this.request);
 }
 
 /// An exception thrown when a request is canceled.
-class OxhttpCancelException extends OxhttpException {
+class OxHttpCancelException extends OxHttpException {
   /// Creates the exception for the cancelled [request].
-  const OxhttpCancelException(super.request);
+  const OxHttpCancelException(super.request);
 
   @override
   String toString() =>
@@ -29,25 +29,25 @@ class OxhttpCancelException extends OxhttpException {
 }
 
 /// An exception thrown when a request times out.
-class OxhttpTimeoutException extends OxhttpException {
+class OxHttpTimeoutException extends OxHttpException {
   /// Creates the exception for the timed out [request].
-  const OxhttpTimeoutException(super.request);
+  const OxHttpTimeoutException(super.request);
 
   @override
   String toString() => '[$runtimeType] Request timed out. URL: ${request.url}';
 }
 
 /// An exception thrown when there are issues related to redirects.
-class OxhttpRedirectException extends OxhttpException {
+class OxHttpRedirectException extends OxHttpException {
   /// Creates the exception for the redirect failure of [request].
-  const OxhttpRedirectException(super.request);
+  const OxHttpRedirectException(super.request);
 
   @override
   String toString() => '[$runtimeType] Redirect error. URL: ${request.url}';
 }
 
 /// An exception thrown on a 4xx or 5xx status code.
-class OxhttpStatusCodeException extends OxhttpException {
+class OxHttpStatusCodeException extends OxHttpException {
   /// The status code of the response.
   final int statusCode;
 
@@ -66,7 +66,7 @@ class OxhttpStatusCodeException extends OxhttpException {
   final Object? body;
 
   /// Creates the exception for an error status of [request].
-  const OxhttpStatusCodeException({
+  const OxHttpStatusCodeException({
     required HttpRequest request,
     required this.statusCode,
     required this.headers,
@@ -79,12 +79,12 @@ class OxhttpStatusCodeException extends OxhttpException {
 }
 
 /// An exception thrown when the server's certificate is invalid.
-class OxhttpInvalidCertificateException extends OxhttpException {
+class OxHttpInvalidCertificateException extends OxHttpException {
   /// The more detailed error message.
   final String message;
 
   /// Creates the exception for a rejected server certificate.
-  const OxhttpInvalidCertificateException({
+  const OxHttpInvalidCertificateException({
     required HttpRequest request,
     required this.message,
   }) : super(request);
@@ -96,12 +96,12 @@ class OxhttpInvalidCertificateException extends OxhttpException {
 
 /// An exception thrown when a connection error occurs.
 /// For example, when the server is unreachable or internet is not available.
-class OxhttpConnectionException extends OxhttpException {
+class OxHttpConnectionException extends OxHttpException {
   /// The more detailed error message.
   final String message;
 
   /// Creates the exception for a failed connection.
-  const OxhttpConnectionException(super.request, this.message);
+  const OxHttpConnectionException(super.request, this.message);
 
   @override
   String toString() =>
@@ -109,9 +109,9 @@ class OxhttpConnectionException extends OxhttpException {
 }
 
 /// An exception thrown when a request is made with a disposed client.
-class OxhttpClientDisposedException extends OxhttpException {
+class OxHttpClientDisposedException extends OxHttpException {
   /// Creates the exception for a request on a disposed client.
-  const OxhttpClientDisposedException(super.request);
+  const OxHttpClientDisposedException(super.request);
 
   @override
   String toString() =>
@@ -119,43 +119,43 @@ class OxhttpClientDisposedException extends OxhttpException {
 }
 
 /// An exception thrown by an interceptor.
-/// Interceptors should only throw exceptions of type [OxhttpException].
-class OxhttpInterceptorException extends OxhttpException {
+/// Interceptors should only throw exceptions of type [OxHttpException].
+class OxHttpInterceptorException extends OxHttpException {
   /// The error thrown by the interceptor.
   final Object error;
 
   /// Wraps the [error] an interceptor threw.
-  OxhttpInterceptorException(super.request, this.error);
+  OxHttpInterceptorException(super.request, this.error);
 
   @override
   String toString() => '[$runtimeType] $error. URL: ${request.url}';
 }
 
 /// An exception thrown when an unknown error occurs.
-class OxhttpUnknownException extends OxhttpException {
+class OxHttpUnknownException extends OxHttpException {
   /// The error message
   final String message;
 
   /// Creates the exception with the error [message].
-  const OxhttpUnknownException(super.request, this.message);
+  const OxHttpUnknownException(super.request, this.message);
 
   @override
   String toString() => '[$runtimeType] $message';
 }
 
-/// Converts a Rust error into the matching [OxhttpException].
+/// Converts a Rust error into the matching [OxHttpException].
 @internal
-OxhttpException parseError(HttpRequest request, rust.OxhttpError error) {
+OxHttpException parseError(HttpRequest request, rust.OxHttpError error) {
   return switch (error) {
-    rust.OxhttpError_OxhttpCancelError() => OxhttpCancelException(request),
-    rust.OxhttpError_OxhttpTimeoutError() => OxhttpTimeoutException(request),
-    rust.OxhttpError_OxhttpRedirectError() => OxhttpRedirectException(request),
-    rust.OxhttpError_OxhttpStatusCodeError(
+    rust.OxHttpError_OxHttpCancelError() => OxHttpCancelException(request),
+    rust.OxHttpError_OxHttpTimeoutError() => OxHttpTimeoutException(request),
+    rust.OxHttpError_OxHttpRedirectError() => OxHttpRedirectException(request),
+    rust.OxHttpError_OxHttpStatusCodeError(
       field0: final code,
       field1: final headers,
       field2: final body,
     ) =>
-      OxhttpStatusCodeException(
+      OxHttpStatusCodeException(
         request: request,
         statusCode: code,
         headers: headers,
@@ -165,11 +165,11 @@ OxhttpException parseError(HttpRequest request, rust.OxhttpError error) {
           rust_http.HttpResponseBody_Stream() => null,
         },
       ),
-    rust.OxhttpError_OxhttpInvalidCertificateError(field0: final message) =>
-      OxhttpInvalidCertificateException(request: request, message: message),
-    rust.OxhttpError_OxhttpConnectionError(field0: final message) =>
-      OxhttpConnectionException(request, message),
-    rust.OxhttpError_OxhttpUnknownError(field0: final message) =>
-      OxhttpUnknownException(request, message),
+    rust.OxHttpError_OxHttpInvalidCertificateError(field0: final message) =>
+      OxHttpInvalidCertificateException(request: request, message: message),
+    rust.OxHttpError_OxHttpConnectionError(field0: final message) =>
+      OxHttpConnectionException(request, message),
+    rust.OxHttpError_OxHttpUnknownError(field0: final message) =>
+      OxHttpUnknownException(request, message),
   };
 }

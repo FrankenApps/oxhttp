@@ -7,7 +7,7 @@ import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 
 /// Decides from the response or the exception whether to retry.
-typedef RetryCondition = bool Function(HttpResponse?, OxhttpException?);
+typedef RetryCondition = bool Function(HttpResponse?, OxHttpException?);
 
 /// Returns the delay before the retry with the given zero-based attempt.
 typedef RetryDelay = Duration Function(int);
@@ -17,14 +17,14 @@ typedef BeforeRetry = Future<HttpRequest?> Function(
   int attempt,
   HttpRequest request,
   HttpResponse? response,
-  OxhttpException? exception,
+  OxHttpException? exception,
 );
 
 /// An interceptor that retries requests if they fail.
 ///
 /// Retries share the [HttpRequest.abortTrigger] of the original request: once it
 /// completes, the running retry is cancelled and a pending delay ends early, both
-/// with an [OxhttpCancelException].
+/// with an [OxHttpCancelException].
 class RetryInterceptor extends Interceptor {
   /// The [HttpRequest.additionalData] key marking a retried request.
   static const key = 'oxhttp_retry';
@@ -81,8 +81,8 @@ class RetryInterceptor extends Interceptor {
   /// Retries if [shouldRetry] accepts the exception, unless it is a retry itself.
   @override
   @nonVirtual
-  Future<InterceptorResult<OxhttpException>> onError(
-    OxhttpException exception,
+  Future<InterceptorResult<OxHttpException>> onError(
+    OxHttpException exception,
   ) async {
     final isRetry = exception.request.additionalData[key] ?? false;
     if (isRetry) {
@@ -99,7 +99,7 @@ class RetryInterceptor extends Interceptor {
 
   /// Whether to retry the request.
   /// Override this method to customize the retry logic.
-  bool shouldRetry(HttpResponse? response, OxhttpException? exception) {
+  bool shouldRetry(HttpResponse? response, OxHttpException? exception) {
     return shouldRetryFunc(response, exception);
   }
 
@@ -116,7 +116,7 @@ class RetryInterceptor extends Interceptor {
     int attempt,
     HttpRequest request,
     HttpResponse? response,
-    OxhttpException? exception,
+    OxHttpException? exception,
   ) async {
     if (beforeRetryFunc != null) {
       return await beforeRetryFunc!.call(attempt, request, response, exception);
@@ -128,7 +128,7 @@ class RetryInterceptor extends Interceptor {
   /// the first response [shouldRetry] accepts, otherwise continues unchanged.
   Future<InterceptorResult<T>> _retry<T>(
     HttpResponse? response,
-    OxhttpException? exception,
+    OxHttpException? exception,
   ) async {
     assert(response != null || exception != null);
     HttpRequest request = response?.request ?? exception!.request;
@@ -138,7 +138,7 @@ class RetryInterceptor extends Interceptor {
     for (var i = 0; i < maxRetries; i++) {
       final delay = getDelay(i);
       if (delay != Duration.zero && await _waitUnlessAborted(delay, aborted)) {
-        throw OxhttpCancelException(request);
+        throw OxHttpCancelException(request);
       }
 
       request.settings?.logger?.info(
@@ -162,8 +162,8 @@ class RetryInterceptor extends Interceptor {
         response = null;
         exception = null;
         response = await request.send();
-      } on OxhttpException catch (e) {
-        if (e is OxhttpCancelException) {
+      } on OxHttpException catch (e) {
+        if (e is OxHttpCancelException) {
           rethrow;
         }
         exception = e;

@@ -126,7 +126,7 @@ dependencies:
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 void main() async {
-  await Oxhttp.init(); // add this
+  await OxHttp.init(); // add this
   runApp(MyApp());
 }
 ```
@@ -137,10 +137,10 @@ void main() async {
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 void main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   
   // Make a GET request
-  HttpTextResponse response = await Oxhttp.get('https://example.com');
+  HttpTextResponse response = await OxHttp.get('https://example.com');
   
   // Read the response
   int statusCode = response.statusCode;
@@ -148,7 +148,7 @@ void main() async {
 }
 ```
 
-Alternatively, you can use the `OxhttpCompatibleClient` that implements the `Client` of the [http](https://pub.dev/packages/http) package.
+Alternatively, you can use the `OxHttpCompatibleClient` that implements the `Client` of the [http](https://pub.dev/packages/http) package.
 
 For more information, see [Compatibility Layer](#compatibility-layer).
 
@@ -157,9 +157,9 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:http/http.dart' as http;
 
 void main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   
-  http.Client client = await OxhttpCompatibleClient.create();
+  http.Client client = await OxHttpCompatibleClient.create();
   http.Response response = await client.get(Uri.parse('https://example.com'));
 
   print(response.statusCode);
@@ -201,10 +201,10 @@ You can make requests using different HTTP methods:
 
 ```dart
 // Pass the method as an argument
-await Oxhttp.requestText(method: HttpMethod.post, url: 'https://example.com');
+await OxHttp.requestText(method: HttpMethod.post, url: 'https://example.com');
 
 // Use the helper methods
-await Oxhttp.post('https://example.com');
+await OxHttp.post('https://example.com');
 ```
 
 ### ➤ Request query parameters
@@ -212,7 +212,7 @@ await Oxhttp.post('https://example.com');
 You can add query parameters to the URL:
 
 ```dart
-await Oxhttp.get('https://example.com', query: {'key': 'value'});
+await OxHttp.get('https://example.com', query: {'key': 'value'});
 ```
 
 ### ➤ Request Headers
@@ -220,7 +220,7 @@ await Oxhttp.get('https://example.com', query: {'key': 'value'});
 You can add headers to the request:
 
 ```dart
-await Oxhttp.post(
+await OxHttp.post(
   'https://example.com',
   headers: const HttpHeaders.map({
     HttpHeaderName.contentType: 'application/json',
@@ -238,7 +238,7 @@ Pass a string to the `HttpBody.text` constructor.
 
 ```dart
 // Raw body
-await Oxhttp.post(
+await OxHttp.post(
   'https://example.com',
   body: HttpBody.text('raw body'),
 );
@@ -251,7 +251,7 @@ Pass a JSON data structure to the `HttpBody.json` constructor.
 The Content-Type header will be set to `application/json` if not provided.
 
 ```dart
-await Oxhttp.post(
+await OxHttp.post(
   'https://example.com',
   body: HttpBody.json({'key': 'value'}),
 );
@@ -262,7 +262,7 @@ await Oxhttp.post(
 Pass a `Uint8List` to the `HttpBody.bytes` constructor.
 
 ```dart
-await Oxhttp.post(
+await OxHttp.post(
   'https://example.com',
   body: HttpBody.bytes(Uint8List.fromList([0, 1, 2])),
 );
@@ -275,7 +275,7 @@ Pass a `Stream<List<int>>` to the `HttpBody.stream` constructor.
 It is recommended to also provide a `length` to automatically set the `Content-Length` header.
 
 ```dart
-await Oxhttp.post(
+await OxHttp.post(
   'https://example.com',
   body: HttpBody.stream(
     Stream.fromIterable([[1, 2, 3]]),
@@ -291,7 +291,7 @@ Pass a flat map to the `HttpBody.form` constructor.
 The Content-Type header will be set to `application/x-www-form-urlencoded` if not provided.
 
 ```dart
-await Oxhttp.post(
+await OxHttp.post(
   'https://example.com',
   body: HttpBody.form({'key': 'value'}),
 );
@@ -304,7 +304,7 @@ Pass a map of `MultipartItem` to the `HttpBody.multipart` constructor.
 The Content-Type header will be overridden to `multipart/form-data` with a random boundary.
 
 ```dart
-await Oxhttp.post(
+await OxHttp.post(
   'https://example.com',
   body: HttpBody.multipart({
     'name': const MultipartItem.text(
@@ -323,13 +323,13 @@ await Oxhttp.post(
 To let Rust do most of the work, you must specify the expected response body type before making the request.
 
 ```dart
-HttpTextResponse response = await Oxhttp.getText('https://example.com');
+HttpTextResponse response = await OxHttp.getText('https://example.com');
 String body = response.body;
 
-HttpBytesResponse response = await Oxhttp.getBytes('https://example.com');
+HttpBytesResponse response = await OxHttp.getBytes('https://example.com');
 Uint8List body = response.body;
 
-HttpStreamResponse response = await Oxhttp.getStream('https://example.com');
+HttpStreamResponse response = await OxHttp.getStream('https://example.com');
 Stream<Uint8List> body = response.body;
 ```
 
@@ -350,14 +350,14 @@ They all extend the `HttpResponse` class, which contains the following propertie
 ### ➤ Cancel Requests
 
 You can cancel a request by passing an `abortTrigger`, the same way as `Abortable` requests of the
-`http` package: when the future completes, the request is canceled and throws an `OxhttpCancelException`.
+`http` package: when the future completes, the request is canceled and throws an `OxHttpCancelException`.
 
 If the same trigger is used for multiple requests, all of them are canceled.
 If a request receives a trigger that has already completed, it is canceled immediately.
 
 ```dart
 final abort = Completer<void>();
-final request = Oxhttp.get(
+final request = OxHttp.get(
    'https://example.com',
    abortTrigger: abort.future,
 );
@@ -365,11 +365,11 @@ final request = Oxhttp.get(
 // Cancel the request
 abort.complete();
 
-// Will throw a `OxhttpCancelException`
+// Will throw a `OxHttpCancelException`
 await request;
 ```
 
-`OxhttpCompatibleClient` honors the `abortTrigger` of `AbortableRequest`, `AbortableStreamedRequest` and
+`OxHttpCompatibleClient` honors the `abortTrigger` of `AbortableRequest`, `AbortableStreamedRequest` and
 `AbortableMultipartRequest` and throws a `RequestAbortedException`. `IoCompatibleClient` cancels on
 `HttpClientRequest.abort()`.
 
@@ -384,7 +384,7 @@ The parameter `total` can be `-1` if the total size is unknown.
 It always emits the final value with `sent` / `received` and `total` being equal after the request is finished.
 
 ```dart
-final request = Oxhttp.post(
+final request = OxHttp.post(
   'https://example.com',
   body: HttpBody.bytes(bytes),
   onSendProgress: (sent, total) {
@@ -398,10 +398,10 @@ final request = Oxhttp.post(
 
 ## WebSockets
 
-After `await Oxhttp.init()`, create one connection per WebSocket session:
+After `await OxHttp.init()`, create one connection per WebSocket session:
 
 ```dart
-final connection = await OxhttpWebsocketConnection.connect(
+final connection = await OxWebSocketConnection.connect(
   'wss://example.com/socket',
   headers: const HttpHeaders.rawMap({'Authorization': 'Bearer token'}),
   // Omit protocols unless the server supports subprotocol negotiation.
@@ -411,9 +411,9 @@ final connection = await OxhttpWebsocketConnection.connect(
 connection.stream.listen(
   (message) {
     switch (message) {
-      case WebsocketText(:final text):
+      case OxWebSocketText(:final text):
         print(text);
-      case WebsocketBinary(:final bytes):
+      case OxWebSocketBinary(:final bytes):
         print('Received ${bytes.length} bytes');
     }
   },
@@ -436,7 +436,7 @@ call order; await them to apply backpressure. They do not acknowledge peer recei
 `closeTimeout` by default. Repeated closes share the same future. `abort()` stops
 immediately. `done` completes after transport cleanup even without a stream
 listener. Inspect `closeCode`, `closeReason`, and `error` afterward. Transport,
-protocol, timeout, and handshake failures use `OxhttpWebsocketException`; failed
+protocol, timeout, and handshake failures use `OxWebSocketException`; failed
 upgrades retain the HTTP `statusCode`. Stream failures are followed by completion.
 A failed graceful close also throws from `close()`; `done` itself never throws.
 The underlying WebSocket library normalizes close frames without a status code
@@ -446,7 +446,7 @@ to 1000. Abnormal termination uses 1006. Outgoing codes may be 1000–1003,
 Secure WebSockets support **both CA sources**, using the same `TlsSettings` as HTTP:
 
 ```dart
-final connection = await OxhttpWebsocketConnection.connect(
+final connection = await OxWebSocketConnection.connect(
   'wss://example.com/socket',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
@@ -483,7 +483,7 @@ This allows you to reuse connections (with same servers).
 Furthermore, it avoids the overhead of creating a new client for each request.
 
 ```dart
-final client = await OxhttpClient.create();
+final client = await OxHttpClient.create();
 
 await client.get('https://example.com');
 ```
@@ -494,11 +494,11 @@ You can dispose the client when you are done with it:
 client.dispose();
 ```
 
-To create a client synchronously, use `OxhttpClient.createSync`.
+To create a client synchronously, use `OxHttpClient.createSync`.
 This should only be called during app start to avoid blocking the UI thread.
 
 ```dart
-final client = OxhttpClient.createSync();
+final client = OxHttpClient.createSync();
 ```
 
 ### ➤ Keep-Alive
@@ -511,7 +511,7 @@ Setting `keepAliveTimeout` to a value greater than `0` will keep the socket
 open when idle for the specified duration, both in HTTP/1.1 and HTTP/2.
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     timeoutSettings: TimeoutSettings(
       keepAliveTimeout: Duration(seconds: 60),
@@ -526,7 +526,7 @@ final client = await OxhttpClient.create(
 You can specify the timeout for the request:
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     timeoutSettings: TimeoutSettings(
@@ -542,7 +542,7 @@ await Oxhttp.get(
 Add a base URL to the client to avoid repeating the same URL or to change the base URL easily.
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     baseUrl: 'https://example.com',
   ),
@@ -555,7 +555,7 @@ You can specify the HTTP version to use for the request.
 HTTP/1, HTTP/1.1, HTTP/2, and HTTP/3 are currently supported.
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     httpVersionPref: HttpVersionPref.http3,
@@ -569,7 +569,7 @@ You can specify the TLS version to use for the request.
 Only TLS 1.2 and 1.3 are currently supported.
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
@@ -587,7 +587,7 @@ Controls the use of TLS server name indication.
 This option is enabled by default.
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
@@ -605,7 +605,7 @@ Due to limitations on Rust's side ([Github Issue](https://github.com/seanmonstar
 you need to either provide the full certificate chain, or the root certificate.
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
@@ -633,7 +633,7 @@ You can configure which root certificates are trusted by setting `TlsSettings.ro
 | `none`     | Don't trust any root certificates.                      | Special use cases                                                                                       |
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
@@ -676,7 +676,7 @@ If the proguard file did not exist earlier it must also be added to `android/app
 You can specify the client certificate and key to enable mutual TLS (mTLS).
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
@@ -694,7 +694,7 @@ await Oxhttp.get(
 This is very insecure and should only be used for testing purposes.
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
@@ -711,7 +711,7 @@ By default, the system proxy is enabled.
 Disable system proxy:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     proxySettings: ProxySettings.noProxy(),
   ),
@@ -721,7 +721,7 @@ final client = await OxhttpClient.create(
 Use a custom proxy:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     proxySettings: ProxySettings.proxy('http://localhost:8080'),
   ),
@@ -733,7 +733,7 @@ Entries have the format of `NO_PROXY` entries: IP addresses, networks in CIDR no
 and domains (which also match their subdomains):
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     proxySettings: ProxySettings.proxy(
       'http://proxy.example.com:8080',
@@ -746,7 +746,7 @@ final client = await OxhttpClient.create(
 Only proxy unencrypted HTTP traffic:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     proxySettings: ProxySettings.static(
       url: 'http://localhost:8080',
@@ -759,7 +759,7 @@ final client = await OxhttpClient.create(
 Chain multiple proxies:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     proxySettings: ProxySettings.list([
       StaticProxy(
@@ -779,12 +779,12 @@ final client = await OxhttpClient.create(
 
 By default, up to 10 redirects (e.g. HTTP 302) are followed.
 
-Exceeding the maximum number of redirects will throw a `OxhttpRedirectException`.
+Exceeding the maximum number of redirects will throw a `OxHttpRedirectException`.
 
 You can change the maximum number of redirects and whether to follow redirects:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     redirectSettings: RedirectSettings.limited(5), // or RedirectSettings.none()
   ),
@@ -798,7 +798,7 @@ By default, the system DNS resolver is used.
 You can override the mapping of hostnames to IP addresses:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     dnsSettings: DnsSettings.static(
       overrides: {
@@ -812,7 +812,7 @@ final client = await OxhttpClient.create(
 For a more complex DNS resolution, you can construct a `DnsSettings.dynamic` object:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: ClientSettings(
     dnsSettings: DnsSettings.dynamic(
       resolver: (String host) async {
@@ -830,7 +830,7 @@ final client = await OxhttpClient.create(
 By default, the conventional port is used. You can override this behaviour by specifying the port:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     dnsSettings: DnsSettings.static(
       overrides: {
@@ -848,7 +848,7 @@ sent by the server with a [`Set-Cookie`](https://developer.mozilla.org/en-US/doc
 header and sends them with later requests, following [RFC 6265](https://datatracker.ietf.org/doc/html/rfc6265).
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     cookieSettings: CookieSettings(storeCookies: true),
   ),
@@ -858,20 +858,20 @@ final client = await OxhttpClient.create(
 The cookies are kept in memory for the lifetime of the client. Read them with `getCookies()`:
 
 ```dart
-final List<OxhttpCookie> cookies = client.getCookies();
+final List<OxHttpCookie> cookies = client.getCookies();
 ```
 
 Supply cookies when creating a client, e.g. cookies of a previous client or a token you obtained elsewhere:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: ClientSettings(
     cookieSettings: CookieSettings(
       cookies: [
         // Only sent to example.com itself.
-        const OxhttpCookie(name: 'theme', value: 'dark', domain: 'example.com'),
+        const OxHttpCookie(name: 'theme', value: 'dark', domain: 'example.com'),
         // Also sent to subdomains such as api.example.com.
-        OxhttpCookie(
+        OxHttpCookie(
           name: 'session',
           value: 'abc',
           domain: 'example.com',
@@ -893,7 +893,7 @@ sent to subdomains, like a cookie set with a `Domain` attribute. The `path` defa
 without `expires` are session cookies. Expired cookies are ignored, and invalid ones (e.g. a domain with
 a leading dot) make creating the client throw an `ArgumentError`.
 
-Persisting cookies is up to you. `OxhttpCookie` converts to and from JSON:
+Persisting cookies is up to you. `OxHttpCookie` converts to and from JSON:
 
 ```dart
 // Save, e.g. when the app is paused.
@@ -902,9 +902,9 @@ final saved = jsonEncode(client.getCookies());
 // Restore, e.g. on the next app start.
 final cookies = [
   for (final json in jsonDecode(saved) as List)
-    OxhttpCookie.fromJson(json as Map<String, Object?>),
+    OxHttpCookie.fromJson(json as Map<String, Object?>),
 ];
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: ClientSettings(cookieSettings: CookieSettings(cookies: cookies)),
 );
 ```
@@ -923,7 +923,7 @@ Checkout this [example](example/lib/cookies.dart) for a complete example.
 A convenient way to set the `User-Agent` header.
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     userAgent: 'MyApp/1.0',
   ),
@@ -940,7 +940,7 @@ import 'package:logging/logging.dart';
 
 final logger = Logger('http');
 
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   settings: ClientSettings(
     logger: logger,
   ),
@@ -968,8 +968,8 @@ Log records can contain URLs including their query parameters. Keep this in mind
 
 You can add interceptors to the client to modify requests / responses, handle errors, observe requests, etc.
 
-Any exception thrown by an interceptor that is not a subclass of `OxhttpException`
-will be caught and wrapped in a `OxhttpInterceptorException`.
+Any exception thrown by an interceptor that is not a subclass of `OxHttpException`
+will be caught and wrapped in a `OxHttpInterceptorException`.
 
 ```dart
 class TestInterceptor extends Interceptor {
@@ -991,8 +991,8 @@ class TestInterceptor extends Interceptor {
   }
 
   @override
-  Future<InterceptorResult<OxhttpException>> onError(
-    OxhttpException exception,
+  Future<InterceptorResult<OxHttpException>> onError(
+    OxHttpException exception,
   ) async {
     return Interceptor.next();
   }
@@ -1004,16 +1004,16 @@ There are 4 termination methods:
 - `Interceptor.next()`: Continue with the next interceptor.
 - `Interceptor.stop()`: Stop the interceptor chain.
 - `Interceptor.resolve()`: Resolve the request with the given response.
-- `throw OxhttpException`: Throw an exception. The stack trace will be preserved.
+- `throw OxHttpException`: Throw an exception. The stack trace will be preserved.
 
 Instead of implementing the `Interceptor` class, you can use the `SimpleInterceptor` class:
 
 ```dart
-final client = await OxhttpClient.create(
+final client = await OxHttpClient.create(
   interceptors: [
     SimpleInterceptor(
       onError: (exception) async {
-        if (exception is OxhttpStatusCodeException && exception.statusCode == 401) {
+        if (exception is OxHttpStatusCodeException && exception.statusCode == 401) {
           // Log out
         }
         return Interceptor.next();
@@ -1039,8 +1039,8 @@ class RefreshTokenInterceptor extends RetryInterceptor {
   int get maxRetries => 1;
 
   @override
-  bool shouldRetry(HttpResponse? response, OxhttpException? exception) {
-    return exception is OxhttpStatusCodeException &&
+  bool shouldRetry(HttpResponse? response, OxHttpException? exception) {
+    return exception is OxHttpStatusCodeException &&
         (exception.statusCode == 401 || exception.statusCode == 403);
   }
 
@@ -1049,7 +1049,7 @@ class RefreshTokenInterceptor extends RetryInterceptor {
     int attempt,
     HttpRequest request,
     HttpResponse? response,
-    OxhttpException? exception,
+    OxHttpException? exception,
   ) async {
     ref.read(authProvider.notifier).state = await refresh();
     return null;
@@ -1064,21 +1064,21 @@ to see how access tokens can be refreshed using Riverpod.
 
 ### ➤ Exceptions
 
-All exceptions are subclasses of `OxhttpException`.
+All exceptions are subclasses of `OxHttpException`.
 
 The following exceptions can be thrown:
 
 | Exception                          | Description                                           |
 |------------------------------------|-------------------------------------------------------|
-| `OxhttpCancelException`             | Request was canceled.                                 |
-| `OxhttpTimeoutException`            | Request timed out.                                    |
-| `OxhttpRedirectException`           | Too many redirects.                                   |
-| `OxhttpStatusCodeException`         | Response has 4xx or 5xx status code.                  |
-| `OxhttpInvalidCertificateException` | Server certificate is invalid.                        |
-| `OxhttpConnectionException`         | Connection error. (no internet, server not reachable) |
-| `OxhttpClientDisposedException`     | Client is already disposed.                           |
-| `OxhttpInterceptorException`        | Interceptor threw an exception.                       |
-| `OxhttpUnknownException`            | Unknown error occurred.                               |
+| `OxHttpCancelException`             | Request was canceled.                                 |
+| `OxHttpTimeoutException`            | Request timed out.                                    |
+| `OxHttpRedirectException`           | Too many redirects.                                   |
+| `OxHttpStatusCodeException`         | Response has 4xx or 5xx status code.                  |
+| `OxHttpInvalidCertificateException` | Server certificate is invalid.                        |
+| `OxHttpConnectionException`         | Connection error. (no internet, server not reachable) |
+| `OxHttpClientDisposedException`     | Client is already disposed.                           |
+| `OxHttpInterceptorException`        | Interceptor threw an exception.                       |
+| `OxHttpUnknownException`            | Unknown error occurred.                               |
 
 ### ➤ Throw on Status Code
 
@@ -1086,7 +1086,7 @@ By default, an exception is thrown if the response has a 4xx or 5xx status code.
 You can disable this behavior by setting `throwOnStatusCode` to `false`.
 
 ```dart
-await Oxhttp.get(
+await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     throwOnStatusCode: false,
@@ -1096,7 +1096,7 @@ await Oxhttp.get(
 
 ## Compatibility Layer
 
-You can use the `OxhttpCompatibleClient` that implements the `Client` of the [http](https://pub.dev/packages/http) package,
+You can use the `OxHttpCompatibleClient` that implements the `Client` of the [http](https://pub.dev/packages/http) package,
 thereby exposing the same API as the default HTTP client in the Dart ecosystem.
 
 This comes with some downsides, such as:
@@ -1110,9 +1110,9 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:http/http.dart' as http;
 
 void main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   
-  http.Client client = await OxhttpCompatibleClient.create();
+  http.Client client = await OxHttpCompatibleClient.create();
   http.Response response = await client.get(Uri.parse('https://example.com'));
 
   print(response.statusCode);
@@ -1127,7 +1127,7 @@ to use oxhttp_flutter with the [dio](https://pub.dev/packages/dio) package.
 ```dart
 Future<Dio> createDioClient() async {
   final dio = Dio();
-  final compatibleClient = await OxhttpCompatibleClient.create(); // or createSync()
+  final compatibleClient = await OxHttpCompatibleClient.create(); // or createSync()
   dio.httpClientAdapter = ConversionLayerAdapter(compatibleClient);
   return dio;
 }
@@ -1140,7 +1140,7 @@ import 'dart:io';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 void main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   
   final client = await IoCompatibleClient.create();
   final request = await client.getUrl(Uri.parse('https://example.com'));

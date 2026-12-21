@@ -23,16 +23,16 @@ import 'package:oxhttp/src/util/stream_listener.dart';
 import 'package:oxhttp/src/util/strings.dart';
 
 /// Sends [request] through its interceptors and the Rust client: the one request
-/// pipeline behind `Oxhttp` and every client.
+/// pipeline behind `OxHttp` and every client.
 ///
-/// Converts Rust errors into [OxhttpException]s, reports to DevTools and logs
+/// Converts Rust errors into [OxHttpException]s, reports to DevTools and logs
 /// to [ClientSettings.logger].
 @internal
 Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   final logger = request.settings?.logger;
   if (request.client?.ref.isDisposed ?? false) {
     logger?.info('${request.method.value} ${request.url}: client is disposed');
-    throw OxhttpClientDisposedException(request);
+    throw OxHttpClientDisposedException(request);
   }
 
   final interceptors = request.interceptor;
@@ -50,12 +50,12 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
           );
           return result.response;
       }
-    } on OxhttpException catch (e) {
+    } on OxHttpException catch (e) {
       logger?.info('Interceptor rejected the request: $e');
       rethrow;
     } catch (e, st) {
       logger?.info('Interceptor failed before the request', e, st);
-      Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
+      Error.throwWithStackTrace(OxHttpInterceptorException(request, e), st);
     }
   }
 
@@ -144,7 +144,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   );
 
   try {
-    final rustRequest = rust.OxhttpRequest(
+    final rustRequest = rust.OxHttpRequest(
       method: request.method._toRustType(),
       url: url,
       query:
@@ -257,14 +257,14 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             case InterceptorResolveResult<HttpResponse>():
               return result.response;
           }
-        } on OxhttpException catch (e) {
+        } on OxHttpException catch (e) {
           exceptionByInterceptor = true;
           logger?.info('Interceptor rejected the response: $e');
           rethrow;
         } catch (e, st) {
           exceptionByInterceptor = true;
           logger?.info('Interceptor failed after the response', e, st);
-          Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
+          Error.throwWithStackTrace(OxHttpInterceptorException(request, e), st);
         }
       }
 
@@ -295,14 +295,14 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             case InterceptorResolveResult<HttpResponse>():
               return result.response;
           }
-        } on OxhttpException catch (e) {
+        } on OxHttpException catch (e) {
           exceptionByInterceptor = true;
           logger?.info('Interceptor rejected the response: $e');
           rethrow;
         } catch (e, st) {
           exceptionByInterceptor = true;
           logger?.info('Interceptor failed after the response', e, st);
-          Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
+          Error.throwWithStackTrace(OxHttpInterceptorException(request, e), st);
         }
       }
 
@@ -312,20 +312,20 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     if (exceptionByInterceptor) {
       rethrow;
     }
-    if (e is rust_error.OxhttpError) {
-      OxhttpException exception = parseError(request, e);
+    if (e is rust_error.OxHttpError) {
+      OxHttpException exception = parseError(request, e);
       final elapsed = '${stopwatch?.elapsedMilliseconds} ms';
       switch (exception) {
-        case OxhttpCancelException():
+        case OxHttpCancelException():
           logger?.fine('<-- cancelled $method $url ($elapsed)');
-        case OxhttpStatusCodeException(:final statusCode):
+        case OxHttpStatusCodeException(:final statusCode):
           logger?.fine('<-- $statusCode $method $url ($elapsed)');
         default:
           logger?.info('<-- failed $method $url ($elapsed): $exception');
       }
 
       if (profile != null) {
-        if (exception is OxhttpStatusCodeException) {
+        if (exception is OxHttpStatusCodeException) {
           profile.trackCustomResponse(
             statusCode: exception.statusCode,
             headers: exception.headers,
@@ -343,19 +343,19 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       try {
         final result = await interceptors.onError(exception);
         switch (result) {
-          case InterceptorNextResult<OxhttpException>() ||
-              InterceptorStopResult<OxhttpException>():
+          case InterceptorNextResult<OxHttpException>() ||
+              InterceptorStopResult<OxHttpException>():
             exception = result.value ?? exception;
-          case InterceptorResolveResult<OxhttpException>():
+          case InterceptorResolveResult<OxHttpException>():
             logger?.fine('$method $url: error resolved by an interceptor');
             return result.response;
         }
         Error.throwWithStackTrace(exception, st);
-      } on OxhttpException {
+      } on OxHttpException {
         rethrow;
       } catch (e, st) {
         logger?.info('Interceptor failed handling an error', e, st);
-        Error.throwWithStackTrace(OxhttpInterceptorException(request, e), st);
+        Error.throwWithStackTrace(OxHttpInterceptorException(request, e), st);
       }
     } else {
       rethrow;
@@ -498,7 +498,7 @@ extension on HttpBody {
 }
 
 /// Creates a [StreamTransformer] that listens to the byte stream.
-/// Maps the error type to [OxhttpException].
+/// Maps the error type to [OxHttpException].
 StreamTransformer<Uint8List, Uint8List> _createStreamTransformer({
   required HttpRequest request,
   void Function(Uint8List chunk)? onData,
@@ -522,11 +522,11 @@ StreamTransformer<Uint8List, Uint8List> _createStreamTransformer({
         // Flutter Rust Bridge currently always throws AnyhowException
         AnyhowException _ => switch (error.message) {
           _ when error.message.contains('STREAM_CANCEL_ERROR') =>
-            OxhttpCancelException(request),
-          _ => OxhttpUnknownException(request, error.message),
+            OxHttpCancelException(request),
+          _ => OxHttpUnknownException(request, error.message),
         },
-        rust_error.OxhttpError e => parseError(request, e),
-        _ => OxhttpUnknownException(request, error.toString()),
+        rust_error.OxHttpError e => parseError(request, e),
+        _ => OxHttpUnknownException(request, error.toString()),
       };
       sink.addError(mappedError);
     },

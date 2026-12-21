@@ -7,7 +7,7 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 /// Initializes oxhttp and starts the demo of streamed response bodies.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -42,7 +42,7 @@ class _MyAppState extends State<MyApp> {
                 onPressed: () async {
                   print('Sending request...');
 
-                  final res = await Oxhttp.requestStream(
+                  final res = await OxHttp.requestStream(
                     method: HttpMethod.get,
                     url: 'https://reqres.in/api/users',
                     query: {'page': '5'},

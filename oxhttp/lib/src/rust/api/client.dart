@@ -70,7 +70,7 @@ class ClientSettings {
   /// Request, connect and keep-alive timeouts.
   final TimeoutSettings? timeoutSettings;
 
-  /// Whether a 4xx or 5xx status code is returned as `OxhttpStatusCodeError`.
+  /// Whether a 4xx or 5xx status code is returned as `OxHttpStatusCodeError`.
   final bool throwOnStatusCode;
 
   /// The proxies to use; `None` uses the system proxy.

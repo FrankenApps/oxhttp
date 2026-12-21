@@ -6,7 +6,7 @@ import 'package:oxhttp/oxhttp.dart' hide HttpRequest;
 import 'package:test/test.dart';
 
 void main() {
-  setUpAll(Oxhttp.init);
+  setUpAll(OxHttp.init);
 
   /// Responds with an empty 200 to every request.
   late HttpServer server;
@@ -26,7 +26,7 @@ void main() {
   }
 
   /// Creates a client logging to [logger].
-  Future<OxhttpClient> createClient(Logger logger) => OxhttpClient.create(
+  Future<OxHttpClient> createClient(Logger logger) => OxHttpClient.create(
     settings: ClientSettings(
       proxySettings: const ProxySettings.noProxy(),
       logger: logger,
@@ -103,7 +103,7 @@ void main() {
     await closed.close(force: true);
     await expectLater(
       clientA.get(url),
-      throwsA(isA<OxhttpConnectionException>()),
+      throwsA(isA<OxHttpConnectionException>()),
     );
 
     final failure = await waitFor(recordsA, '<-- failed GET $url');

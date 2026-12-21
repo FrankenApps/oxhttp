@@ -8,26 +8,26 @@ import 'package:oxhttp/oxhttp.dart';
 ///
 /// Run it twice: the second run restores and sends the cookies of the first.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   final file = File('${Directory.systemTemp.path}/oxhttp_cookies.json');
 
   // Load the cookies of the last run.
   final saved = file.existsSync()
       ? [
           for (final json in jsonDecode(file.readAsStringSync()) as List)
-            OxhttpCookie.fromJson(json as Map<String, Object?>),
+            OxHttpCookie.fromJson(json as Map<String, Object?>),
         ]
-      : <OxhttpCookie>[];
+      : <OxHttpCookie>[];
   print('Loaded ${saved.length} cookies from ${file.path}');
 
   // Supply them, and a cookie of your own, when creating the client.
-  final client = await OxhttpClient.create(
+  final client = await OxHttpClient.create(
     settings: ClientSettings(
       cookieSettings: CookieSettings(
         cookies: [
           ...saved,
           // Host-only unless hostOnly is false.
-          OxhttpCookie(
+          OxHttpCookie(
             name: 'theme',
             value: 'dark',
             domain: 'httpbin.org',

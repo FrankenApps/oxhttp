@@ -9,7 +9,7 @@ import 'package:test/test.dart';
 const localSettings = ClientSettings(proxySettings: ProxySettings.noProxy());
 
 void main() {
-  setUpAll(Oxhttp.init);
+  setUpAll(OxHttp.init);
 
   /// Starts a local server, over TLS if [context] is given, closed after the test.
   Future<HttpServer> serve(
@@ -25,7 +25,7 @@ void main() {
   }
 
   /// Connects to [path] on [server].
-  Future<OxhttpWebsocketConnection> connect(
+  Future<OxWebSocketConnection> connect(
     HttpServer server, {
     String path = '/',
     ClientSettings settings = localSettings,
@@ -34,7 +34,7 @@ void main() {
     int maxMessageSize = 16 * 1024 * 1024,
     Duration closeTimeout = const Duration(seconds: 5),
   }) async {
-    final connection = await OxhttpWebsocketConnection.connect(
+    final connection = await OxWebSocketConnection.connect(
       'ws://127.0.0.1:${server.port}$path',
       settings: settings,
       protocols: protocols,
@@ -65,14 +65,14 @@ void main() {
     addTearDown(messages.cancel);
     for (final expected in ['early', 'hello 🌍']) {
       expect(await messages.moveNext(), isTrue);
-      expect((messages.current as WebsocketText).text, expected);
+      expect((messages.current as OxWebSocketText).text, expected);
     }
     expect(await messages.moveNext(), isTrue);
-    expect((messages.current as WebsocketBinary).bytes, [0, 255, 128, 1]);
+    expect((messages.current as OxWebSocketBinary).bytes, [0, 255, 128, 1]);
     expect(await messages.moveNext(), isTrue);
-    expect((messages.current as WebsocketText).text, '');
+    expect((messages.current as OxWebSocketText).text, '');
     expect(await messages.moveNext(), isTrue);
-    expect((messages.current as WebsocketBinary).bytes, isEmpty);
+    expect((messages.current as OxWebSocketBinary).bytes, isEmpty);
     await connection.close(code: 4001, reason: 'finished ✓');
     expect(connection.isClosed, isTrue);
     expect(connection.closeCode, 4001);
@@ -108,7 +108,7 @@ void main() {
       expect(received.skip(1), [for (var i = 0; i < 40; i++) '$i']);
       await expectLater(
         connection.sendText('late'),
-        throwsA(wsError(WebsocketErrorKind.closed)),
+        throwsA(wsError(OxWebSocketErrorKind.closed)),
       );
     },
   );
@@ -126,7 +126,7 @@ void main() {
       );
       await socket.close(1000, 'welcome');
     });
-    final connection = await OxhttpWebsocketConnection.connect(
+    final connection = await OxWebSocketConnection.connect(
       '/socket?token=a%20b',
       settings: localSettings.copyWith(
         baseUrl: 'ws://127.0.0.1:${server.port}',
@@ -154,7 +154,7 @@ void main() {
       await expectLater(
         connect(server, path: path),
         throwsA(
-          wsError(WebsocketErrorKind.handshake)
+          wsError(OxWebSocketErrorKind.handshake)
               .having((e) => e.statusCode, 'status', status),
         ),
       );
@@ -172,7 +172,7 @@ void main() {
     });
     await expectLater(
       connect(server),
-      throwsA(wsError(WebsocketErrorKind.handshake)),
+      throwsA(wsError(OxWebSocketErrorKind.handshake)),
     );
   });
 
@@ -183,7 +183,7 @@ void main() {
     });
     await expectLater(
       connect(server, protocols: ['chat']),
-      throwsA(wsError(WebsocketErrorKind.handshake)),
+      throwsA(wsError(OxWebSocketErrorKind.handshake)),
     );
   });
 
@@ -194,14 +194,14 @@ void main() {
       socket.add('proxied');
       await socket.close(1000);
     });
-    final connection = await OxhttpWebsocketConnection.connect(
+    final connection = await OxWebSocketConnection.connect(
       'ws://rhttp-websocket.invalid/socket',
       settings: ClientSettings(
         proxySettings: StaticProxy.http('http://127.0.0.1:${proxy.port}'),
       ),
     );
     final messages = await connection.stream.toList();
-    expect((messages.single as WebsocketText).text, 'proxied');
+    expect((messages.single as OxWebSocketText).text, 'proxied');
     await connection.done;
   });
 
@@ -213,7 +213,7 @@ void main() {
     final connection = await connect(server, maxMessageSize: 32);
     await expectLater(
       connection.stream.toList(),
-      throwsA(wsError(WebsocketErrorKind.protocol)),
+      throwsA(wsError(OxWebSocketErrorKind.protocol)),
     );
     await connection.done;
     expect(connection.closeCode, 1006);
@@ -268,8 +268,8 @@ void main() {
       'invalid',
     ]) {
       await expectLater(
-        OxhttpWebsocketConnection.connect(url),
-        throwsA(wsError(WebsocketErrorKind.configuration)),
+        OxWebSocketConnection.connect(url),
+        throwsA(wsError(OxWebSocketErrorKind.configuration)),
       );
     }
     for (final protocols in [
@@ -278,26 +278,23 @@ void main() {
       ['chat', 'chat'],
     ]) {
       await expectLater(
-        OxhttpWebsocketConnection.connect(
-          'ws://localhost',
-          protocols: protocols,
-        ),
-        throwsA(wsError(WebsocketErrorKind.configuration)),
+        OxWebSocketConnection.connect('ws://localhost', protocols: protocols),
+        throwsA(wsError(OxWebSocketErrorKind.configuration)),
       );
     }
     await expectLater(
-      OxhttpWebsocketConnection.connect(
+      OxWebSocketConnection.connect(
         'ws://localhost',
         headers: const HttpHeaders.rawMap({'Sec-WebSocket-Key': 'bad'}),
       ),
-      throwsA(wsError(WebsocketErrorKind.configuration)),
+      throwsA(wsError(OxWebSocketErrorKind.configuration)),
     );
     await expectLater(
-      OxhttpWebsocketConnection.connect('ws://localhost', maxMessageSize: 0),
+      OxWebSocketConnection.connect('ws://localhost', maxMessageSize: 0),
       throwsArgumentError,
     );
     await expectLater(
-      OxhttpWebsocketConnection.connect(
+      OxWebSocketConnection.connect(
         'ws://localhost',
         closeTimeout: Duration.zero,
       ),
@@ -316,7 +313,7 @@ void main() {
           ),
         ),
       ),
-      throwsA(wsError(WebsocketErrorKind.timeout)),
+      throwsA(wsError(OxWebSocketErrorKind.timeout)),
     );
   });
 
@@ -341,15 +338,15 @@ void main() {
           }, context: context);
           final url = 'wss://127.0.0.1:${server.port}';
           await expectLater(
-            OxhttpWebsocketConnection.connect(
+            OxWebSocketConnection.connect(
               url,
               settings: localSettings.copyWith(
                 tlsSettings: TlsSettings(rootCertSource: source),
               ),
             ),
-            throwsA(wsError(WebsocketErrorKind.connection)),
+            throwsA(wsError(OxWebSocketErrorKind.connection)),
           );
-          final connection = await OxhttpWebsocketConnection.connect(
+          final connection = await OxWebSocketConnection.connect(
             url,
             settings: localSettings.copyWith(
               tlsSettings: TlsSettings(
@@ -360,7 +357,7 @@ void main() {
           );
           final message = connection.stream.first;
           await connection.sendText('secure');
-          expect((await message as WebsocketText).text, 'secure');
+          expect((await message as OxWebSocketText).text, 'secure');
           await connection.done; // .first cancels the subscription and aborts.
         },
       );
@@ -384,13 +381,13 @@ void main() {
         ),
       );
       await expectLater(
-        OxhttpWebsocketConnection.connect(
+        OxWebSocketConnection.connect(
           'wss://wrong.test:${server.port}',
           settings: settings,
         ),
-        throwsA(wsError(WebsocketErrorKind.connection)),
+        throwsA(wsError(OxWebSocketErrorKind.connection)),
       );
-      final connection = await OxhttpWebsocketConnection.connect(
+      final connection = await OxWebSocketConnection.connect(
         'wss://localhost:${server.port}',
         settings: settings,
       );
@@ -401,5 +398,5 @@ void main() {
 }
 
 /// Matches a WebSocket exception of [kind].
-TypeMatcher<OxhttpWebsocketException> wsError(WebsocketErrorKind kind) =>
-    isA<OxhttpWebsocketException>().having((e) => e.kind, 'kind', kind);
+TypeMatcher<OxWebSocketException> wsError(OxWebSocketErrorKind kind) =>
+    isA<OxWebSocketException>().having((e) => e.kind, 'kind', kind);

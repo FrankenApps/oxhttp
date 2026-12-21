@@ -4,10 +4,10 @@ import 'package:oxhttp/oxhttp.dart';
 
 /// Sends a GET request over HTTP/3 and prints the response.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
 
   try {
-    final res = await Oxhttp.get(
+    final res = await OxHttp.get(
       'https://api.restful-api.dev/objects',
       settings: const ClientSettings(httpVersionPref: HttpVersionPref.http3),
     );

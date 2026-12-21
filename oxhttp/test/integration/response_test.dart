@@ -27,7 +27,7 @@ void main() {
       body: 'Hello',
     );
 
-    final response = await Oxhttp.get('https://example.com');
+    final response = await OxHttp.get('https://example.com');
 
     expect(response.statusCode, 201);
     expect(response.version, HttpVersion.http2);
@@ -39,7 +39,7 @@ void main() {
   test('Should parse bytes response', () async {
     mockApi.mockCustomResponse(body: Uint8List.fromList([1, 2, 3]));
 
-    final response = await Oxhttp.getBytes('https://example.com');
+    final response = await OxHttp.getBytes('https://example.com');
 
     expect(response.statusCode, 200);
     expect(response.version, HttpVersion.http1_1);

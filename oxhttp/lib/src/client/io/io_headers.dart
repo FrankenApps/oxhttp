@@ -7,7 +7,7 @@ import 'package:meta/meta.dart';
 /// Names are case-insensitive. They are sent in lowercase unless added with
 /// `preserveHeaderCase`.
 @internal
-class OxhttpIoHeaders implements HttpHeaders {
+class OxHttpIoHeaders implements HttpHeaders {
   /// The header values by lowercase name.
   final Map<String, List<String>> _values = {};
 
@@ -15,10 +15,10 @@ class OxhttpIoHeaders implements HttpHeaders {
   final Map<String, String> _names = {};
 
   /// Creates empty headers.
-  OxhttpIoHeaders();
+  OxHttpIoHeaders();
 
   /// Creates the headers of a response from its name-value pairs.
-  OxhttpIoHeaders.fromList(List<(String, String)> headers) {
+  OxHttpIoHeaders.fromList(List<(String, String)> headers) {
     for (final (name, value) in headers) {
       add(name, value);
     }

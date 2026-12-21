@@ -25,8 +25,8 @@ final authProvider = StateProvider<Auth?>((ref) {
 });
 
 /// The client with the authentication and logging interceptors.
-final clientProvider = Provider<OxhttpClient>((ref) {
-  return OxhttpClient.createSync(
+final clientProvider = Provider<OxHttpClient>((ref) {
+  return OxHttpClient.createSync(
     interceptors: [
       AuthInterceptor(ref),
       RefreshTokenInterceptor(ref),
@@ -73,8 +73,8 @@ class RefreshTokenInterceptor extends RetryInterceptor {
 
   /// Retries on 401 and 403.
   @override
-  bool shouldRetry(HttpResponse? response, OxhttpException? exception) {
-    return exception is OxhttpStatusCodeException &&
+  bool shouldRetry(HttpResponse? response, OxHttpException? exception) {
+    return exception is OxHttpStatusCodeException &&
         (exception.statusCode == 401 || exception.statusCode == 403);
   }
 
@@ -84,7 +84,7 @@ class RefreshTokenInterceptor extends RetryInterceptor {
     int attempt,
     HttpRequest request,
     HttpResponse? response,
-    OxhttpException? exception,
+    OxHttpException? exception,
   ) async {
     ref.read(authProvider.notifier).state = await refresh();
     return null;
@@ -93,7 +93,7 @@ class RefreshTokenInterceptor extends RetryInterceptor {
   /// Logs in again to get new tokens.
   Future<Auth?> refresh() async {
     print('Refreshing token...');
-    final response = await Oxhttp.post(
+    final response = await OxHttp.post(
       'https://dummyjson.com/auth/login',
       interceptors: [LoggingInterceptor()],
       body: const HttpBody.json({
@@ -125,7 +125,7 @@ class LoggingInterceptor extends SimpleInterceptor {
 
 /// Initializes oxhttp and starts the demo of authentication interceptors backed by Riverpod.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
 
   runApp(const ProviderScope(
     child: MyApp(),
@@ -168,7 +168,7 @@ class _MyAppState extends ConsumerState<MyApp> {
                       response = res;
                     });
                   } catch (e) {
-                    if (e is OxhttpStatusCodeException) {
+                    if (e is OxHttpStatusCodeException) {
                       print('Body: ${e.body}');
                     }
                   }

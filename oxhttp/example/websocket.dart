@@ -8,8 +8,8 @@ Future<void> main(List<String> args) async {
     print('Usage: dart run example/websocket.dart ws://localhost:8080');
     return;
   }
-  await Oxhttp.init();
-  final connection = await OxhttpWebsocketConnection.connect(
+  await OxHttp.init();
+  final connection = await OxWebSocketConnection.connect(
     args.first,
     settings: const ClientSettings(
       tlsSettings: TlsSettings(
@@ -24,9 +24,9 @@ Future<void> main(List<String> args) async {
     await connection.sendBytes(Uint8List.fromList([0, 128, 255]));
     for (final message in await replies.timeout(const Duration(seconds: 10))) {
       switch (message) {
-        case WebsocketText(:final text):
+        case OxWebSocketText(:final text):
           print(text);
-        case WebsocketBinary(:final bytes):
+        case OxWebSocketBinary(:final bytes):
           print(bytes);
       }
     }

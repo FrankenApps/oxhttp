@@ -19,7 +19,7 @@ void main() {
       onAnswer: (invocation) => observedQuery = invocation.query,
     );
 
-    await Oxhttp.get('https://example.com');
+    await OxHttp.get('https://example.com');
 
     expect(observedQuery, isNull);
   });
@@ -30,7 +30,7 @@ void main() {
       onAnswer: (invocation) => observedQuery = invocation.query,
     );
 
-    await Oxhttp.get('https://example.com', query: {'a': '1', 'b': '2'});
+    await OxHttp.get('https://example.com', query: {'a': '1', 'b': '2'});
 
     expect(observedQuery, [('a', '1'), ('b', '2')]);
   });
@@ -41,7 +41,7 @@ void main() {
       onAnswer: (invocation) => observedQuery = invocation.query,
     );
 
-    await Oxhttp.get('https://example.com', queryRaw: [('a', '1'), ('a', '2')]);
+    await OxHttp.get('https://example.com', queryRaw: [('a', '1'), ('a', '2')]);
 
     expect(observedQuery, [('a', '1'), ('a', '2')]);
   });
@@ -52,7 +52,7 @@ void main() {
       mockApi.mockDefaultResponse();
 
       await expectLater(
-        Oxhttp.get(
+        OxHttp.get(
           'https://example.com',
           query: {'a': '1'},
           queryRaw: [('b', '2')],

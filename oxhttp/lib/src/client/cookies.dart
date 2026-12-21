@@ -4,9 +4,9 @@ import 'package:oxhttp/src/rust/api/cookie.dart' as rust;
 
 /// Converts a cookie of the Rust cookie jar.
 @internal
-OxhttpCookie toOxhttpCookie(rust.StoredCookie stored) {
+OxHttpCookie toOxHttpCookie(rust.StoredCookie stored) {
   final expires = stored.expires;
-  return OxhttpCookie(
+  return OxHttpCookie(
     name: stored.name,
     value: stored.value,
     domain: stored.domain,
@@ -32,7 +32,7 @@ final _invalidChars = RegExp(r'[;\x00-\x1f\x7f]');
 /// Converts [cookie] for the Rust cookie jar; throws an [ArgumentError] for
 /// cookies that a server could not have set. The Rust side checks the same.
 @internal
-rust.StoredCookie toStoredCookie(OxhttpCookie cookie) {
+rust.StoredCookie toStoredCookie(OxHttpCookie cookie) {
   /// Throws an [ArgumentError] with [message] unless [valid].
   void check(bool valid, String message) {
     if (!valid) {

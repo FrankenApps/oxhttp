@@ -4,44 +4,44 @@ use std::fmt::Display;
 
 #[derive(Clone, Debug)]
 /// An error of an HTTP request.
-pub enum OxhttpError {
+pub enum OxHttpError {
     /// The request was cancelled.
-    OxhttpCancelError,
+    OxHttpCancelError,
     /// The request timed out.
-    OxhttpTimeoutError,
+    OxHttpTimeoutError,
     /// Following a redirect failed, e.g. the redirect limit was exceeded.
-    OxhttpRedirectError,
+    OxHttpRedirectError,
     /// The server responded with a 4xx or 5xx status: status code, headers and body.
-    OxhttpStatusCodeError(u16, Vec<(String, String)>, HttpResponseBody),
+    OxHttpStatusCodeError(u16, Vec<(String, String)>, HttpResponseBody),
     /// The server certificate was rejected.
-    OxhttpInvalidCertificateError(String),
+    OxHttpInvalidCertificateError(String),
     /// The connection could not be established.
-    OxhttpConnectionError(String),
+    OxHttpConnectionError(String),
     /// Any other error.
-    OxhttpUnknownError(String),
+    OxHttpUnknownError(String),
 }
 
 /// The error sent through a response stream when the request is cancelled.
 // Stream errors can only be `anyhow` errors, so the Dart side matches this message.
 pub(crate) const STREAM_CANCEL_ERROR: &str = "STREAM_CANCEL_ERROR";
 
-impl Display for OxhttpError {
+impl Display for OxHttpError {
     /// Writes the variant name and its detail.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            OxhttpError::OxhttpCancelError => write!(f, "OxhttpCancelError"),
-            OxhttpError::OxhttpTimeoutError => write!(f, "OxhttpTimeoutError"),
-            OxhttpError::OxhttpRedirectError => write!(f, "OxhttpRedirectError"),
-            OxhttpError::OxhttpStatusCodeError(i, _, _) => {
-                write!(f, "OxhttpStatusCodeError: {i}")
+            OxHttpError::OxHttpCancelError => write!(f, "OxHttpCancelError"),
+            OxHttpError::OxHttpTimeoutError => write!(f, "OxHttpTimeoutError"),
+            OxHttpError::OxHttpRedirectError => write!(f, "OxHttpRedirectError"),
+            OxHttpError::OxHttpStatusCodeError(i, _, _) => {
+                write!(f, "OxHttpStatusCodeError: {i}")
             }
-            OxhttpError::OxhttpInvalidCertificateError(d) => {
-                write!(f, "OxhttpInvalidCertificateError: {d}")
+            OxHttpError::OxHttpInvalidCertificateError(d) => {
+                write!(f, "OxHttpInvalidCertificateError: {d}")
             }
-            OxhttpError::OxhttpConnectionError(e) => write!(f, "OxhttpConnectionError: {e}"),
-            OxhttpError::OxhttpUnknownError(e) => write!(f, "{}", e),
+            OxHttpError::OxHttpConnectionError(e) => write!(f, "OxHttpConnectionError: {e}"),
+            OxHttpError::OxHttpUnknownError(e) => write!(f, "{}", e),
         }
     }
 }
 
-impl std::error::Error for OxhttpError {}
+impl std::error::Error for OxHttpError {}

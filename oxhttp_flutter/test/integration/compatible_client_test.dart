@@ -9,17 +9,17 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import '../mocks.dart';
 
 void main() {
-  final mockOxhttpClient = MockOxhttpClient.createAndRegister();
+  final mockOxHttpClient = MockOxHttpClient.createAndRegister();
 
   test('Should join multiple header values with the same key', () async {
-    mockOxhttpClient.mockStreamResponse(
+    mockOxHttpClient.mockStreamResponse(
       headers: [
         ('set-cookie', 'cookie1=value1; Path=/'),
         ('set-cookie', 'cookie2=value2; Path=/'),
       ],
     );
 
-    final client = OxhttpCompatibleClient.of(mockOxhttpClient);
+    final client = OxHttpCompatibleClient.of(mockOxHttpClient);
 
     final Response response = await client.post(
       Uri.parse('https://example.com'),
@@ -56,11 +56,11 @@ void main() {
     Future<(HttpBody?, Map<String, String>)> capture(
       BaseRequest request,
     ) async {
-      clearInteractions(mockOxhttpClient);
-      mockOxhttpClient.mockStreamResponse();
-      await OxhttpCompatibleClient.of(mockOxhttpClient).send(request);
+      clearInteractions(mockOxHttpClient);
+      mockOxHttpClient.mockStreamResponse();
+      await OxHttpCompatibleClient.of(mockOxHttpClient).send(request);
       final captured = verify(
-        () => mockOxhttpClient.requestStream(
+        () => mockOxHttpClient.requestStream(
           method: any(named: 'method'),
           url: any(named: 'url'),
           headers: captureAny(named: 'headers'),
@@ -132,11 +132,11 @@ void main() {
     /// Sends [request] and returns the abort trigger passed to oxhttp, wrapped in
     /// a record because an async function would await a returned future.
     Future<(Object?,)> captureTrigger(BaseRequest request) async {
-      clearInteractions(mockOxhttpClient);
-      mockOxhttpClient.mockStreamResponse();
-      await OxhttpCompatibleClient.of(mockOxhttpClient).send(request);
+      clearInteractions(mockOxHttpClient);
+      mockOxHttpClient.mockStreamResponse();
+      await OxHttpCompatibleClient.of(mockOxHttpClient).send(request);
       final captured = verify(
-        () => mockOxhttpClient.requestStream(
+        () => mockOxHttpClient.requestStream(
           method: any(named: 'method'),
           url: any(named: 'url'),
           headers: any(named: 'headers'),

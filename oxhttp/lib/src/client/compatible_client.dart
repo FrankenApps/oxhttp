@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:http/http.dart';
-import 'package:oxhttp/src/client/oxhttp_client.dart';
+import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
@@ -21,39 +21,39 @@ import 'package:oxhttp/src/model/settings.dart';
 /// Bodies of [StreamedRequest]s and [MultipartRequest]s are streamed instead of
 /// being buffered in memory. As a stream can only be read once, such requests
 /// cannot be repeated by the `RetryInterceptor`.
-class OxhttpCompatibleClient with BaseClient {
+class OxHttpCompatibleClient with BaseClient {
   /// The actual client that is used to make requests.
-  final OxhttpClient client;
+  final OxHttpClient client;
 
-  /// Creates a new HTTP client from an existing [OxhttpClient].
+  /// Creates a new HTTP client from an existing [OxHttpClient].
   /// Only for advanced use cases.
-  OxhttpCompatibleClient.of(this.client);
+  OxHttpCompatibleClient.of(this.client);
 
   /// Creates a new HTTP client asynchronously.
   /// Use this method if your app is already running to avoid blocking the UI.
-  static Future<OxhttpCompatibleClient> create({
+  static Future<OxHttpCompatibleClient> create({
     ClientSettings? settings,
     List<Interceptor>? interceptors,
   }) async {
-    final client = await OxhttpClient.create(
+    final client = await OxHttpClient.create(
       settings: (settings ?? const ClientSettings()).digest(),
       interceptors: interceptors,
     );
-    return OxhttpCompatibleClient.of(client);
+    return OxHttpCompatibleClient.of(client);
   }
 
   /// Creates a new HTTP client synchronously.
   /// Use this method if your app is starting up to simplify the code
   /// that might arise by using async/await.
-  factory OxhttpCompatibleClient.createSync({
+  factory OxHttpCompatibleClient.createSync({
     ClientSettings? settings,
     List<Interceptor>? interceptors,
   }) {
-    final client = OxhttpClient.createSync(
+    final client = OxHttpClient.createSync(
       settings: (settings ?? const ClientSettings()).digest(),
       interceptors: interceptors,
     );
-    return OxhttpCompatibleClient.of(client);
+    return OxHttpCompatibleClient.of(client);
   }
 
   /// Sends [request], streaming the response body; errors become [ClientException]s.
@@ -90,15 +90,15 @@ class OxhttpCompatibleClient with BaseClient {
 
       return StreamedResponse(
         response.body.handleError((e, st) {
-          if (e is OxhttpException) {
-            if (e is OxhttpCancelException) {
+          if (e is OxHttpException) {
+            if (e is OxHttpCancelException) {
               Error.throwWithStackTrace(
-                OxhttpWrappedRequestAbortedException(request.url, e),
+                OxHttpWrappedRequestAbortedException(request.url, e),
                 st,
               );
             }
             Error.throwWithStackTrace(
-              OxhttpWrappedClientException(e.toString(), request.url, e),
+              OxHttpWrappedClientException(e.toString(), request.url, e),
               st,
             );
           }
@@ -119,15 +119,15 @@ class OxhttpCompatibleClient with BaseClient {
         persistentConnection: true,
         reasonPhrase: null,
       );
-    } on OxhttpException catch (e, st) {
-      if (e is OxhttpCancelException) {
+    } on OxHttpException catch (e, st) {
+      if (e is OxHttpCancelException) {
         Error.throwWithStackTrace(
-          OxhttpWrappedRequestAbortedException(request.url, e),
+          OxHttpWrappedRequestAbortedException(request.url, e),
           st,
         );
       }
       Error.throwWithStackTrace(
-        OxhttpWrappedClientException(e.toString(), request.url, e),
+        OxHttpWrappedClientException(e.toString(), request.url, e),
         st,
       );
     } catch (e, st) {
@@ -144,27 +144,27 @@ class OxhttpCompatibleClient with BaseClient {
 
 /// Every exception must be a subclass of [ClientException]
 /// as per contract of [BaseClient].
-class OxhttpWrappedClientException extends ClientException {
+class OxHttpWrappedClientException extends ClientException {
   /// The original exception that was thrown by oxhttp.
-  final OxhttpException oxhttpException;
+  final OxHttpException oxHttpException;
 
-  /// Wraps [oxhttpException] for [uri].
-  OxhttpWrappedClientException(super.message, super.uri, this.oxhttpException);
+  /// Wraps [oxHttpException] for [uri].
+  OxHttpWrappedClientException(super.message, super.uri, this.oxHttpException);
 
   @override
-  String toString() => oxhttpException.toString();
+  String toString() => oxHttpException.toString();
 }
 
 /// Special case for [RequestAbortedException].
-class OxhttpWrappedRequestAbortedException extends RequestAbortedException {
+class OxHttpWrappedRequestAbortedException extends RequestAbortedException {
   /// The original exception that was thrown by oxhttp.
-  final OxhttpException oxhttpException;
+  final OxHttpException oxHttpException;
 
-  /// Wraps the cancellation [oxhttpException] for [uri].
-  OxhttpWrappedRequestAbortedException(super.uri, this.oxhttpException);
+  /// Wraps the cancellation [oxHttpException] for [uri].
+  OxHttpWrappedRequestAbortedException(super.uri, this.oxHttpException);
 
   @override
-  String toString() => oxhttpException.toString();
+  String toString() => oxHttpException.toString();
 }
 
 /// Adjustments for the `http` package.

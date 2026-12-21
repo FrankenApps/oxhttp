@@ -13,7 +13,7 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 /// Initializes oxhttp and starts the benchmark app.
 void main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -217,7 +217,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     tags: const ['small'],
                     downloadType: DownloadType.small,
                     executor: BenchmarkExecutor.downloadBytes(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.getBytes(url);
@@ -234,7 +234,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     tags: const ['large'],
                     downloadType: DownloadType.large,
                     executor: BenchmarkExecutor.downloadBytes(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.getBytes(url);
@@ -251,7 +251,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     tags: const ['large', 'progress'],
                     downloadType: DownloadType.large,
                     executor: BenchmarkExecutor.downloadBytes(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.getBytes(
@@ -271,7 +271,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     tags: const ['large', 'stream'],
                     downloadType: DownloadType.large,
                     executor: BenchmarkExecutor.downloadStream(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.getStream(url);
@@ -288,7 +288,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     tags: const ['large', 'stream', 'progress'],
                     downloadType: DownloadType.large,
                     executor: BenchmarkExecutor.downloadStream(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.getStream(
@@ -446,7 +446,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     library: 'oxhttp',
                     tags: const ['large'],
                     executor: BenchmarkExecutor.upload(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.post(
@@ -465,7 +465,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     library: 'oxhttp',
                     tags: const ['large', 'progress'],
                     executor: BenchmarkExecutor.upload(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.post(
@@ -485,7 +485,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     library: 'oxhttp',
                     tags: const ['large', 'stream'],
                     executor: BenchmarkExecutor.upload(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.post(
@@ -504,7 +504,7 @@ class _MyHomePageState extends State<MyHomePage> {
                     library: 'oxhttp',
                     tags: const ['large', 'stream', 'progress'],
                     executor: BenchmarkExecutor.upload(
-                      createClient: _createOxhttpClient,
+                      createClient: _createOxHttpClient,
                       urlEncoder: (url) => url,
                       runIteration: (client, url) async {
                         final response = await client.post(
@@ -549,8 +549,8 @@ Future<Dio> _createDioClient() async {
 }
 
 /// Creates an oxhttp client accepting the self-signed test certificate.
-Future<OxhttpClient> _createOxhttpClient() async {
-  return await OxhttpClient.create(
+Future<OxHttpClient> _createOxHttpClient() async {
+  return await OxHttpClient.create(
     settings: ClientSettings(
       tlsSettings: TlsSettings(
         verifyCertificates: false,

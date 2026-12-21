@@ -7,7 +7,7 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 /// Initializes oxhttp and starts the demo of multipart uploads.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -39,7 +39,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final res = await Oxhttp.post(
+                    final res = await OxHttp.post(
                       'http://localhost:3000/',
                       body: HttpBody.multipart({
                         'name': const MultipartItem.text(

@@ -1,38 +1,38 @@
 import 'dart:typed_data';
 
 /// A WebSocket data message. Control frames are handled by the connection.
-sealed class WebsocketMessage {
+sealed class OxWebSocketMessage {
   /// Base constructor for the message variants.
-  const WebsocketMessage();
+  const OxWebSocketMessage();
 
   /// Creates a text message.
-  const factory WebsocketMessage.text(String text) = WebsocketText;
+  const factory OxWebSocketMessage.text(String text) = OxWebSocketText;
 
   /// Creates a binary message from a copy of [bytes].
-  factory WebsocketMessage.binary(Uint8List bytes) = WebsocketBinary;
+  factory OxWebSocketMessage.binary(Uint8List bytes) = OxWebSocketBinary;
 }
 
 /// A text message.
-final class WebsocketText extends WebsocketMessage {
+final class OxWebSocketText extends OxWebSocketMessage {
   /// The text of the message.
   final String text;
 
   /// Creates a text message.
-  const WebsocketText(this.text);
+  const OxWebSocketText(this.text);
 }
 
 /// A binary message.
-final class WebsocketBinary extends WebsocketMessage {
+final class OxWebSocketBinary extends OxWebSocketMessage {
   /// An immutable snapshot of the binary payload; arbitrary bytes are preserved.
   final Uint8List bytes;
 
   /// Creates a binary message from a copy of [bytes].
-  WebsocketBinary(Uint8List bytes)
+  OxWebSocketBinary(Uint8List bytes)
     : bytes = Uint8List.fromList(bytes).asUnmodifiableView();
 }
 
 /// The phase or cause of a WebSocket failure.
-enum WebsocketErrorKind {
+enum OxWebSocketErrorKind {
   /// Invalid arguments or settings.
   configuration,
 
@@ -53,9 +53,9 @@ enum WebsocketErrorKind {
 }
 
 /// A WebSocket failure, independent of HTTP request exceptions.
-class OxhttpWebsocketException implements Exception {
+class OxWebSocketException implements Exception {
   /// The phase or cause of the failure.
-  final WebsocketErrorKind kind;
+  final OxWebSocketErrorKind kind;
 
   /// A description including the underlying cause.
   final String message;
@@ -64,12 +64,12 @@ class OxhttpWebsocketException implements Exception {
   final int? statusCode;
 
   /// Creates a WebSocket failure.
-  const OxhttpWebsocketException({
+  const OxWebSocketException({
     required this.kind,
     required this.message,
     this.statusCode,
   });
 
   @override
-  String toString() => 'OxhttpWebsocketException($kind, $statusCode): $message';
+  String toString() => 'OxWebSocketException($kind, $statusCode): $message';
 }

@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 
 /** Loads the Rust library and initializes its Android context for each Flutter engine. */
-class OxhttpFlutterPlugin : FlutterPlugin, MethodCallHandler {
+class OxHttpFlutterPlugin : FlutterPlugin, MethodCallHandler {
     companion object {
         /** Loads `liboxhttp.so` when the plugin class is loaded. */
         init {

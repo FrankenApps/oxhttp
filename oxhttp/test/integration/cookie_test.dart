@@ -5,7 +5,7 @@ import 'package:oxhttp/oxhttp.dart' hide HttpRequest;
 import 'package:test/test.dart';
 
 void main() {
-  setUpAll(Oxhttp.init);
+  setUpAll(OxHttp.init);
 
   /// Echoes the `set` query parameters as `Set-Cookie` headers and redirects
   /// to the `redirect` query parameter.
@@ -33,10 +33,10 @@ void main() {
   });
 
   /// Creates a client resolving the test host names to the local server.
-  Future<OxhttpClient> createClient({
+  Future<OxHttpClient> createClient({
     bool storeCookies = true,
-    List<OxhttpCookie> cookies = const [],
-  }) => OxhttpClient.create(
+    List<OxHttpCookie> cookies = const [],
+  }) => OxHttpClient.create(
     settings: ClientSettings(
       cookieSettings: CookieSettings(
         storeCookies: storeCookies,
@@ -60,7 +60,7 @@ void main() {
   /// Sends a GET to [url] asking the server to set the cookies in [set] and
   /// to redirect to [redirect].
   Future<void> get(
-    OxhttpClient client,
+    OxHttpClient client,
     String url, {
     List<String> set = const [],
     String? redirect,
@@ -90,7 +90,7 @@ void main() {
 
     expect(
       cookies['session'],
-      const OxhttpCookie(
+      const OxHttpCookie(
         name: 'session',
         value: 'abc',
         domain: 'example.test',
@@ -131,26 +131,26 @@ void main() {
   test('sends the supplied cookies', () async {
     final client = await createClient(
       cookies: [
-        const OxhttpCookie(name: 'host', value: '1', domain: 'example.test'),
-        const OxhttpCookie(
+        const OxHttpCookie(name: 'host', value: '1', domain: 'example.test'),
+        const OxHttpCookie(
           name: 'domain',
           value: '2',
           domain: 'example.test',
           hostOnly: false,
         ),
-        const OxhttpCookie(
+        const OxHttpCookie(
           name: 'account',
           value: '3',
           domain: 'example.test',
           path: '/account',
         ),
-        const OxhttpCookie(
+        const OxHttpCookie(
           name: 'secure',
           value: '4',
           domain: 'example.test',
           secure: true,
         ),
-        OxhttpCookie(
+        OxHttpCookie(
           name: 'expired',
           value: '5',
           domain: 'example.test',
@@ -191,7 +191,7 @@ void main() {
     final second = await createClient(
       cookies: [
         for (final json in jsonDecode(persisted) as List)
-          OxhttpCookie.fromJson(json as Map<String, Object?>),
+          OxHttpCookie.fromJson(json as Map<String, Object?>),
       ],
     );
     expect(second.getCookies().toSet(), first.getCookies().toSet());
@@ -209,24 +209,24 @@ void main() {
   test('server can replace and remove cookies', () async {
     final client = await createClient(
       cookies: [
-        const OxhttpCookie(name: 'a', value: '1', domain: 'example.test'),
-        const OxhttpCookie(name: 'b', value: '2', domain: 'example.test'),
+        const OxHttpCookie(name: 'a', value: '1', domain: 'example.test'),
+        const OxHttpCookie(name: 'b', value: '2', domain: 'example.test'),
       ],
     );
     await get(client, url('example.test'), set: ['a=3', 'b=; Max-Age=0']);
     expect(client.getCookies(), [
-      const OxhttpCookie(name: 'a', value: '3', domain: 'example.test'),
+      const OxHttpCookie(name: 'a', value: '3', domain: 'example.test'),
     ]);
   });
 
   test('rejects invalid cookies and clients without a store', () async {
     for (final cookie in [
-      const OxhttpCookie(name: 'a', value: '1', domain: ''),
-      const OxhttpCookie(name: 'a', value: '1', domain: '.example.test'),
-      const OxhttpCookie(name: 'a', value: '1', domain: 'exa mple.test'),
-      const OxhttpCookie(name: 'a=b', value: '1', domain: 'example.test'),
-      const OxhttpCookie(name: 'a', value: '1;2', domain: 'example.test'),
-      const OxhttpCookie(
+      const OxHttpCookie(name: 'a', value: '1', domain: ''),
+      const OxHttpCookie(name: 'a', value: '1', domain: '.example.test'),
+      const OxHttpCookie(name: 'a', value: '1', domain: 'exa mple.test'),
+      const OxHttpCookie(name: 'a=b', value: '1', domain: 'example.test'),
+      const OxHttpCookie(name: 'a', value: '1;2', domain: 'example.test'),
+      const OxHttpCookie(
         name: 'a',
         value: '1',
         domain: 'example.test',
@@ -248,8 +248,8 @@ void main() {
     expect(client.getCookies, throwsStateError);
   });
 
-  group('OxhttpCookie', () {
-    final full = OxhttpCookie(
+  group('OxHttpCookie', () {
+    final full = OxHttpCookie(
       name: 'session',
       value: 'a b',
       domain: 'example.com',
@@ -263,18 +263,18 @@ void main() {
 
     test('round trips JSON', () {
       expect(
-        OxhttpCookie.fromJson(
+        OxHttpCookie.fromJson(
           jsonDecode(jsonEncode(full)) as Map<String, Object?>,
         ),
         full,
       );
-      const minimal = OxhttpCookie(name: 'a', value: '', domain: 'x.test');
-      expect(OxhttpCookie.fromJson(minimal.toJson()), minimal);
+      const minimal = OxHttpCookie(name: 'a', value: '', domain: 'x.test');
+      expect(OxHttpCookie.fromJson(minimal.toJson()), minimal);
       expect(minimal.isSessionCookie, isTrue);
     });
 
     test('compares by value and keeps the value out of toString', () {
-      final local = OxhttpCookie(
+      final local = OxHttpCookie(
         name: full.name,
         value: full.value,
         domain: full.domain,

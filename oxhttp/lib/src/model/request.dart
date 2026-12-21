@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
-import 'package:oxhttp/src/client/oxhttp_client.dart';
+import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/interceptor/sequential_interceptor.dart';
 import 'package:oxhttp/src/model/exception.dart';
@@ -59,7 +59,7 @@ class BaseHttpRequest {
   final HttpExpectBody expectBody;
 
   /// Cancels the request when it completes, like `Abortable.abortTrigger` of
-  /// `package:http`; the request then fails with an [OxhttpCancelException].
+  /// `package:http`; the request then fails with an [OxHttpCancelException].
   ///
   /// One trigger can be shared by several requests to cancel them together. A
   /// request whose trigger has already completed is cancelled right after it starts.
@@ -98,7 +98,7 @@ class BaseHttpRequest {
 /// An HTTP request with the information which client to use.
 class HttpRequest extends BaseHttpRequest {
   /// The client to use for the request.
-  final OxhttpClient? client;
+  final OxHttpClient? client;
 
   /// The settings to use for the request.
   final ClientSettings? settings;
@@ -127,7 +127,7 @@ class HttpRequest extends BaseHttpRequest {
   /// Creates a request from [request], sent with [client] or [settings].
   factory HttpRequest.from({
     required BaseHttpRequest request,
-    OxhttpClient? client,
+    OxHttpClient? client,
     ClientSettings? settings,
     Interceptor? interceptor,
   }) => HttpRequest(
@@ -153,7 +153,7 @@ class HttpRequest extends BaseHttpRequest {
   /// Returns a copy with the given fields replaced; [query], [queryRaw], [headers]
   /// and [body] can be set to null explicitly. Copies [additionalData].
   HttpRequest copyWith({
-    OxhttpClient? client,
+    OxHttpClient? client,
     ClientSettings? settings,
     HttpMethod? method,
     String? url,

@@ -25,7 +25,7 @@ void main() {
         },
       );
 
-      await Oxhttp.get(
+      await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -44,7 +44,7 @@ void main() {
     test('Should resolve response', () async {
       mockApi.mockErrorResponse();
 
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -67,7 +67,7 @@ void main() {
       Object? exception;
       StackTrace? stackTrace;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://some-url-123',
           interceptors: [
             SimpleInterceptor(
@@ -84,7 +84,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => e.error,
           'error',
           'Test 123',
@@ -92,7 +92,7 @@ void main() {
       );
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => stackTrace.toString(),
           'stackTrace',
           contains('interceptor_test.dart'),
@@ -100,7 +100,7 @@ void main() {
       );
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => e.request.url,
           'request.url',
           'https://some-url-123',
@@ -108,17 +108,17 @@ void main() {
       );
     });
 
-    test('Should rethrow OxhttpException', () async {
+    test('Should rethrow OxHttpException', () async {
       mockApi.mockErrorResponse();
 
       Object? exception;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://url-456',
           interceptors: [
             SimpleInterceptor(
               beforeRequest: (request) async {
-                throw OxhttpStatusCodeException(
+                throw OxHttpStatusCodeException(
                   request: request,
                   statusCode: 222,
                   headers: [],
@@ -134,7 +134,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpStatusCodeException>().having(
+        isA<OxHttpStatusCodeException>().having(
           (e) => e.statusCode,
           'statusCode',
           222,
@@ -142,7 +142,7 @@ void main() {
       );
       expect(
         exception,
-        isA<OxhttpStatusCodeException>().having(
+        isA<OxHttpStatusCodeException>().having(
           (e) => e.request.url,
           'request.url',
           'https://url-456',
@@ -153,7 +153,7 @@ void main() {
     test('Should not modify request', () async {
       mockApi.mockDefaultResponse();
 
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -173,7 +173,7 @@ void main() {
         onAnswer: (url) => detectedUrl = url,
       );
 
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -199,7 +199,7 @@ void main() {
       mockApi.mockDefaultResponse(onAnswer: (_) => received = true);
 
       bool calledAfterReceived = false;
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -220,7 +220,7 @@ void main() {
     test('Should resolve response', () async {
       mockApi.mockDefaultResponse();
 
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -243,7 +243,7 @@ void main() {
       Object? exception;
       StackTrace? stackTrace;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://some-url-123',
           interceptors: [
             SimpleInterceptor(
@@ -260,7 +260,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => e.error,
           'error',
           'Test 123',
@@ -268,7 +268,7 @@ void main() {
       );
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => stackTrace.toString(),
           'stackTrace',
           contains('interceptor_test.dart'),
@@ -276,17 +276,17 @@ void main() {
       );
     });
 
-    test('Should rethrow OxhttpException', () async {
+    test('Should rethrow OxHttpException', () async {
       mockApi.mockDefaultResponse();
 
       Object? exception;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://url-456',
           interceptors: [
             SimpleInterceptor(
               afterResponse: (response) async {
-                throw OxhttpStatusCodeException(
+                throw OxHttpStatusCodeException(
                   request: response.request,
                   statusCode: 222,
                   headers: [],
@@ -302,7 +302,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpStatusCodeException>().having(
+        isA<OxHttpStatusCodeException>().having(
           (e) => e.statusCode,
           'statusCode',
           222,
@@ -310,7 +310,7 @@ void main() {
       );
       expect(
         exception,
-        isA<OxhttpStatusCodeException>().having(
+        isA<OxHttpStatusCodeException>().having(
           (e) => e.request.url,
           'request.url',
           'https://url-456',
@@ -321,7 +321,7 @@ void main() {
     test('Should not modify response', () async {
       mockApi.mockCustomResponse(body: 'original-response');
 
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -338,7 +338,7 @@ void main() {
     test('Should modify response', () async {
       mockApi.mockCustomResponse(body: 'original-response');
 
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -355,13 +355,13 @@ void main() {
 
   group('onError', () {
     test('Should be called on exception', () async {
-      mockApi.mockErrorResponse(exception: fakeOxhttpError('Test exception'));
+      mockApi.mockErrorResponse(exception: fakeOxHttpError('Test exception'));
 
       bool called = false;
       Object? exceptionInInterceptor;
       Object? exceptionAfterReturn;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://example.com',
           interceptors: [
             SimpleInterceptor(
@@ -380,7 +380,7 @@ void main() {
       expect(called, true);
       expect(
         exceptionInInterceptor,
-        isA<OxhttpUnknownException>().having(
+        isA<OxHttpUnknownException>().having(
           (e) => e.message,
           'message',
           'Test exception',
@@ -388,7 +388,7 @@ void main() {
       );
       expect(
         exceptionAfterReturn,
-        isA<OxhttpUnknownException>().having(
+        isA<OxHttpUnknownException>().having(
           (e) => e.message,
           'message',
           'Test exception',
@@ -397,9 +397,9 @@ void main() {
     });
 
     test('Should resolve response', () async {
-      mockApi.mockErrorResponse(exception: fakeOxhttpError('Test exception'));
+      mockApi.mockErrorResponse(exception: fakeOxHttpError('Test exception'));
 
-      final response = await Oxhttp.get(
+      final response = await OxHttp.get(
         'https://example.com',
         interceptors: [
           SimpleInterceptor(
@@ -417,12 +417,12 @@ void main() {
     });
 
     test('Should wrap exception', () async {
-      mockApi.mockErrorResponse(exception: fakeOxhttpError('Test exception'));
+      mockApi.mockErrorResponse(exception: fakeOxHttpError('Test exception'));
 
       Object? exception;
       StackTrace? stackTrace;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://example.com',
           interceptors: [
             SimpleInterceptor(
@@ -439,7 +439,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => e.error,
           'error',
           'Test 123',
@@ -447,7 +447,7 @@ void main() {
       );
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => stackTrace.toString(),
           'stackTrace',
           contains('interceptor_test.dart'),
@@ -455,17 +455,17 @@ void main() {
       );
     });
 
-    test('Should rethrow OxhttpException', () async {
-      mockApi.mockErrorResponse(exception: fakeOxhttpError('Test exception'));
+    test('Should rethrow OxHttpException', () async {
+      mockApi.mockErrorResponse(exception: fakeOxHttpError('Test exception'));
 
       Object? exception;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://example.com',
           interceptors: [
             SimpleInterceptor(
               onError: (exception) async {
-                throw OxhttpStatusCodeException(
+                throw OxHttpStatusCodeException(
                   request: exception.request,
                   statusCode: 222,
                   headers: [],
@@ -481,7 +481,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpStatusCodeException>().having(
+        isA<OxHttpStatusCodeException>().having(
           (e) => e.statusCode,
           'statusCode',
           222,
@@ -489,7 +489,7 @@ void main() {
       );
       expect(
         exception,
-        isA<OxhttpStatusCodeException>().having(
+        isA<OxHttpStatusCodeException>().having(
           (e) => e.request.url,
           'request.url',
           'https://example.com',
@@ -498,11 +498,11 @@ void main() {
     });
 
     test('Should not modify exception', () async {
-      mockApi.mockErrorResponse(exception: fakeOxhttpError('Test exception'));
+      mockApi.mockErrorResponse(exception: fakeOxHttpError('Test exception'));
 
       Object? exception;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://example.com',
           interceptors: [
             SimpleInterceptor(
@@ -518,7 +518,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpUnknownException>().having(
+        isA<OxHttpUnknownException>().having(
           (e) => e.message,
           'message',
           'Test exception',
@@ -527,17 +527,17 @@ void main() {
     });
 
     test('Should modify exception', () async {
-      mockApi.mockErrorResponse(exception: fakeOxhttpError('Test exception'));
+      mockApi.mockErrorResponse(exception: fakeOxHttpError('Test exception'));
 
       Object? exception;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://example.com',
           interceptors: [
             SimpleInterceptor(
               onError: (exception) async {
                 return Interceptor.next(
-                  OxhttpUnknownException(
+                  OxHttpUnknownException(
                     exception.request,
                     'modified exception',
                   ),
@@ -552,7 +552,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpUnknownException>().having(
+        isA<OxHttpUnknownException>().having(
           (e) => e.message,
           'message',
           'modified exception',
@@ -566,7 +566,7 @@ void main() {
       bool called = false;
       Object? exception;
       try {
-        await Oxhttp.get(
+        await OxHttp.get(
           'https://example.com',
           interceptors: [
             SimpleInterceptor(
@@ -586,7 +586,7 @@ void main() {
 
       expect(
         exception,
-        isA<OxhttpInterceptorException>().having(
+        isA<OxHttpInterceptorException>().having(
           (e) => e.error,
           'error',
           'Test 123',

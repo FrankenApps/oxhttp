@@ -1,5 +1,5 @@
 //! Streams of bytes from Dart to Rust, used for streamed request bodies.
-use crate::api::error::OxhttpError;
+use crate::api::error::OxHttpError;
 use flutter_rust_bridge::for_generated::futures::channel::mpsc;
 use futures_util::SinkExt;
 
@@ -27,18 +27,18 @@ pub fn create_stream() -> (Dart2RustStreamSink, Dart2RustStreamReceiver) {
 
 impl Dart2RustStreamSink {
     /// Sends `data`, waiting while the receiver is not ready.
-    pub async fn add(&mut self, data: Vec<u8>) -> Result<(), OxhttpError> {
+    pub async fn add(&mut self, data: Vec<u8>) -> Result<(), OxHttpError> {
         self.sender
             .send(data)
             .await
-            .map_err(|_| OxhttpError::OxhttpUnknownError("Failed to send data".to_string()))
+            .map_err(|_| OxHttpError::OxHttpUnknownError("Failed to send data".to_string()))
     }
 
     /// Ends the stream.
-    pub async fn close(&mut self) -> Result<(), OxhttpError> {
+    pub async fn close(&mut self) -> Result<(), OxHttpError> {
         self.sender
             .close()
             .await
-            .map_err(|_| OxhttpError::OxhttpUnknownError("Failed to close stream".to_string()))
+            .map_err(|_| OxHttpError::OxHttpUnknownError("Failed to close stream".to_string()))
     }
 }

@@ -10,7 +10,7 @@ import 'http.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
-part 'websocket.freezed.dart';
+part 'web_socket.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `closed`, `command`, `connect`, `error`, `is_token`, `map_error`, `map_reqwest_error`, `run_session`, `valid_close_code`, `validate_handshake`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Session`
@@ -19,8 +19,8 @@ part 'websocket.freezed.dart';
 /// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
 ///
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
-/// redirects. Messages are only received after `websocket_listen`.
-Future<WebsocketHandle> websocketConnect({
+/// redirects. Messages are only received after `web_socket_listen`.
+Future<OxWebSocketHandle> webSocketConnect({
   required ClientSettings settings,
   required String url,
   required List<(String, String)> headers,
@@ -28,7 +28,7 @@ Future<WebsocketHandle> websocketConnect({
   required int maxMessageSize,
   required int closeTimeoutMs,
   required int sendTimeoutMs,
-}) => RustLib.instance.api.crateApiWebsocketWebsocketConnect(
+}) => RustLib.instance.api.crateApiWebSocketWebSocketConnect(
   settings: settings,
   url: url,
   headers: headers,
@@ -39,44 +39,44 @@ Future<WebsocketHandle> websocketConnect({
 );
 
 /// Returns the subprotocol selected by the server.
-String? websocketProtocol({required WebsocketHandle handle}) =>
-    RustLib.instance.api.crateApiWebsocketWebsocketProtocol(handle: handle);
+String? webSocketProtocol({required OxWebSocketHandle handle}) =>
+    RustLib.instance.api.crateApiWebSocketWebSocketProtocol(handle: handle);
 
 /// Starts the session task, which emits all events to `sink`; allowed only once.
-Stream<WebsocketEvent> websocketListen({required WebsocketHandle handle}) =>
-    RustLib.instance.api.crateApiWebsocketWebsocketListen(handle: handle);
+Stream<OxWebSocketEvent> webSocketListen({required OxWebSocketHandle handle}) =>
+    RustLib.instance.api.crateApiWebSocketWebSocketListen(handle: handle);
 
 /// Sends `message` and waits until it is written.
-Future<void> websocketSend({
-  required WebsocketHandle handle,
-  required WebsocketMessage message,
-}) => RustLib.instance.api.crateApiWebsocketWebsocketSend(
+Future<void> webSocketSend({
+  required OxWebSocketHandle handle,
+  required OxWebSocketMessage message,
+}) => RustLib.instance.api.crateApiWebSocketWebSocketSend(
   handle: handle,
   message: message,
 );
 
 /// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.
-Future<void> websocketClose({
-  required WebsocketHandle handle,
+Future<void> webSocketClose({
+  required OxWebSocketHandle handle,
   required int code,
   required String reason,
-}) => RustLib.instance.api.crateApiWebsocketWebsocketClose(
+}) => RustLib.instance.api.crateApiWebSocketWebSocketClose(
   handle: handle,
   code: code,
   reason: reason,
 );
 
 /// Drops the connection without a close handshake.
-void websocketAbort({required WebsocketHandle handle}) =>
-    RustLib.instance.api.crateApiWebsocketWebsocketAbort(handle: handle);
+void webSocketAbort({required OxWebSocketHandle handle}) =>
+    RustLib.instance.api.crateApiWebSocketWebSocketAbort(handle: handle);
 
-// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebsocketHandle>>
-abstract class WebsocketHandle implements RustOpaqueInterface {}
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OxWebSocketHandle>>
+abstract class OxWebSocketHandle implements RustOpaqueInterface {}
 
 /// An error of a WebSocket connection.
-class WebsocketError implements FrbException {
+class OxWebSocketError implements FrbException {
   /// The category of the error.
-  final WebsocketErrorKind kind;
+  final OxWebSocketErrorKind kind;
 
   /// A description including the underlying cause.
   final String message;
@@ -84,7 +84,7 @@ class WebsocketError implements FrbException {
   /// The handshake response status, if the server responded.
   final int? statusCode;
 
-  const WebsocketError({
+  const OxWebSocketError({
     required this.kind,
     required this.message,
     this.statusCode,
@@ -96,7 +96,7 @@ class WebsocketError implements FrbException {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is WebsocketError &&
+      other is OxWebSocketError &&
           runtimeType == other.runtimeType &&
           kind == other.kind &&
           message == other.message &&
@@ -104,7 +104,7 @@ class WebsocketError implements FrbException {
 }
 
 /// The category of a WebSocket error.
-enum WebsocketErrorKind {
+enum OxWebSocketErrorKind {
   /// Invalid arguments or settings.
   configuration,
 
@@ -125,35 +125,36 @@ enum WebsocketErrorKind {
 }
 
 @freezed
-sealed class WebsocketEvent with _$WebsocketEvent {
-  const WebsocketEvent._();
+sealed class OxWebSocketEvent with _$OxWebSocketEvent {
+  const OxWebSocketEvent._();
 
   /// A message from the peer.
-  const factory WebsocketEvent.message(WebsocketMessage field0) =
-      WebsocketEvent_Message;
+  const factory OxWebSocketEvent.message(OxWebSocketMessage field0) =
+      OxWebSocketEvent_Message;
 
   /// The peer closed the connection with this code and reason.
-  const factory WebsocketEvent.closed({
+  const factory OxWebSocketEvent.closed({
     /// The close code; 1000 if the close frame had none.
     required int code,
 
     /// The close reason, possibly empty.
     required String reason,
-  }) = WebsocketEvent_Closed;
+  }) = OxWebSocketEvent_Closed;
 
   /// The connection failed.
-  const factory WebsocketEvent.error(WebsocketError field0) =
-      WebsocketEvent_Error;
+  const factory OxWebSocketEvent.error(OxWebSocketError field0) =
+      OxWebSocketEvent_Error;
 }
 
 @freezed
-sealed class WebsocketMessage with _$WebsocketMessage {
-  const WebsocketMessage._();
+sealed class OxWebSocketMessage with _$OxWebSocketMessage {
+  const OxWebSocketMessage._();
 
   /// A text message.
-  const factory WebsocketMessage.text(String field0) = WebsocketMessage_Text;
+  const factory OxWebSocketMessage.text(String field0) =
+      OxWebSocketMessage_Text;
 
   /// A binary message.
-  const factory WebsocketMessage.binary(Uint8List field0) =
-      WebsocketMessage_Binary;
+  const factory OxWebSocketMessage.binary(Uint8List field0) =
+      OxWebSocketMessage_Binary;
 }

@@ -1,6 +1,6 @@
 //! Client configuration and construction of the underlying `reqwest::Client`.
 use crate::api::cookie::StoredCookie;
-use crate::api::error::OxhttpError;
+use crate::api::error::OxHttpError;
 use crate::api::http::HttpVersionPref;
 use crate::utils::cookie_jar::CookieJar;
 use crate::utils::logger;
@@ -23,7 +23,7 @@ pub struct ClientSettings {
     pub http_version_pref: HttpVersionPref,
     /// Request, connect and keep-alive timeouts.
     pub timeout_settings: Option<TimeoutSettings>,
-    /// Whether a 4xx or 5xx status code is returned as `OxhttpStatusCodeError`.
+    /// Whether a 4xx or 5xx status code is returned as `OxHttpStatusCodeError`.
     pub throw_on_status_code: bool,
     /// The proxies to use; `None` uses the system proxy.
     pub proxy_settings: Option<ProxySettings>,
@@ -206,7 +206,7 @@ impl RequestClient {
     }
 
     /// Creates a client from `settings`.
-    pub(crate) fn new(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
+    pub(crate) fn new(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
         logger::sync_scope(settings.logger_id, || {
             let version = settings.http_version_pref;
             let client = create_client(settings);
@@ -220,7 +220,7 @@ impl RequestClient {
 }
 
 /// Builds the reqwest client and its cookie jar from `settings`.
-fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
+fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
     let mut cookie_jar = None;
     let client: reqwest::Client = {
         let mut client = reqwest::Client::builder();
@@ -240,7 +240,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
                 // Our own jar instead of reqwest's `Jar`, which cannot be read.
                 let jar = Arc::new(
                     CookieJar::new(cookie_settings.cookies)
-                        .map_err(OxhttpError::OxhttpUnknownError)?,
+                        .map_err(OxHttpError::OxHttpUnknownError)?,
                 );
                 client = client.cookie_provider(jar.clone());
                 cookie_jar = Some(jar);
@@ -261,21 +261,21 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
                 client = client.timeout(
                     timeout
                         .to_std()
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?,
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
                 );
             }
             if let Some(timeout) = timeout_settings.connect_timeout {
                 client = client.connect_timeout(
                     timeout
                         .to_std()
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?,
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
                 );
             }
 
             if let Some(keep_alive_timeout) = timeout_settings.keep_alive_timeout {
                 let timeout = keep_alive_timeout
                     .to_std()
-                    .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?;
+                    .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                 if timeout.as_millis() > 0 {
                     client = client.tcp_keepalive(timeout);
                     client = client.http2_keep_alive_while_idle(true);
@@ -287,7 +287,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
                 client = client.http2_keep_alive_interval(
                     keep_alive_ping
                         .to_std()
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?,
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
                 );
             }
         }
@@ -299,12 +299,12 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
                 .iter()
                 .map(|cert| {
                     Certificate::from_pem(cert).map_err(|e| {
-                        OxhttpError::OxhttpUnknownError(format!(
+                        OxHttpError::OxHttpUnknownError(format!(
                             "Error adding trusted certificate: {e:?}"
                         ))
                     })
                 })
-                .collect::<Result<Vec<Certificate>, OxhttpError>>()?;
+                .collect::<Result<Vec<Certificate>, OxHttpError>>()?;
 
             match tls_settings.root_cert_source {
                 RootCertSource::Platform => {
@@ -337,7 +337,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
 
                 client = client.identity(
                     reqwest::Identity::from_pem(identity)
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(format!("{e:?}")))?,
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?,
                 );
             }
 
@@ -374,7 +374,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
                     if let Some(fallback) = settings.fallback {
                         client = client.dns_resolver(Arc::new(StaticResolver {
                             address: SocketAddr::from_str(fallback.digest_ip().as_str())
-                                .map_err(|e| OxhttpError::OxhttpUnknownError(format!("{e:?}")))?,
+                                .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?,
                         }));
                     }
 
@@ -388,14 +388,14 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
                                 let ip_digested = ip.digest_ip();
                                 SocketAddr::from_str(ip_digested.as_str()).map_err(|e| {
                                     err = Some(format!("Invalid IP address: {ip_digested}. {e:?}"));
-                                    OxhttpError::OxhttpUnknownError(e.to_string())
+                                    OxHttpError::OxHttpUnknownError(e.to_string())
                                 })
                             })
                             .filter_map(Result::ok)
                             .collect::<Vec<SocketAddr>>();
 
                         if let Some(error) = err {
-                            return Err(OxhttpError::OxhttpUnknownError(error));
+                            return Err(OxHttpError::OxHttpUnknownError(error));
                         }
 
                         client = client.resolve_to_addrs(hostname, ip.as_slice());
@@ -415,7 +415,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
 
         client
             .build()
-            .map_err(|e| OxhttpError::OxhttpUnknownError(format!("{e:?}")))?
+            .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?
     };
 
     Ok(RequestClient {
@@ -429,25 +429,25 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
 }
 
 /// Converts `proxy` into a reqwest proxy.
-fn create_proxy(proxy: CustomProxy) -> Result<reqwest::Proxy, OxhttpError> {
+fn create_proxy(proxy: CustomProxy) -> Result<reqwest::Proxy, OxHttpError> {
     let reqwest_proxy = match proxy.condition {
         ProxyCondition::Http => reqwest::Proxy::http(&proxy.url),
         ProxyCondition::Https => reqwest::Proxy::https(&proxy.url),
         ProxyCondition::All => reqwest::Proxy::all(&proxy.url),
     }
-    .map_err(|e| OxhttpError::OxhttpUnknownError(format!("Error creating proxy: {e:?}")))?;
+    .map_err(|e| OxHttpError::OxHttpUnknownError(format!("Error creating proxy: {e:?}")))?;
 
     // `from_string` returns `None` for an empty list, which keeps the default.
     Ok(reqwest_proxy.no_proxy(reqwest::NoProxy::from_string(&proxy.no_proxy.join(","))))
 }
 
 /// The webpki (Mozilla) root certificates bundled with the crate.
-fn webpki_root_certs() -> Result<Vec<Certificate>, OxhttpError> {
+fn webpki_root_certs() -> Result<Vec<Certificate>, OxHttpError> {
     webpki_root_certs::TLS_SERVER_ROOT_CERTS
         .iter()
         .map(|der| {
             Certificate::from_der(der.as_ref()).map_err(|e| {
-                OxhttpError::OxhttpUnknownError(format!("Error adding webpki root: {e:?}"))
+                OxHttpError::OxHttpUnknownError(format!("Error adding webpki root: {e:?}"))
             })
         })
         .collect()
@@ -484,7 +484,7 @@ impl Resolve for DynamicResolver {
                 .map(|ip| {
                     let ip_digested = ip.digest_ip();
                     SocketAddr::from_str(ip_digested.as_str()).map_err(|e| {
-                        OxhttpError::OxhttpUnknownError(format!(
+                        OxHttpError::OxHttpUnknownError(format!(
                             "Invalid IP address: {ip_digested}. {e:?}"
                         ))
                     })

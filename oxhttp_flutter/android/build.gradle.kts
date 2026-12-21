@@ -129,7 +129,7 @@ fun findCargo(): String {
  * app's `.dart_tool/package_config.json` (which Flutter generates before the
  * Android build), the same source the Dart tooling itself uses.
  */
-fun resolveOxhttpRustDir(): File {
+fun resolveOxHttpRustDir(): File {
     val sibling = project.file("../../oxhttp/rust")
     if (File(sibling, "Cargo.toml").exists()) {
         return sibling
@@ -167,7 +167,7 @@ fun findPackageConfig(): File? {
 /** Returns the AAR that the `rustls-platform-verifier-android` crate ships, located via `cargo metadata`. */
 fun findRustlsPlatformVerifierAar(): File {
     val dependencyJson = providers.exec {
-        workingDir = resolveOxhttpRustDir()
+        workingDir = resolveOxHttpRustDir()
         commandLine(findCargo(), "metadata", "--format-version", "1")
     }.standardOutput.asText
 

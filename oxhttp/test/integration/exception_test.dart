@@ -15,17 +15,17 @@ void main() {
     RustLib.initMock(api: mockApi);
   });
 
-  test('Should throw OxhttpStatusCodeException', () async {
+  test('Should throw OxHttpStatusCodeException', () async {
     mockApi.mockErrorResponse(
-      exception: const rust_error.OxhttpError.oxhttpStatusCodeError(404, [
+      exception: const rust_error.OxHttpError.oxHttpStatusCodeError(404, [
         ('server', 'nginx'),
       ], rust_http.HttpResponseBody.text('Not Found')),
     );
 
     await expectLater(
-      Oxhttp.get('https://example.com/missing'),
+      OxHttp.get('https://example.com/missing'),
       throwsA(
-        isA<OxhttpStatusCodeException>()
+        isA<OxHttpStatusCodeException>()
             .having((e) => e.statusCode, 'statusCode', 404)
             .having((e) => e.headerMap, 'headerMap', {'server': 'nginx'})
             .having((e) => e.body, 'body', 'Not Found'),
@@ -33,39 +33,39 @@ void main() {
     );
   });
 
-  test('Should throw OxhttpTimeoutException', () async {
+  test('Should throw OxHttpTimeoutException', () async {
     mockApi.mockErrorResponse(
-      exception: const rust_error.OxhttpError.oxhttpTimeoutError(),
+      exception: const rust_error.OxHttpError.oxHttpTimeoutError(),
     );
 
     await expectLater(
-      Oxhttp.get('https://example.com'),
-      throwsA(isA<OxhttpTimeoutException>()),
+      OxHttp.get('https://example.com'),
+      throwsA(isA<OxHttpTimeoutException>()),
     );
   });
 
-  test('Should throw OxhttpCancelException', () async {
+  test('Should throw OxHttpCancelException', () async {
     mockApi.mockErrorResponse(
-      exception: const rust_error.OxhttpError.oxhttpCancelError(),
+      exception: const rust_error.OxHttpError.oxHttpCancelError(),
     );
 
     await expectLater(
-      Oxhttp.get('https://example.com'),
-      throwsA(isA<OxhttpCancelException>()),
+      OxHttp.get('https://example.com'),
+      throwsA(isA<OxHttpCancelException>()),
     );
   });
 
-  test('Should throw OxhttpInvalidCertificateException', () async {
+  test('Should throw OxHttpInvalidCertificateException', () async {
     mockApi.mockErrorResponse(
-      exception: const rust_error.OxhttpError.oxhttpInvalidCertificateError(
+      exception: const rust_error.OxHttpError.oxHttpInvalidCertificateError(
         'certificate has expired',
       ),
     );
 
     await expectLater(
-      Oxhttp.get('https://example.com'),
+      OxHttp.get('https://example.com'),
       throwsA(
-        isA<OxhttpInvalidCertificateException>().having(
+        isA<OxHttpInvalidCertificateException>().having(
           (e) => e.message,
           'message',
           'certificate has expired',
@@ -74,17 +74,17 @@ void main() {
     );
   });
 
-  test('Should throw OxhttpConnectionException', () async {
+  test('Should throw OxHttpConnectionException', () async {
     mockApi.mockErrorResponse(
-      exception: const rust_error.OxhttpError.oxhttpConnectionError(
+      exception: const rust_error.OxHttpError.oxHttpConnectionError(
         'connection refused',
       ),
     );
 
     await expectLater(
-      Oxhttp.get('https://example.com'),
+      OxHttp.get('https://example.com'),
       throwsA(
-        isA<OxhttpConnectionException>().having(
+        isA<OxHttpConnectionException>().having(
           (e) => e.message,
           'message',
           'connection refused',
@@ -93,13 +93,13 @@ void main() {
     );
   });
 
-  test('Should throw OxhttpUnknownException', () async {
-    mockApi.mockErrorResponse(exception: fakeOxhttpError('something failed'));
+  test('Should throw OxHttpUnknownException', () async {
+    mockApi.mockErrorResponse(exception: fakeOxHttpError('something failed'));
 
     await expectLater(
-      Oxhttp.get('https://example.com'),
+      OxHttp.get('https://example.com'),
       throwsA(
-        isA<OxhttpUnknownException>().having(
+        isA<OxHttpUnknownException>().having(
           (e) => e.message,
           'message',
           'something failed',

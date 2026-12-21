@@ -22,7 +22,7 @@ use crate::{
 
 /// The category of a WebSocket error.
 #[derive(Clone, Copy, Debug)]
-pub enum WebsocketErrorKind {
+pub enum OxWebSocketErrorKind {
     /// Invalid arguments or settings.
     Configuration,
     /// The server rejected or botched the opening handshake.
@@ -39,53 +39,53 @@ pub enum WebsocketErrorKind {
 
 /// An error of a WebSocket connection.
 #[derive(Clone, Debug)]
-pub struct WebsocketError {
+pub struct OxWebSocketError {
     /// The category of the error.
-    pub kind: WebsocketErrorKind,
+    pub kind: OxWebSocketErrorKind,
     /// A description including the underlying cause.
     pub message: String,
     /// The handshake response status, if the server responded.
     pub status_code: Option<u16>,
 }
 
-impl fmt::Display for WebsocketError {
+impl fmt::Display for OxWebSocketError {
     /// Writes the message.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.message)
     }
 }
-impl std::error::Error for WebsocketError {}
+impl std::error::Error for OxWebSocketError {}
 
 /// Creates an error without status code.
-fn error(kind: WebsocketErrorKind, message: impl Into<String>) -> WebsocketError {
-    WebsocketError {
+fn error(kind: OxWebSocketErrorKind, message: impl Into<String>) -> OxWebSocketError {
+    OxWebSocketError {
         kind,
         message: message.into(),
         status_code: None,
     }
 }
 /// Returns the error for operations on a closed connection.
-fn closed() -> WebsocketError {
-    error(WebsocketErrorKind::Closed, "WebSocket is closed")
+fn closed() -> OxWebSocketError {
+    error(OxWebSocketErrorKind::Closed, "WebSocket is closed")
 }
 /// Converts a reqwest error into a timeout or connection error.
 // Debug includes the underlying TLS / IO / protocol cause, unlike Display.
-fn map_reqwest_error(e: reqwest::Error) -> WebsocketError {
+fn map_reqwest_error(e: reqwest::Error) -> OxWebSocketError {
     let kind = if e.is_timeout() {
-        WebsocketErrorKind::Timeout
+        OxWebSocketErrorKind::Timeout
     } else {
-        WebsocketErrorKind::Connection
+        OxWebSocketErrorKind::Connection
     };
     error(kind, format!("{e:?}"))
 }
 /// Converts a tungstenite error into a connection or protocol error.
-fn map_error(e: tungstenite::Error) -> WebsocketError {
+fn map_error(e: tungstenite::Error) -> OxWebSocketError {
     let kind = match &e {
         tungstenite::Error::Io(_)
         | tungstenite::Error::Protocol(
             tungstenite::error::ProtocolError::ResetWithoutClosingHandshake,
-        ) => WebsocketErrorKind::Connection,
-        _ => WebsocketErrorKind::Protocol,
+        ) => OxWebSocketErrorKind::Connection,
+        _ => OxWebSocketErrorKind::Protocol,
     };
     error(kind, format!("{e:?}"))
 }
@@ -95,7 +95,7 @@ type WebSocket = WebSocketStream<reqwest::Upgraded>;
 
 /// A complete WebSocket data message.
 #[derive(Clone, Debug)]
-pub enum WebsocketMessage {
+pub enum OxWebSocketMessage {
     /// A text message.
     Text(String),
     /// A binary message.
@@ -103,9 +103,9 @@ pub enum WebsocketMessage {
 }
 
 /// An event emitted to the Dart listener; `Closed` and `Error` are the last event.
-pub enum WebsocketEvent {
+pub enum OxWebSocketEvent {
     /// A message from the peer.
-    Message(WebsocketMessage),
+    Message(OxWebSocketMessage),
     /// The peer closed the connection with this code and reason.
     Closed {
         /// The close code; 1000 if the close frame had none.
@@ -114,7 +114,7 @@ pub enum WebsocketEvent {
         reason: String,
     },
     /// The connection failed.
-    Error(WebsocketError),
+    Error(OxWebSocketError),
 }
 
 /// A message to send, with the channel receiving the result.
@@ -122,7 +122,7 @@ struct Command {
     /// The message to send.
     message: Message,
     /// Receives the result of sending `message`.
-    reply: oneshot::Sender<Result<(), WebsocketError>>,
+    reply: oneshot::Sender<Result<(), OxWebSocketError>>,
 }
 /// The state owned by the session task.
 struct Session {
@@ -134,8 +134,8 @@ struct Session {
 
 /// An open WebSocket connection, referenced from Dart.
 #[frb(opaque)]
-pub struct WebsocketHandle {
-    /// The session until `websocket_listen` moves it into its task.
+pub struct OxWebSocketHandle {
+    /// The session until `web_socket_listen` moves it into its task.
     session: Mutex<Option<Session>>,
     /// Sends commands to the session task.
     commands: mpsc::Sender<Command>,
@@ -151,7 +151,7 @@ pub struct WebsocketHandle {
     logger_id: Option<u32>,
 }
 
-impl Drop for WebsocketHandle {
+impl Drop for OxWebSocketHandle {
     /// Aborts the session, releasing the connection.
     fn drop(&mut self) {
         self.cancel.cancel();
@@ -161,8 +161,8 @@ impl Drop for WebsocketHandle {
 /// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
 ///
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
-/// redirects. Messages are only received after `websocket_listen`.
-pub async fn websocket_connect(
+/// redirects. Messages are only received after `web_socket_listen`.
+pub async fn web_socket_connect(
     settings: ClientSettings,
     url: String,
     headers: Vec<(String, String)>,
@@ -170,7 +170,7 @@ pub async fn websocket_connect(
     max_message_size: u32,
     close_timeout_ms: u32,
     send_timeout_ms: u32,
-) -> Result<WebsocketHandle, WebsocketError> {
+) -> Result<OxWebSocketHandle, OxWebSocketError> {
     let logger_id = settings.logger_id;
     logger::scope(logger_id, async move {
         log::debug!("Connecting a WebSocket to {url}");
@@ -193,7 +193,7 @@ pub async fn websocket_connect(
     .await
 }
 
-/// Opens the connection for `websocket_connect`.
+/// Opens the connection for `web_socket_connect`.
 async fn connect(
     mut settings: ClientSettings,
     url: &str,
@@ -202,10 +202,10 @@ async fn connect(
     max_message_size: u32,
     close_timeout_ms: u32,
     send_timeout_ms: u32,
-) -> Result<WebsocketHandle, WebsocketError> {
+) -> Result<OxWebSocketHandle, OxWebSocketError> {
     let logger_id = settings.logger_id;
     let mut parsed = reqwest::Url::parse(url)
-        .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
+        .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
     if !matches!(parsed.scheme(), "ws" | "wss")
         || parsed.host_str().is_none()
         || parsed.fragment().is_some()
@@ -213,13 +213,13 @@ async fn connect(
         || parsed.password().is_some()
     {
         return Err(error(
-            WebsocketErrorKind::Configuration,
+            OxWebSocketErrorKind::Configuration,
             "Expected a ws:// or wss:// URL without credentials or fragment",
         ));
     }
     if max_message_size == 0 || close_timeout_ms == 0 || send_timeout_ms == 0 {
         return Err(error(
-            WebsocketErrorKind::Configuration,
+            OxWebSocketErrorKind::Configuration,
             "Limits and timeouts must be positive",
         ));
     }
@@ -229,7 +229,7 @@ async fn connect(
             || protocols[..i].contains(protocol)
         {
             return Err(error(
-                WebsocketErrorKind::Configuration,
+                OxWebSocketErrorKind::Configuration,
                 "Subprotocols must be unique HTTP tokens",
             ));
         }
@@ -239,7 +239,7 @@ async fn connect(
     // Redirecting an upgrade can forward credentials or downgrade wss to ws.
     settings.redirect_settings = Some(crate::api::client::RedirectSettings::NoRedirect);
     let client = RequestClient::new(settings)
-        .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
+        .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
     // The upgrade is a plain HTTP request; both schemes are special, so this cannot fail.
     let http_scheme = if parsed.scheme() == "ws" {
         "http"
@@ -250,17 +250,17 @@ async fn connect(
     let mut request = client.client.get(parsed).version(reqwest::Version::HTTP_11);
     for (name, value) in headers {
         let name = HeaderName::from_bytes(name.as_bytes())
-            .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
+            .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
         if matches!(name.as_str(), "host" | "connection" | "upgrade")
             || name.as_str().starts_with("sec-websocket-")
         {
             return Err(error(
-                WebsocketErrorKind::Configuration,
+                OxWebSocketErrorKind::Configuration,
                 "WebSocket handshake headers are managed by oxhttp",
             ));
         }
         let value = HeaderValue::from_str(&value)
-            .map_err(|e| error(WebsocketErrorKind::Configuration, e.to_string()))?;
+            .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
         request = request.header(name, value);
     }
     // RFC 6455, section 4.1: the opening handshake.
@@ -276,7 +276,7 @@ async fn connect(
     }
     let response = request.send().await.map_err(map_reqwest_error)?;
     let status = response.status().as_u16();
-    let with_status = |mut e: WebsocketError| {
+    let with_status = |mut e: OxWebSocketError| {
         e.status_code = Some(status);
         e
     };
@@ -290,7 +290,7 @@ async fn connect(
         .max_frame_size(Some(max_message_size as usize));
     let socket = WebSocketStream::from_raw_socket(upgraded, Role::Client, Some(config)).await;
     let (commands, receiver) = mpsc::channel(32);
-    Ok(WebsocketHandle {
+    Ok(OxWebSocketHandle {
         session: Mutex::new(Some(Session {
             socket,
             commands: receiver,
@@ -309,8 +309,8 @@ fn validate_handshake(
     response: &reqwest::Response,
     key: &str,
     protocols: &[String],
-) -> Result<Option<String>, WebsocketError> {
-    let fail = |message: String| Err(error(WebsocketErrorKind::Handshake, message));
+) -> Result<Option<String>, OxWebSocketError> {
+    let fail = |message: String| Err(error(OxWebSocketErrorKind::Handshake, message));
     if response.version() != reqwest::Version::HTTP_11 {
         return fail(format!(
             "Expected an HTTP/1.1 response, but got {:?}",
@@ -363,19 +363,19 @@ fn is_token(b: u8) -> bool {
 
 /// Returns the subprotocol selected by the server.
 #[frb(sync)]
-pub fn websocket_protocol(handle: &WebsocketHandle) -> Option<String> {
+pub fn web_socket_protocol(handle: &OxWebSocketHandle) -> Option<String> {
     handle.protocol.clone()
 }
 
 /// Starts the session task, which emits all events to `sink`; allowed only once.
 // Install the sink before polling the socket: early server messages cannot be lost.
-pub async fn websocket_listen(
-    handle: &WebsocketHandle,
-    sink: StreamSink<WebsocketEvent>,
-) -> Result<(), WebsocketError> {
+pub async fn web_socket_listen(
+    handle: &OxWebSocketHandle,
+    sink: StreamSink<OxWebSocketEvent>,
+) -> Result<(), OxWebSocketError> {
     let session = handle.session.lock().unwrap().take().ok_or_else(|| {
         error(
-            WebsocketErrorKind::Configuration,
+            OxWebSocketErrorKind::Configuration,
             "WebSocket already has a listener",
         )
     })?;
@@ -399,7 +399,7 @@ async fn run_session(
     cancel: CancellationToken,
     close_timeout: Duration,
     send_timeout: Duration,
-    mut emit: impl FnMut(WebsocketEvent) -> bool,
+    mut emit: impl FnMut(OxWebSocketEvent) -> bool,
 ) {
     let mut close_deadline = None;
     let operation = async {
@@ -408,7 +408,7 @@ async fn run_session(
                 .unwrap_or_else(|| tokio::time::Instant::now() + Duration::from_secs(86400));
             tokio::select! {
                 _ = tokio::time::sleep_until(deadline), if close_deadline.is_some() => {
-                    return Err(error(WebsocketErrorKind::Timeout, "WebSocket close handshake timed out"));
+                    return Err(error(OxWebSocketErrorKind::Timeout, "WebSocket close handshake timed out"));
                 }
                 command = session.commands.recv() => {
                     let Some(command) = command else { return Ok(()) };
@@ -421,7 +421,7 @@ async fn run_session(
                     }
                     let timeout = if close_deadline.is_some() { close_timeout.min(send_timeout) } else { send_timeout };
                     let result = tokio::time::timeout(timeout, session.socket.send(command.message)).await
-                        .map_err(|_| error(WebsocketErrorKind::Timeout, "WebSocket send timed out"))
+                        .map_err(|_| error(OxWebSocketErrorKind::Timeout, "WebSocket send timed out"))
                         .and_then(|result| result.map_err(map_error));
                     let _ = command.reply.send(result.clone());
                     result?;
@@ -429,39 +429,39 @@ async fn run_session(
                 message = session.socket.next() => {
                     match message {
                         Some(Ok(Message::Text(text))) => {
-                            if !emit(WebsocketEvent::Message(WebsocketMessage::Text(text.as_str().to_owned()))) { return Ok(()) }
+                            if !emit(OxWebSocketEvent::Message(OxWebSocketMessage::Text(text.as_str().to_owned()))) { return Ok(()) }
                         }
                         Some(Ok(Message::Binary(bytes))) => {
-                            if !emit(WebsocketEvent::Message(WebsocketMessage::Binary(bytes.to_vec()))) { return Ok(()) }
+                            if !emit(OxWebSocketEvent::Message(OxWebSocketMessage::Binary(bytes.to_vec()))) { return Ok(()) }
                         }
                         Some(Ok(Message::Ping(_))) => {
                             // Tungstenite queues the pong; flush it even if the app never sends data.
                             tokio::time::timeout(send_timeout, session.socket.flush()).await
-                                .map_err(|_| error(WebsocketErrorKind::Timeout, "WebSocket pong timed out"))?.map_err(map_error)?;
+                                .map_err(|_| error(OxWebSocketErrorKind::Timeout, "WebSocket pong timed out"))?.map_err(map_error)?;
                         }
                         Some(Ok(Message::Pong(_))) => {}
                         Some(Ok(Message::Close(frame))) => {
                             log::debug!("WebSocket closed by the peer: {frame:?}");
                             // Flush the automatic close reply before dropping the transport.
                             tokio::time::timeout(close_timeout, session.socket.flush()).await
-                                .map_err(|_| error(WebsocketErrorKind::Timeout, "WebSocket close reply timed out"))?.map_err(map_error)?;
+                                .map_err(|_| error(OxWebSocketErrorKind::Timeout, "WebSocket close reply timed out"))?.map_err(map_error)?;
                             // A close frame without a status code is reported as a normal closure.
                             let (code, reason) = frame
                                 .map_or((1000, String::new()), |f| (f.code.into(), f.reason.as_str().to_owned()));
-                            emit(WebsocketEvent::Closed { code, reason });
+                            emit(OxWebSocketEvent::Closed { code, reason });
                             return Ok(());
                         }
                         // Raw frames are only produced when writing, never when reading.
                         Some(Ok(Message::Frame(_))) => {}
                         Some(Err(e)) => return Err(map_error(e)),
-                        None => return Err(error(WebsocketErrorKind::Connection, "WebSocket ended without a close frame")),
+                        None => return Err(error(OxWebSocketErrorKind::Connection, "WebSocket ended without a close frame")),
                     }
                 }
             }
         }
     };
     // Cancellation interrupts every IO operation, including automatic control replies.
-    let result: Result<(), WebsocketError> = tokio::select! {
+    let result: Result<(), OxWebSocketError> = tokio::select! {
         _ = cancel.cancelled() => {
             log::debug!("WebSocket aborted");
             Ok(())
@@ -474,13 +474,13 @@ async fn run_session(
         Err(e) => log::debug!("WebSocket session failed: {e:?}"),
     }
     if let Err(e) = result {
-        emit(WebsocketEvent::Error(e));
+        emit(OxWebSocketEvent::Error(e));
     }
     // Drop receiver/socket before the sink, resolving queued senders and ending Dart's stream.
 }
 
 /// Passes `message` to the session task and waits until it is sent.
-async fn command(handle: &WebsocketHandle, message: Message) -> Result<(), WebsocketError> {
+async fn command(handle: &OxWebSocketHandle, message: Message) -> Result<(), OxWebSocketError> {
     let (reply, receive) = oneshot::channel();
     logger::scope(handle.logger_id, async {
         if let Message::Close(frame) = &message {
@@ -498,29 +498,29 @@ async fn command(handle: &WebsocketHandle, message: Message) -> Result<(), Webso
 }
 
 /// Sends `message` and waits until it is written.
-pub async fn websocket_send(
-    handle: &WebsocketHandle,
-    message: WebsocketMessage,
-) -> Result<(), WebsocketError> {
+pub async fn web_socket_send(
+    handle: &OxWebSocketHandle,
+    message: OxWebSocketMessage,
+) -> Result<(), OxWebSocketError> {
     command(
         handle,
         match message {
-            WebsocketMessage::Text(text) => Message::Text(text.into()),
-            WebsocketMessage::Binary(bytes) => Message::Binary(bytes.into()),
+            OxWebSocketMessage::Text(text) => Message::Text(text.into()),
+            OxWebSocketMessage::Binary(bytes) => Message::Binary(bytes.into()),
         },
     )
     .await
 }
 
 /// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.
-pub async fn websocket_close(
-    handle: &WebsocketHandle,
+pub async fn web_socket_close(
+    handle: &OxWebSocketHandle,
     code: u16,
     reason: String,
-) -> Result<(), WebsocketError> {
+) -> Result<(), OxWebSocketError> {
     if !valid_close_code(code) || reason.len() > 123 {
         return Err(error(
-            WebsocketErrorKind::Configuration,
+            OxWebSocketErrorKind::Configuration,
             "Invalid close code or reason exceeds 123 UTF-8 bytes",
         ));
     }
@@ -541,7 +541,7 @@ fn valid_close_code(code: u16) -> bool {
 
 /// Drops the connection without a close handshake.
 #[frb(sync)]
-pub fn websocket_abort(handle: &WebsocketHandle) {
+pub fn web_socket_abort(handle: &OxWebSocketHandle) {
     handle.cancel.cancel();
 }
 
@@ -560,7 +560,7 @@ mod tests {
     /// Connects to a blocking test server that runs `handler` on the accepted socket.
     async fn server(
         handler: impl FnOnce(tungstenite::WebSocket<TcpStream>) + Send + 'static,
-    ) -> (WebsocketHandle, tokio::task::JoinHandle<()>) {
+    ) -> (OxWebSocketHandle, tokio::task::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("ws://{}", listener.local_addr().unwrap());
         let task = tokio::task::spawn_blocking(move || {
@@ -574,7 +574,7 @@ mod tests {
             proxy_settings: Some(crate::api::client::ProxySettings::NoProxy),
             ..ClientSettings::default()
         };
-        let handle = websocket_connect(settings, url, vec![], vec![], 1024, 100, 1000)
+        let handle = web_socket_connect(settings, url, vec![], vec![], 1024, 100, 1000)
             .await
             .unwrap();
         (handle, task)
@@ -582,9 +582,9 @@ mod tests {
 
     /// Runs the session of `handle`, collecting its events in a channel.
     fn listen(
-        handle: &WebsocketHandle,
+        handle: &OxWebSocketHandle,
     ) -> (
-        mpsc::UnboundedReceiver<WebsocketEvent>,
+        mpsc::UnboundedReceiver<OxWebSocketEvent>,
         tokio::task::JoinHandle<()>,
     ) {
         let session = handle.session.lock().unwrap().take().unwrap();
@@ -611,7 +611,7 @@ mod tests {
         }).await;
         let (mut events, task) = listen(&handle);
         assert!(
-            matches!(events.recv().await, Some(WebsocketEvent::Closed { code: 4002, reason }) if reason == "bye")
+            matches!(events.recv().await, Some(OxWebSocketEvent::Closed { code: 4002, reason }) if reason == "bye")
         );
         assert!(events.recv().await.is_none());
         task.await.unwrap();
@@ -643,11 +643,11 @@ mod tests {
         .await;
         let (mut events, task) = listen(&handle);
         assert!(
-            matches!(events.recv().await, Some(WebsocketEvent::Message(WebsocketMessage::Text(text))) if text == "hello")
+            matches!(events.recv().await, Some(OxWebSocketEvent::Message(OxWebSocketMessage::Text(text))) if text == "hello")
         );
         assert!(matches!(
             events.recv().await,
-            Some(WebsocketEvent::Closed { code: 1000, .. })
+            Some(OxWebSocketEvent::Closed { code: 1000, .. })
         ));
         task.await.unwrap();
         server.await.unwrap();
@@ -662,19 +662,21 @@ mod tests {
             released.recv_timeout(Duration::from_secs(3)).unwrap();
         }).await;
         let (mut events, task) = listen(&handle);
-        websocket_close(&handle, 4001, "done".into()).await.unwrap();
+        web_socket_close(&handle, 4001, "done".into())
+            .await
+            .unwrap();
         assert!(matches!(
             events.recv().await,
-            Some(WebsocketEvent::Error(WebsocketError {
-                kind: WebsocketErrorKind::Timeout,
+            Some(OxWebSocketEvent::Error(OxWebSocketError {
+                kind: OxWebSocketErrorKind::Timeout,
                 ..
             }))
         ));
         assert!(events.recv().await.is_none());
         assert!(matches!(
-            websocket_send(&handle, WebsocketMessage::Text("late".into())).await,
-            Err(WebsocketError {
-                kind: WebsocketErrorKind::Closed,
+            web_socket_send(&handle, OxWebSocketMessage::Text("late".into())).await,
+            Err(OxWebSocketError {
+                kind: OxWebSocketErrorKind::Closed,
                 ..
             })
         ));
@@ -698,8 +700,8 @@ mod tests {
         let (mut events, task) = listen(&handle);
         assert!(matches!(
             events.recv().await,
-            Some(WebsocketEvent::Error(WebsocketError {
-                kind: WebsocketErrorKind::Protocol,
+            Some(OxWebSocketEvent::Error(OxWebSocketError {
+                kind: OxWebSocketErrorKind::Protocol,
                 ..
             }))
         ));
@@ -713,7 +715,7 @@ mod tests {
         let (mut events, task) = listen(&handle);
         assert!(matches!(
             events.recv().await,
-            Some(WebsocketEvent::Error(_))
+            Some(OxWebSocketEvent::Error(_))
         ));
         assert!(events.recv().await.is_none());
         task.await.unwrap();
@@ -787,8 +789,8 @@ mod tests {
         for (status, headers, protocols) in failures {
             assert!(matches!(
                 validate(status, &headers, protocols),
-                Err(WebsocketError {
-                    kind: WebsocketErrorKind::Handshake,
+                Err(OxWebSocketError {
+                    kind: OxWebSocketErrorKind::Handshake,
                     ..
                 })
             ));

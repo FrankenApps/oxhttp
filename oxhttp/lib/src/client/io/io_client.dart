@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:oxhttp/src/client/io/io_request.dart';
-import 'package:oxhttp/src/client/oxhttp_client.dart';
+import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/settings.dart';
 
@@ -11,7 +11,7 @@ import 'package:oxhttp/src/model/settings.dart';
 /// and also avoids vendor lock-in.
 class IoCompatibleClient implements HttpClient {
   /// The actual client that is used to make requests.
-  final OxhttpClient client;
+  final OxHttpClient client;
 
   /// Wraps [client].
   IoCompatibleClient._(this.client);
@@ -22,11 +22,11 @@ class IoCompatibleClient implements HttpClient {
     ClientSettings? settings,
     List<Interceptor>? interceptors,
   }) async {
-    final oxhttpClient = await OxhttpClient.create(
+    final oxHttpClient = await OxHttpClient.create(
       settings: (settings ?? const ClientSettings()),
       interceptors: interceptors,
     );
-    return IoCompatibleClient._(oxhttpClient);
+    return IoCompatibleClient._(oxHttpClient);
   }
 
   /// Creates a new HTTP client synchronously.
@@ -36,11 +36,11 @@ class IoCompatibleClient implements HttpClient {
     ClientSettings? settings,
     List<Interceptor>? interceptors,
   }) {
-    final oxhttpClient = OxhttpClient.createSync(
+    final oxHttpClient = OxHttpClient.createSync(
       settings: (settings ?? const ClientSettings()),
       interceptors: interceptors,
     );
-    return IoCompatibleClient._(oxhttpClient);
+    return IoCompatibleClient._(oxHttpClient);
   }
 
   /// Creates a new request.
@@ -48,8 +48,8 @@ class IoCompatibleClient implements HttpClient {
   /// Note:
   /// The request is not sent
   /// until you add a body or call [HttpClientRequest.close].
-  Future<OxhttpIoRequest> _createRequest(String method, Uri url) async {
-    return OxhttpIoRequest(client, method, url);
+  Future<OxHttpIoRequest> _createRequest(String method, Uri url) async {
+    return OxHttpIoRequest(client, method, url);
   }
 
   @override

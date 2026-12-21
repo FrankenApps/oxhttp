@@ -22,7 +22,7 @@ void main() {
       onAnswer: (invocation) => observedBody = invocation.body,
     );
 
-    await Oxhttp.post('https://example.com', body: const HttpBody.text('hi'));
+    await OxHttp.post('https://example.com', body: const HttpBody.text('hi'));
 
     expect(
       observedBody,
@@ -36,7 +36,7 @@ void main() {
       onAnswer: (invocation) => observedBody = invocation.body,
     );
 
-    await Oxhttp.post(
+    await OxHttp.post(
       'https://example.com',
       body: const HttpBody.json({'hello': 'world', 'count': 42}),
     );
@@ -57,7 +57,7 @@ void main() {
       onAnswer: (invocation) => observedBody = invocation.body,
     );
 
-    await Oxhttp.post(
+    await OxHttp.post(
       'https://example.com',
       body: HttpBody.bytes(Uint8List.fromList([1, 2, 3])),
     );
@@ -78,7 +78,7 @@ void main() {
       onAnswer: (invocation) => observedBody = invocation.body,
     );
 
-    await Oxhttp.post(
+    await OxHttp.post(
       'https://example.com',
       body: const HttpBody.form({'a': '1', 'b': '2'}),
     );

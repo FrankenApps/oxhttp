@@ -6,7 +6,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of proxy settings.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -41,7 +41,7 @@ class _MyAppState extends State<MyApp> {
                 onPressed: () async {
                   try {
                     counter++;
-                    final res = await Oxhttp.get(
+                    final res = await OxHttp.get(
                       'http://example.com',
                       settings: const ClientSettings(
                         proxySettings: ProxySettings.proxy('http://localhost:8080'),

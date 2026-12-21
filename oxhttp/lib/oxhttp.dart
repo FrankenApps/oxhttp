@@ -1,11 +1,10 @@
 library;
 
 export 'src/client/compatible_client.dart'
-    show OxhttpCompatibleClient, OxhttpWrappedClientException;
+    show OxHttpCompatibleClient, OxHttpWrappedClientException;
 export 'src/client/io/io_client.dart' show IoCompatibleClient;
-export 'src/client/oxhttp_client.dart' show OxhttpClient;
-export 'src/client/oxhttp_websocket_connection.dart'
-    show OxhttpWebsocketConnection;
+export 'src/client/ox_http_client.dart' show OxHttpClient;
+export 'src/client/ox_web_socket_connection.dart' show OxWebSocketConnection;
 export 'src/model/websocket.dart';
 export 'src/interceptor/interceptor.dart'
     show
@@ -17,19 +16,19 @@ export 'src/interceptor/interceptor.dart'
         InterceptorResolveResult;
 export 'src/interceptor/sequential_interceptor.dart' show SequentialInterceptor;
 export 'src/interceptor/retry_interceptor.dart';
-export 'src/model/cookie.dart' show OxhttpCookie, CookieSameSite;
+export 'src/model/cookie.dart' show OxHttpCookie, CookieSameSite;
 export 'src/model/exception.dart'
     show
-        OxhttpException,
-        OxhttpCancelException,
-        OxhttpTimeoutException,
-        OxhttpRedirectException,
-        OxhttpStatusCodeException,
-        OxhttpInvalidCertificateException,
-        OxhttpConnectionException,
-        OxhttpClientDisposedException,
-        OxhttpInterceptorException,
-        OxhttpUnknownException;
+        OxHttpException,
+        OxHttpCancelException,
+        OxHttpTimeoutException,
+        OxHttpRedirectException,
+        OxHttpStatusCodeException,
+        OxHttpInvalidCertificateException,
+        OxHttpConnectionException,
+        OxHttpClientDisposedException,
+        OxHttpInterceptorException,
+        OxHttpUnknownException;
 export 'src/model/header.dart';
 export 'src/model/request.dart'
     show
@@ -75,4 +74,4 @@ export 'src/model/response.dart'
         HttpBytesResponse,
         HttpStreamResponse,
         HttpVersion;
-export 'src/oxhttp.dart' show Oxhttp;
+export 'src/ox_http.dart' show OxHttp;

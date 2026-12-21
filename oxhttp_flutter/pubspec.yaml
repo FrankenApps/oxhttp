@@ -32,7 +32,7 @@ flutter:
     platforms:
       android:
         package: de.frankenapps.oxhttp_flutter
-        pluginClass: OxhttpFlutterPlugin
+        pluginClass: OxHttpFlutterPlugin
       ios:
         ffiPlugin: true
       linux:

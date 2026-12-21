@@ -31,7 +31,7 @@ void main() {
       onAnswer: (_) {
         called++;
         if (called == 1) {
-          throw fakeOxhttpError('Error 123');
+          throw fakeOxHttpError('Error 123');
         }
         if (receivedCancelRequest) {
           throw fakeCancelError();
@@ -41,7 +41,7 @@ void main() {
 
     final abort = Completer<void>();
     int retryCount = 0;
-    final responseFuture = Oxhttp.post(
+    final responseFuture = OxHttp.post(
       'https://example.com',
       abortTrigger: abort.future,
       interceptors: [
@@ -74,7 +74,7 @@ void main() {
       exception = e;
     }
 
-    expect(exception, isA<OxhttpCancelException>());
+    expect(exception, isA<OxHttpCancelException>());
   });
 
   test('Should cancel request with same abort trigger before retry', () async {
@@ -93,7 +93,7 @@ void main() {
       onAnswer: (_) {
         called++;
         if (called == 1) {
-          throw fakeOxhttpError('Error 123');
+          throw fakeOxHttpError('Error 123');
         }
         if (receivedCancelRequest) {
           throw fakeCancelError();
@@ -103,7 +103,7 @@ void main() {
 
     final abort = Completer<void>();
     int retryCount = 0;
-    final responseFuture = Oxhttp.post(
+    final responseFuture = OxHttp.post(
       'https://example.com',
       abortTrigger: abort.future,
       interceptors: [
@@ -132,7 +132,7 @@ void main() {
       exception = e;
     }
 
-    expect(exception, isA<OxhttpCancelException>());
+    expect(exception, isA<OxHttpCancelException>());
   });
 
   test('Should do nothing with same abort trigger after retry', () async {
@@ -151,7 +151,7 @@ void main() {
       onAnswer: (_) {
         called++;
         if (called == 1) {
-          throw fakeOxhttpError('Error 123');
+          throw fakeOxHttpError('Error 123');
         }
         if (receivedCancelRequest) {
           throw fakeCancelError();
@@ -161,7 +161,7 @@ void main() {
 
     final abort = Completer<void>();
     int retryCount = 0;
-    final responseFuture = Oxhttp.post(
+    final responseFuture = OxHttp.post(
       'https://example.com',
       abortTrigger: abort.future,
       interceptors: [
@@ -214,13 +214,13 @@ void main() {
       delay: const Duration(milliseconds: 100),
       onAnswer: (_) {
         called++;
-        throw fakeOxhttpError('Error 123');
+        throw fakeOxHttpError('Error 123');
       },
     );
 
     final abort = Completer<void>();
     int retryCount = 0;
-    final responseFuture = Oxhttp.post(
+    final responseFuture = OxHttp.post(
       'https://example.com',
       abortTrigger: abort.future,
       interceptors: [
@@ -240,7 +240,7 @@ void main() {
 
     await expectLater(
       responseFuture.timeout(const Duration(seconds: 1)),
-      throwsA(isA<OxhttpCancelException>()),
+      throwsA(isA<OxHttpCancelException>()),
     );
     expect(called, 1);
     expect(retryCount, 0);

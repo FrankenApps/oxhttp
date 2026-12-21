@@ -6,7 +6,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of interceptors that fake, replace and handle responses.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -38,7 +38,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final res = await Oxhttp.get(
+                    final res = await OxHttp.get(
                       'https://reqres.in/api/users',
                       query: {'page': '5'},
                       settings: const ClientSettings(
@@ -61,7 +61,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final res = await Oxhttp.get(
+                    final res = await OxHttp.get(
                       'https://reqres.in/api/users',
                       query: {'page': '5'},
                       settings: const ClientSettings(
@@ -84,7 +84,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final client = await OxhttpClient.create(
+                    final client = await OxHttpClient.create(
                       interceptors: [
                         RetryInterceptor(
                           maxRetries: 1,
@@ -92,7 +92,7 @@ class _MyAppState extends State<MyApp> {
                             int retryCount,
                             HttpRequest request,
                             HttpResponse? response,
-                            OxhttpException? exception,
+                            OxHttpException? exception,
                           ) async {
                             print('Got Retry!: $exception');
                             return request.copyWith(

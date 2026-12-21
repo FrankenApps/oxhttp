@@ -12,8 +12,8 @@ import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 /// [RustLibApi.crateApiHttpMakeHttpRequest] invocation.
 extension RequestInvocation on Invocation {
   /// The request passed to Rust.
-  rust_http.OxhttpRequest get request =>
-      namedArguments[#request] as rust_http.OxhttpRequest;
+  rust_http.OxHttpRequest get request =>
+      namedArguments[#request] as rust_http.OxHttpRequest;
 
   /// The URL of the request.
   String get url => request.url;
@@ -33,7 +33,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
   /// Creates the mock and registers the fallback values for `any()` matchers.
   MockRustLibApi.createAndRegister() {
     registerFallbackValue(
-      rust_http.OxhttpRequest(
+      rust_http.OxHttpRequest(
         method: rust_http.HttpMethod(method: "GET"),
         url: '',
       ),
@@ -135,6 +135,6 @@ class FakeCancellationToken extends Fake
     implements rust_lib.CancellationToken {}
 
 /// Returns an unknown Rust error with [message].
-rust_error.OxhttpError fakeOxhttpError(String message) {
-  return rust_error.OxhttpError.oxhttpUnknownError(message);
+rust_error.OxHttpError fakeOxHttpError(String message) {
+  return rust_error.OxHttpError.oxHttpUnknownError(message);
 }

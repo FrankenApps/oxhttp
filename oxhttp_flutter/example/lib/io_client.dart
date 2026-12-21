@@ -8,7 +8,7 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 /// Initializes oxhttp and starts the demo of the `dart:io` compatible client.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 

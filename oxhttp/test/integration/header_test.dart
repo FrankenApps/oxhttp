@@ -20,7 +20,7 @@ void main() {
       onAnswer: (invocation) => observedHeaders = invocation.headers,
     );
 
-    await Oxhttp.get(
+    await OxHttp.get(
       'https://example.com',
       headers: const HttpHeaders.map({
         HttpHeaderName.userAgent: 'rhttp-test',
@@ -43,7 +43,7 @@ void main() {
       onAnswer: (invocation) => observedHeaders = invocation.headers,
     );
 
-    await Oxhttp.get(
+    await OxHttp.get(
       'https://example.com',
       headers: const HttpHeaders.rawMap({'X-Custom': 'value'}),
     );
@@ -62,7 +62,7 @@ void main() {
       onAnswer: (invocation) => observedHeaders = invocation.headers,
     );
 
-    await Oxhttp.get(
+    await OxHttp.get(
       'https://example.com',
       headers: const HttpHeaders.list([('cookie', 'a=1'), ('cookie', 'b=2')]),
     );
@@ -82,7 +82,7 @@ void main() {
       onAnswer: (invocation) => observedHeaders = invocation.headers,
     );
 
-    await Oxhttp.post(
+    await OxHttp.post(
       'https://example.com',
       body: const HttpBody.json({'hello': 'world'}),
     );
@@ -101,7 +101,7 @@ void main() {
       onAnswer: (invocation) => observedHeaders = invocation.headers,
     );
 
-    await Oxhttp.post(
+    await OxHttp.post(
       'https://example.com',
       headers: const HttpHeaders.map({
         HttpHeaderName.contentType: 'application/vnd.custom+json',

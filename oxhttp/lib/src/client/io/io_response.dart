@@ -8,7 +8,7 @@ import 'package:oxhttp/src/model/response.dart';
 
 /// A `dart:io` response backed by a streamed response.
 @internal
-class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
+class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   /// The underlying streamed response.
   final HttpStreamResponse _response;
 
@@ -16,8 +16,8 @@ class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   final HttpHeaders headers;
 
   /// Wraps [_response].
-  OxhttpIoResponse(this._response)
-    : headers = OxhttpIoHeaders.fromList(_response.headers);
+  OxHttpIoResponse(this._response)
+    : headers = OxHttpIoHeaders.fromList(_response.headers);
 
   @override
   int get statusCode => _response.statusCode;

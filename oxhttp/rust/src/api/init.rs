@@ -32,7 +32,7 @@ mod init_android_context {
     static INITIALIZED: AtomicBool = AtomicBool::new(false);
 
     /// Initializes `ndk_context` and `rustls-platform-verifier` once per process.
-    #[jni_mangle("de.frankenapps.oxhttp_flutter.OxhttpFlutterPlugin")]
+    #[jni_mangle("de.frankenapps.oxhttp_flutter.OxHttpFlutterPlugin")]
     pub extern "system" fn init_android<'caller>(
         mut unowned_env: EnvUnowned<'caller>,
         _class: JClass<'caller>,
@@ -68,7 +68,7 @@ mod init_android_context {
     }
 
     /// Called when an engine detaches; keeps the process-global context.
-    #[jni_mangle("de.frankenapps.oxhttp_flutter.OxhttpFlutterPlugin")]
+    #[jni_mangle("de.frankenapps.oxhttp_flutter.OxHttpFlutterPlugin")]
     pub unsafe extern "system" fn deinit_android<'caller>(
         mut _unowned_env: EnvUnowned<'caller>,
         _class: JClass<'caller>,

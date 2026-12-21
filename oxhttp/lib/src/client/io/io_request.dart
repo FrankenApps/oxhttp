@@ -5,16 +5,16 @@ import 'dart:io';
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/client/io/io_headers.dart';
 import 'package:oxhttp/src/client/io/io_response.dart';
-import 'package:oxhttp/src/client/oxhttp_client.dart';
+import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 
 /// A `dart:io` request that is sent as a streamed request on the first write
 /// or on [close].
 @internal
-class OxhttpIoRequest implements HttpClientRequest {
+class OxHttpIoRequest implements HttpClientRequest {
   /// The client sending the request.
-  final OxhttpClient client;
+  final OxHttpClient client;
 
   @override
   final String method;
@@ -23,7 +23,7 @@ class OxhttpIoRequest implements HttpClientRequest {
   final Uri uri;
 
   @override
-  final OxhttpIoHeaders headers = OxhttpIoHeaders();
+  final OxHttpIoHeaders headers = OxHttpIoHeaders();
 
   /// The body chunks written to the request.
   final _controller = StreamController<List<int>>();
@@ -35,7 +35,7 @@ class OxhttpIoRequest implements HttpClientRequest {
   final _abort = Completer<void>();
 
   /// Creates a request; nothing is sent before a write or [close].
-  OxhttpIoRequest(this.client, this.method, this.uri);
+  OxHttpIoRequest(this.client, this.method, this.uri);
 
   /// Whether the request was sent.
   bool started = false;
@@ -164,7 +164,7 @@ class OxhttpIoRequest implements HttpClientRequest {
     // ends, and a server waiting for it never responds.
     unawaited(_controller.close());
     final response = await _responseCompleter.future;
-    return OxhttpIoResponse(response);
+    return OxHttpIoResponse(response);
   }
 
   /// Not supported; throws an [UnimplementedError].

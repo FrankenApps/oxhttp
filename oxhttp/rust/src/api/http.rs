@@ -10,14 +10,14 @@ use std::str::FromStr;
 use tokio_util::sync::CancellationToken;
 
 use crate::api::client::{ClientSettings, RequestClient};
-use crate::api::error::OxhttpError;
+use crate::api::error::OxHttpError;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
 use crate::utils::logger;
 
 /// What to send: everything about a request except the client that sends it and how
 /// the response is received.
-pub struct OxhttpRequest {
+pub struct OxHttpRequest {
     /// The request method.
     pub method: HttpMethod,
     /// The absolute URL, without the `query` parameters.
@@ -59,7 +59,7 @@ pub enum HttpBody {
     Text(String),
     /// A binary body.
     Bytes(Vec<u8>),
-    /// A body streamed from Dart through `OxhttpRequest::body_stream`.
+    /// A body streamed from Dart through `OxHttpRequest::body_stream`.
     BytesStream,
     /// An `application/x-www-form-urlencoded` body.
     Form(HashMap<String, String>),
@@ -176,13 +176,13 @@ pub enum HttpResponseBody {
 
 /// Creates a client from `settings`.
 // It must be async so that frb provides an async context.
-pub async fn register_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
+pub async fn register_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
     register_client_internal(settings)
 }
 
 /// Creates a client from `settings`, blocking the calling thread.
 #[frb(sync)]
-pub fn register_client_sync(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
+pub fn register_client_sync(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
     // Sync calls run on the Dart thread, but HTTP/3 binds its QUIC endpoint to the current
     // Tokio runtime, therefore the runtime that also runs the requests must be used.
     let _runtime = FLUTTER_RUST_BRIDGE_HANDLER.async_runtime().0.enter();
@@ -201,7 +201,7 @@ fn logger_id_of(
 }
 
 /// Creates a client from `settings`.
-fn register_client_internal(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
+fn register_client_internal(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
     let client = RequestClient::new(settings)?;
     Ok(client)
 }
@@ -218,10 +218,10 @@ pub fn cancel_running_requests(client: &RequestClient) {
 pub async fn make_http_request(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    request: OxhttpRequest,
+    request: OxHttpRequest,
     expect_body: HttpExpectBody,
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
-) -> Result<HttpResponse, OxhttpError> {
+) -> Result<HttpResponse, OxHttpError> {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
     let cancel_tokens = build_cancel_tokens(client.clone(), cancel_token).await;
 
@@ -229,8 +229,8 @@ pub async fn make_http_request(
         tokio::select! {
             // Check the tokens first: a token cancelled before the call must win.
             biased;
-            _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
-            _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxhttpError::OxhttpCancelError),
+            _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
+            _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
             response = make_http_request_inner(
                 client,
                 settings,
@@ -274,9 +274,9 @@ async fn build_cancel_tokens(
 async fn make_http_request_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    request: OxhttpRequest,
+    request: OxHttpRequest,
     expect_body: HttpExpectBody,
-) -> Result<HttpResponse, OxhttpError> {
+) -> Result<HttpResponse, OxHttpError> {
     let response = make_http_request_helper(client, settings, request, Some(expect_body)).await?;
 
     Ok(HttpResponse {
@@ -289,13 +289,13 @@ async fn make_http_request_inner(
                 response
                     .text()
                     .await
-                    .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?,
+                    .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
             ),
             HttpExpectBody::Bytes => HttpResponseBody::Bytes(
                 response
                     .bytes()
                     .await
-                    .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?
+                    .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?
                     .to_vec(),
             ),
         },
@@ -312,10 +312,10 @@ async fn make_http_request_inner(
 pub async fn make_http_request_receive_stream(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    request: OxhttpRequest,
+    request: OxHttpRequest,
     stream_sink: StreamSink<Vec<u8>>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
-    on_error: impl Fn(OxhttpError) -> DartFnFuture<()>,
+    on_error: impl Fn(OxHttpError) -> DartFnFuture<()>,
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
 ) {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
@@ -327,11 +327,11 @@ pub async fn make_http_request_receive_stream(
             biased;
             _ = cancel_tokens.request_cancel_token.cancelled() => {
                 let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
-                on_error(OxhttpError::OxhttpCancelError).await;
+                on_error(OxHttpError::OxHttpCancelError).await;
             },
             _ = cancel_tokens.client_cancel_token.cancelled() => {
                 let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
-                on_error(OxhttpError::OxhttpCancelError).await;
+                on_error(OxHttpError::OxHttpCancelError).await;
             },
             _ = make_http_request_receive_stream_inner(
                 client,
@@ -350,10 +350,10 @@ pub async fn make_http_request_receive_stream(
 async fn make_http_request_receive_stream_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    request: OxhttpRequest,
+    request: OxHttpRequest,
     stream_sink: StreamSink<Vec<u8>>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
-    on_error: &impl Fn(OxhttpError) -> DartFnFuture<()>,
+    on_error: &impl Fn(OxHttpError) -> DartFnFuture<()>,
 ) {
     let response = make_http_request_helper(client, settings, request, None).await;
 
@@ -399,24 +399,24 @@ async fn make_http_request_receive_stream_inner(
 
 /// Builds and sends a request and returns the response with its body unread.
 ///
-/// Returns `OxhttpStatusCodeError` for a 4xx or 5xx status if the client throws on
+/// Returns `OxHttpStatusCodeError` for a 4xx or 5xx status if the client throws on
 /// status codes; its body is read as `expect_body`, or not at all if `None`.
 async fn make_http_request_helper(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    request: OxhttpRequest,
+    request: OxHttpRequest,
     expect_body: Option<HttpExpectBody>,
-) -> Result<Response, OxhttpError> {
+) -> Result<Response, OxHttpError> {
     let client: RequestClient = match client {
         Some(client) => client.try_read().unwrap().clone(),
         None => match settings {
             Some(settings) => RequestClient::new(settings)
-                .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?,
+                .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
             None => RequestClient::new_default(),
         },
     };
 
-    let OxhttpRequest {
+    let OxHttpRequest {
         method,
         url,
         query,
@@ -428,7 +428,7 @@ async fn make_http_request_helper(
     let request = {
         let mut request = client.client.request(
             method.to_method(),
-            Url::parse(&url).map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?,
+            Url::parse(&url).map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
         );
 
         request = match client.http_version_pref {
@@ -447,18 +447,18 @@ async fn make_http_request_helper(
             Some(HttpHeaders::Map(map)) => {
                 for (k, v) in map {
                     let header_name = HeaderName::from_str(&k)
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?;
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                     let header_value = HeaderValue::from_str(&v)
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?;
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                     request = request.header(header_name, header_value);
                 }
             }
             Some(HttpHeaders::List(list)) => {
                 for (k, v) in list {
                     let header_name = HeaderName::from_str(&k)
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?;
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                     let header_value = HeaderValue::from_str(&v)
-                        .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?;
+                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                     request = request.header(header_name, header_value);
                 }
             }
@@ -472,7 +472,7 @@ async fn make_http_request_helper(
                 let stream = body_stream
                     .expect("body_stream should exist for HttpBody::BytesStream")
                     .receiver
-                    .map(Ok::<Vec<u8>, OxhttpError>);
+                    .map(Ok::<Vec<u8>, OxHttpError>);
 
                 let body = reqwest::Body::wrap_stream(stream);
                 request.body(body)
@@ -486,7 +486,7 @@ async fn make_http_request_helper(
                         MultipartValue::Bytes(bytes) => reqwest::multipart::Part::bytes(bytes),
                         MultipartValue::File(file) => {
                             let file = tokio::fs::File::open(file).await.map_err(|_| {
-                                OxhttpError::OxhttpUnknownError("Failed to open file".to_string())
+                                OxHttpError::OxHttpUnknownError("Failed to open file".to_string())
                             })?;
                             reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(
                                 tokio_util::io::ReaderStream::new(file),
@@ -501,7 +501,7 @@ async fn make_http_request_helper(
                     if let Some(content_type) = v.content_type {
                         part = part
                             .mime_str(&content_type)
-                            .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?;
+                            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                     }
 
                     form = form.part(k, part);
@@ -514,15 +514,15 @@ async fn make_http_request_helper(
 
         request
             .build()
-            .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?
+            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?
     };
 
     let response = client.client.execute(request).await.map_err(|e| {
         log::debug!("Request failed: {e:?}");
         if e.is_redirect() {
-            OxhttpError::OxhttpRedirectError
+            OxHttpError::OxHttpRedirectError
         } else if e.is_timeout() {
-            OxhttpError::OxhttpTimeoutError
+            OxHttpError::OxHttpTimeoutError
         } else {
             // We use the debug string because it contains more information
             let inner = e.source();
@@ -533,11 +533,11 @@ async fn make_http_request_helper(
             };
 
             if is_cert_error {
-                OxhttpError::OxhttpInvalidCertificateError(format!("{:?}", inner.unwrap()))
+                OxHttpError::OxHttpInvalidCertificateError(format!("{:?}", inner.unwrap()))
             } else if e.is_connect() {
-                OxhttpError::OxhttpConnectionError(format!("{:?}", inner.unwrap()))
+                OxHttpError::OxHttpConnectionError(format!("{:?}", inner.unwrap()))
             } else {
-                OxhttpError::OxhttpUnknownError(match inner {
+                OxHttpError::OxHttpUnknownError(match inner {
                     Some(inner) => format!("{inner:?}"),
                     None => format!("{e:?}"),
                 })
@@ -548,7 +548,7 @@ async fn make_http_request_helper(
     if client.throw_on_status_code {
         let status = response.status();
         if status.is_client_error() || status.is_server_error() {
-            return Err(OxhttpError::OxhttpStatusCodeError(
+            return Err(OxHttpError::OxHttpStatusCodeError(
                 response.status().as_u16(),
                 header_to_vec(response.headers()),
                 match expect_body {
@@ -556,13 +556,13 @@ async fn make_http_request_helper(
                         response
                             .text()
                             .await
-                            .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?,
+                            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
                     ),
                     Some(HttpExpectBody::Bytes) => HttpResponseBody::Bytes(
                         response
                             .bytes()
                             .await
-                            .map_err(|e| OxhttpError::OxhttpUnknownError(e.to_string()))?
+                            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?
                             .to_vec(),
                     ),
                     _ => HttpResponseBody::Stream,

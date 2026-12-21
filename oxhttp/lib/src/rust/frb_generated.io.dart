@@ -9,7 +9,7 @@ import 'api/error.dart';
 import 'api/http.dart';
 import 'api/log.dart';
 import 'api/stream.dart';
-import 'api/websocket.dart';
+import 'api/web_socket.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -45,12 +45,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettingsPtr;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_RequestClientPtr => wire
-      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClientPtr;
+  get rust_arc_decrement_strong_count_OxWebSocketHandlePtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandlePtr;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_WebsocketHandlePtr => wire
-      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandlePtr;
+  get rust_arc_decrement_strong_count_RequestClientPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClientPtr;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
@@ -92,14 +92,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RequestClient
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+  OxWebSocketHandle
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
     dynamic raw,
   );
 
   @protected
-  WebsocketHandle
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+  RequestClient
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
     dynamic raw,
   );
 
@@ -116,14 +116,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RequestClient
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+  OxWebSocketHandle
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
     dynamic raw,
   );
 
   @protected
-  WebsocketHandle
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+  RequestClient
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
     dynamic raw,
   );
 
@@ -143,8 +143,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  FutureOr<void> Function(OxhttpError)
-  dco_decode_DartFn_Inputs_oxhttp_error_Output_unit_AnyhowException(
+  FutureOr<void> Function(OxHttpError)
+  dco_decode_DartFn_Inputs_ox_http_error_Output_unit_AnyhowException(
     dynamic raw,
   );
 
@@ -182,14 +182,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RequestClient
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+  OxWebSocketHandle
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
     dynamic raw,
   );
 
   @protected
-  WebsocketHandle
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+  RequestClient
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
     dynamic raw,
   );
 
@@ -202,9 +202,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<LogRecord> dco_decode_StreamSink_log_record_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<WebsocketEvent> dco_decode_StreamSink_websocket_event_Sse(
-    dynamic raw,
-  );
+  RustStreamSink<OxWebSocketEvent>
+  dco_decode_StreamSink_ox_web_socket_event_Sse(dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -255,7 +254,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MultipartPayload dco_decode_box_autoadd_multipart_payload(dynamic raw);
 
   @protected
-  OxhttpRequest dco_decode_box_autoadd_oxhttp_request(dynamic raw);
+  OxHttpRequest dco_decode_box_autoadd_ox_http_request(dynamic raw);
+
+  @protected
+  OxWebSocketError dco_decode_box_autoadd_ox_web_socket_error(dynamic raw);
+
+  @protected
+  OxWebSocketMessage dco_decode_box_autoadd_ox_web_socket_message(dynamic raw);
 
   @protected
   ProxySettings dco_decode_box_autoadd_proxy_settings(dynamic raw);
@@ -280,12 +285,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
-
-  @protected
-  WebsocketError dco_decode_box_autoadd_websocket_error(dynamic raw);
-
-  @protected
-  WebsocketMessage dco_decode_box_autoadd_websocket_message(dynamic raw);
 
   @protected
   ClientCertificate dco_decode_client_certificate(dynamic raw);
@@ -457,10 +456,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)>? dco_decode_opt_list_record_string_string(dynamic raw);
 
   @protected
-  OxhttpError dco_decode_oxhttp_error(dynamic raw);
+  OxHttpError dco_decode_ox_http_error(dynamic raw);
 
   @protected
-  OxhttpRequest dco_decode_oxhttp_request(dynamic raw);
+  OxHttpRequest dco_decode_ox_http_request(dynamic raw);
+
+  @protected
+  OxWebSocketError dco_decode_ox_web_socket_error(dynamic raw);
+
+  @protected
+  OxWebSocketErrorKind dco_decode_ox_web_socket_error_kind(dynamic raw);
+
+  @protected
+  OxWebSocketEvent dco_decode_ox_web_socket_event(dynamic raw);
+
+  @protected
+  OxWebSocketMessage dco_decode_ox_web_socket_message(dynamic raw);
 
   @protected
   ProxyCondition dco_decode_proxy_condition(dynamic raw);
@@ -520,18 +531,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
-  WebsocketError dco_decode_websocket_error(dynamic raw);
-
-  @protected
-  WebsocketErrorKind dco_decode_websocket_error_kind(dynamic raw);
-
-  @protected
-  WebsocketEvent dco_decode_websocket_event(dynamic raw);
-
-  @protected
-  WebsocketMessage dco_decode_websocket_message(dynamic raw);
-
-  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
@@ -571,14 +570,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RequestClient
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+  OxWebSocketHandle
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
     SseDeserializer deserializer,
   );
 
   @protected
-  WebsocketHandle
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+  RequestClient
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
     SseDeserializer deserializer,
   );
 
@@ -595,14 +594,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RequestClient
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+  OxWebSocketHandle
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
     SseDeserializer deserializer,
   );
 
   @protected
-  WebsocketHandle
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+  RequestClient
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
     SseDeserializer deserializer,
   );
 
@@ -647,14 +646,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RequestClient
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+  OxWebSocketHandle
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
     SseDeserializer deserializer,
   );
 
   @protected
-  WebsocketHandle
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
+  RequestClient
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
     SseDeserializer deserializer,
   );
 
@@ -669,9 +668,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  RustStreamSink<WebsocketEvent> sse_decode_StreamSink_websocket_event_Sse(
-    SseDeserializer deserializer,
-  );
+  RustStreamSink<OxWebSocketEvent>
+  sse_decode_StreamSink_ox_web_socket_event_Sse(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -734,7 +732,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  OxhttpRequest sse_decode_box_autoadd_oxhttp_request(
+  OxHttpRequest sse_decode_box_autoadd_ox_http_request(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  OxWebSocketError sse_decode_box_autoadd_ox_web_socket_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  OxWebSocketMessage sse_decode_box_autoadd_ox_web_socket_message(
     SseDeserializer deserializer,
   );
 
@@ -769,16 +777,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
-
-  @protected
-  WebsocketError sse_decode_box_autoadd_websocket_error(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  WebsocketMessage sse_decode_box_autoadd_websocket_message(
-    SseDeserializer deserializer,
-  );
 
   @protected
   ClientCertificate sse_decode_client_certificate(SseDeserializer deserializer);
@@ -980,10 +978,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  OxhttpError sse_decode_oxhttp_error(SseDeserializer deserializer);
+  OxHttpError sse_decode_ox_http_error(SseDeserializer deserializer);
 
   @protected
-  OxhttpRequest sse_decode_oxhttp_request(SseDeserializer deserializer);
+  OxHttpRequest sse_decode_ox_http_request(SseDeserializer deserializer);
+
+  @protected
+  OxWebSocketError sse_decode_ox_web_socket_error(SseDeserializer deserializer);
+
+  @protected
+  OxWebSocketErrorKind sse_decode_ox_web_socket_error_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  OxWebSocketEvent sse_decode_ox_web_socket_event(SseDeserializer deserializer);
+
+  @protected
+  OxWebSocketMessage sse_decode_ox_web_socket_message(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ProxyCondition sse_decode_proxy_condition(SseDeserializer deserializer);
@@ -1051,20 +1065,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
-  WebsocketError sse_decode_websocket_error(SseDeserializer deserializer);
-
-  @protected
-  WebsocketErrorKind sse_decode_websocket_error_kind(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  WebsocketEvent sse_decode_websocket_event(SseDeserializer deserializer);
-
-  @protected
-  WebsocketMessage sse_decode_websocket_message(SseDeserializer deserializer);
-
-  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -1114,15 +1114,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    RequestClient self,
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+    OxWebSocketHandle self,
     SseSerializer serializer,
   );
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
-    WebsocketHandle self,
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+    RequestClient self,
     SseSerializer serializer,
   );
 
@@ -1142,15 +1142,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    RequestClient self,
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+    OxWebSocketHandle self,
     SseSerializer serializer,
   );
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
-    WebsocketHandle self,
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+    RequestClient self,
     SseSerializer serializer,
   );
 
@@ -1170,8 +1170,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_DartFn_Inputs_oxhttp_error_Output_unit_AnyhowException(
-    FutureOr<void> Function(OxhttpError) self,
+  void sse_encode_DartFn_Inputs_ox_http_error_Output_unit_AnyhowException(
+    FutureOr<void> Function(OxHttpError) self,
     SseSerializer serializer,
   );
 
@@ -1220,15 +1220,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
-    RequestClient self,
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+    OxWebSocketHandle self,
     SseSerializer serializer,
   );
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
-    WebsocketHandle self,
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+    RequestClient self,
     SseSerializer serializer,
   );
 
@@ -1245,8 +1245,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_StreamSink_websocket_event_Sse(
-    RustStreamSink<WebsocketEvent> self,
+  void sse_encode_StreamSink_ox_web_socket_event_Sse(
+    RustStreamSink<OxWebSocketEvent> self,
     SseSerializer serializer,
   );
 
@@ -1331,8 +1331,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_oxhttp_request(
-    OxhttpRequest self,
+  void sse_encode_box_autoadd_ox_http_request(
+    OxHttpRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ox_web_socket_error(
+    OxWebSocketError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ox_web_socket_message(
+    OxWebSocketMessage self,
     SseSerializer serializer,
   );
 
@@ -1377,18 +1389,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_box_autoadd_websocket_error(
-    WebsocketError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_websocket_message(
-    WebsocketMessage self,
-    SseSerializer serializer,
-  );
 
   @protected
   void sse_encode_client_certificate(
@@ -1650,10 +1650,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_oxhttp_error(OxhttpError self, SseSerializer serializer);
+  void sse_encode_ox_http_error(OxHttpError self, SseSerializer serializer);
 
   @protected
-  void sse_encode_oxhttp_request(OxhttpRequest self, SseSerializer serializer);
+  void sse_encode_ox_http_request(OxHttpRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ox_web_socket_error(
+    OxWebSocketError self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_ox_web_socket_error_kind(
+    OxWebSocketErrorKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_ox_web_socket_event(
+    OxWebSocketEvent self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_ox_web_socket_message(
+    OxWebSocketMessage self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_proxy_condition(
@@ -1736,30 +1760,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_websocket_error(
-    WebsocketError self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_websocket_error_kind(
-    WebsocketErrorKind self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_websocket_event(
-    WebsocketEvent self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_websocket_message(
-    WebsocketMessage self,
-    SseSerializer serializer,
-  );
 }
 
 // Section: wire_class
@@ -1913,6 +1913,40 @@ class RustLibWire implements BaseWire {
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_oxhttp_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandlePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_oxhttp_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandlePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
   rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
     ffi.Pointer<ffi.Void> ptr,
   ) {
@@ -1944,39 +1978,5 @@ class RustLibWire implements BaseWire {
       );
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClientPtr
-          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
-
-  void
-  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
-    ffi.Pointer<ffi.Void> ptr,
-  ) {
-    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
-      ptr,
-    );
-  }
-
-  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandlePtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-        'frbgen_oxhttp_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle',
-      );
-  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle =
-      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandlePtr
-          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
-
-  void
-  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
-    ffi.Pointer<ffi.Void> ptr,
-  ) {
-    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle(
-      ptr,
-    );
-  }
-
-  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandlePtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-        'frbgen_oxhttp_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle',
-      );
-  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandle =
-      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerWebsocketHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

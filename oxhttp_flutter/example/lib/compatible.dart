@@ -6,7 +6,7 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 /// Initializes oxhttp and starts the demo of the `package:http` compatible client.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -40,7 +40,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    _client ??= await OxhttpCompatibleClient.create();
+                    _client ??= await OxHttpCompatibleClient.create();
 
                     final res = await _client!.get(
                       Uri.https('reqres.in', '/apis/users', {'page': '5'}),
@@ -48,7 +48,7 @@ class _MyAppState extends State<MyApp> {
                     setState(() {
                       response = res;
                     });
-                  } on OxhttpWrappedClientException catch (e) {
+                  } on OxHttpWrappedClientException catch (e) {
                     print(e);
                   }
                 },

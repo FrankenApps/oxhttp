@@ -5,7 +5,7 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
 /// Initializes oxhttp and starts the demo of oxhttp as the HTTP adapter of dio.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -69,7 +69,7 @@ class _MyAppState extends State<MyApp> {
 /// Creates a dio instance that sends requests with oxhttp.
 Future<Dio> _createDioClient() async {
   final dio = Dio();
-  final compatibleClient = await OxhttpCompatibleClient.create();
+  final compatibleClient = await OxHttpCompatibleClient.create();
   dio.httpClientAdapter = ConversionLayerAdapter(compatibleClient);
   return dio;
 }

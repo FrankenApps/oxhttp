@@ -7,7 +7,7 @@ Guidance for coding agents working in this repository.
 An HTTP client for Dart and Flutter backed by Rust ([reqwest](https://crates.io/crates/reqwest)) through FFI with
 [flutter_rust_bridge](https://pub.dev/packages/flutter_rust_bridge) (frb) 2.13. It is a fork of
 [rhttp](https://codeberg.org/Tienisto/rhttp) by Tienisto, renamed to `oxhttp` / `oxhttp_flutter`
-(`Rhttp*` classes became `Oxhttp*`). Features: HTTP/1–3, WebSockets, interceptors and retry,
+(`Rhttp*` classes became `OxHttp*`). Features: HTTP/1–3, WebSockets, interceptors and retry,
 cancellation, cookies, TLS options and certificate pinning, proxies, custom DNS, DevTools
 profiling, and adapters for `package:http`, `dart:io` and dio. Web is not supported.
 
@@ -36,27 +36,27 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   TLS, DNS), `create_client` which turns them into a `reqwest::Client`, and the opaque
   `RequestClient` (reqwest client, version preference, client-wide `CancellationToken`, optional
   cookie jar). Static and Dart-callback DNS resolvers.
-- `api/http.rs`: request entry points, which take the request as one `OxhttpRequest` (method, URL,
+- `api/http.rs`: request entry points, which take the request as one `OxHttpRequest` (method, URL,
   query, headers, body, body stream). `make_http_request` returns the full body as text or
   bytes; `make_http_request_receive_stream` streams the body through a `StreamSink` and reports
   the head via `on_response` / `on_error` callbacks. Both race the request against the request
   and client cancel tokens with `tokio::select!`. `make_http_request_helper` builds and executes
-  the reqwest request and maps reqwest errors to `OxhttpError`.
-- `api/error.rs`: `OxhttpError` (cancel, timeout, redirect, status code, invalid certificate,
+  the reqwest request and maps reqwest errors to `OxHttpError`.
+- `api/error.rs`: `OxHttpError` (cancel, timeout, redirect, status code, invalid certificate,
   connection, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
   only travel as `anyhow` errors.
 - `api/stream.rs`: Dart→Rust byte stream (bounded `mpsc` channel) for streamed request bodies.
 - `api/cookie.rs`: `StoredCookie` and `get_cookies`, which reads a client's cookies. Cookies are
   supplied once, with `CookieSettings::cookies` when the client is created; persisting them is up
   to the user.
-- `api/websocket.rs`: WebSockets implemented manually as an HTTP/1.1 `Upgrade` through
+- `api/web_socket.rs`: WebSockets implemented manually as an HTTP/1.1 `Upgrade` through
   reqwest (so TLS, proxy and DNS settings apply), then `tokio-tungstenite` on the upgraded
-  connection. `WebsocketHandle` owns a session task (`run_session`) that receives commands over a
-  channel and emits `WebsocketEvent`s. Redirects are forced off and HTTP/1.1 is forced.
+  connection. `OxWebSocketHandle` owns a session task (`run_session`) that receives commands over a
+  channel and emits `OxWebSocketEvent`s. Redirects are forced off and HTTP/1.1 is forced.
 - `api/log.rs`: `LogLevel`, `LogRecord` and the registration of Dart loggers (`create_logger_id`,
   `register_logger`, `set_logger_level`).
 - `api/init.rs`: frb init (installs the Dart log bridge, backtraces) and, on Android, the JNI entry points
-  `init_android` / `deinit_android` called by `OxhttpFlutterPlugin.kt` to initialize
+  `init_android` / `deinit_android` called by `OxHttpFlutterPlugin.kt` to initialize
   `ndk_context` and `rustls-platform-verifier` exactly once per process.
 - `utils/cookie_jar.rs`: `CookieJar`, a `cookie_store::CookieStore` (the store behind reqwest's
   `Jar`, already in the tree through reqwest's `cookies` feature) that implements reqwest's
@@ -70,21 +70,21 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 ### Dart package (`oxhttp/lib`)
 
 - `oxhttp.dart`: the public export list. New public types must be added here explicitly.
-- `src/oxhttp.dart`: `Oxhttp.init()` (loads the native asset, then `RustLib.init`) and static
+- `src/ox_http.dart`: `OxHttp.init()` (loads the native asset, then `RustLib.init`) and static
   one-off request methods.
-- `src/client/oxhttp_client.dart`: `OxhttpClient`, the reusable client wrapping a Rust
+- `src/client/ox_http_client.dart`: `OxHttpClient`, the reusable client wrapping a Rust
   `RequestClient`; also `getCookies`.
 - `src/request.dart`: `requestInternalGeneric`, the single request pipeline used by every
   client: interceptors (`beforeRequest` / `afterResponse` / `onError`), progress callbacks,
   header digestion, Dart→Rust body streams, cancel-token wiring, DevTools profiling, and Rust
-  error to `OxhttpException` conversion.
+  error to `OxHttpException` conversion.
 - `src/model/`: public data types (settings, request, response, headers, exceptions, cancel
   token, cookie, websocket). Each has an `@internal` `toRustType()` / parse function mapping
   to and from the generated Rust types.
 - `src/interceptor/`: `Interceptor`, `SimpleInterceptor`, `SequentialInterceptor`, `RetryInterceptor`.
 - `src/client/compatible_client.dart` (`package:http` `BaseClient`) and `src/client/io/`
-  (`dart:io` `HttpClient`): adapters on top of `OxhttpClient`.
-- `src/client/oxhttp_websocket_connection.dart`: Dart side of WebSockets.
+  (`dart:io` `HttpClient`): adapters on top of `OxHttpClient`.
+- `src/client/ox_web_socket_connection.dart`: Dart side of WebSockets.
 - `src/logging.dart`: registers each `ClientSettings.logger` with Rust once per isolate, keeps its
   Rust level in sync and maps Rust records to `Level`s.
 - `src/dev_tools.dart`: `http_profile` integration for the DevTools Network tab.
@@ -98,7 +98,7 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 (required for HTTP/3), plus deployment targets on Apple platforms and a SONAME on Linux.
 Release mode is the default; an app opts into a debug build with
 `hooks.user_defines.oxhttp.debug: true` in its pubspec. On iOS/macOS the library is resolved via
-`ExternalLibrary.process`, elsewhere frb dlopens it by name (see `Oxhttp.init`).
+`ExternalLibrary.process`, elsewhere frb dlopens it by name (see `OxHttp.init`).
 
 ## Commands
 
@@ -135,7 +135,7 @@ dependency lower bounds honest.
   protocol and lifecycle, cookies, socket addresses).
 - `oxhttp/test/integration/`: most tests mock the Rust API with `MockRustLibApi` from
   `test/mocks.dart` and `RustLib.initMock`, then assert on the arguments passed to Rust.
-  `cookie_test.dart` and `websocket_test.dart` call `Oxhttp.init` and hit real local servers
+  `cookie_test.dart` and `websocket_test.dart` call `OxHttp.init` and hit real local servers
   (TLS fixtures in `test/fixtures/websocket/`, see its README for regeneration).
 - `oxhttp_flutter/test/integration/`: mocked tests for clients, interceptors, retry, cancellation,
   proxy and base URL, with their own `mocks.dart`.
@@ -160,7 +160,7 @@ dependency lower bounds honest.
 - Test cases are described by their name and need no doc comment; test helpers do.
 - Private constructors that only assign fields need no doc comment.
 - Check Rust coverage with `RUSTFLAGS='--cfg reqwest_unstable -W missing_docs' cargo test`.
-- Good examples: `oxhttp/rust/src/api/cookie.rs`, `OxhttpClient.getCookies`,
+- Good examples: `oxhttp/rust/src/api/cookie.rs`, `OxHttpClient.getCookies`,
   `_isDebugBuild` in `oxhttp/hook/build.dart`.
 
 ### Source comments (sparse)
@@ -171,7 +171,7 @@ dependency lower bounds honest.
   remarks.
 - Good examples: `// Redirecting an upgrade can forward credentials or downgrade wss to ws.` and
   `// Install the sink before polling the socket: early server messages cannot be lost.` in
-  `websocket.rs`.
+  `web_socket.rs`.
 
 ### Code style
 
@@ -179,8 +179,8 @@ dependency lower bounds honest.
   recommended set for `oxhttp`, core set for `oxhttp_flutter`. Use `package:oxhttp/src/...`
   imports inside the package and alias generated imports (`as rust`, `as rust_client`, ...).
   Mark cross-file helpers that are not public API with `@internal`.
-- Rust: `rustfmt` defaults, edition 2021. Map errors to `OxhttpError` (HTTP) or
-  `WebsocketError` (WebSocket) instead of panicking; prefer the `Debug` form of underlying
+- Rust: `rustfmt` defaults, edition 2021. Map errors to `OxHttpError` (HTTP) or
+  `OxWebSocketError` (WebSocket) instead of panicking; prefer the `Debug` form of underlying
   errors in messages because it carries the root cause.
 - Dart public API changes go through `oxhttp/lib/oxhttp.dart` and are documented in the
   README of `oxhttp_flutter` when user-facing.
@@ -199,8 +199,8 @@ dependency lower bounds honest.
 - Without `TlsSettings`, the client trusts only the bundled webpki roots, not the platform store.
 - Android init must stay idempotent: several Flutter engines can attach the plugin in one process,
   and `deinit_android` is intentionally a no-op.
-- The Android package `de.frankenapps.oxhttp_flutter` appears both in `OxhttpFlutterPlugin.kt`
+- The Android package `de.frankenapps.oxhttp_flutter` appears both in `OxHttpFlutterPlugin.kt`
   and the `#[jni_mangle]` attributes in `init.rs`; change them together.
 - Spawned tasks do not inherit the logger scope: wrap work spawned for a client in
-  `logger::scope(logger_id, ...)` (see `websocket_listen`), and sync entry points in `logger::sync_scope`.
-- `forceSameCodegenVersion: false` in `Oxhttp.init` is deliberate so apps can use another frb version.
+  `logger::scope(logger_id, ...)` (see `web_socket_listen`), and sync entry points in `logger::sync_scope`.
+- `forceSameCodegenVersion: false` in `OxHttp.init` is deliberate so apps can use another frb version.

@@ -1,57 +1,115 @@
 import 'dart:async';
-import 'dart:ffi';
-import 'dart:io';
 
+import 'package:meta/meta.dart';
+import 'package:oxhttp/src/client/cookies.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
+import 'package:oxhttp/src/model/cookie.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/request.dart';
-import 'package:oxhttp/src/rust/frb_generated.dart';
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
-    show ExternalLibrary;
+import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
+import 'package:oxhttp/src/rust/api/cookie.dart' as rust_cookie;
+import 'package:oxhttp/src/rust/api/http.dart' as rust;
 
-/// Forces the Rust library — registered as a Dart code asset by the build hook
-/// (see `hook/build.dart`) under this asset id — to be loaded into the process.
-///
-/// flutter_rust_bridge resolves its symbols via [DynamicLibrary.lookup], not
-/// `@Native`, so nothing would otherwise trigger the native asset to load.
-/// Native assets load lazily on the first `@Native` call referencing their
-/// asset id; invoking this once dlopens the library so its symbols become
-/// visible through [DynamicLibrary.process], which is what we hand to frb.
-@Native<Uint32 Function()>(
-  assetId: 'package:oxhttp/src/rust/frb_generated.dart',
-  symbol: 'frb_get_rust_content_hash',
-)
-external int _frbLoadNativeAsset();
+/// An HTTP client that is used to make requests.
+/// Creating this is an expensive operation, so it is recommended to reuse it.
+/// Internally, it holds a connection pool and other resources on the Rust side.
+class OxHttpClient {
+  /// Settings for the client.
+  final ClientSettings settings;
 
-/// Initialization and static one-off requests, each with a new client.
-class Oxhttp {
-  /// Not instantiable.
-  const Oxhttp._();
+  /// One or more interceptors that are used to modify requests and responses.
+  final Interceptor? interceptor;
 
-  /// Initializes the Rust library.
-  static Future<void> init() async {
-    // Trigger lazy loading of the native asset before frb looks up symbols.
-    _frbLoadNativeAsset();
+  /// Internal reference to the Rust client.
+  @internal
+  final rust_client.RequestClient ref;
 
-    await RustLib.init(
-      // Apple platforms link the asset into the process. Elsewhere it is a
-      // separate library outside the global symbol scope, which frb must
-      // dlopen by name (liboxhttp.so / oxhttp.dll).
-      externalLibrary: Platform.isIOS || Platform.isMacOS
-          ? ExternalLibrary.process(iKnowHowToUseIt: true)
-          : null,
-      // Apps may use another frb version for their own bindings.
-      forceSameCodegenVersion: false,
+  /// Wraps the Rust client [ref].
+  const OxHttpClient._({
+    required this.settings,
+    required this.interceptor,
+    required this.ref,
+  });
+
+  /// Creates a new HTTP client asynchronously.
+  /// Use this method if your app is already running to avoid blocking the UI.
+  static Future<OxHttpClient> create({
+    ClientSettings? settings,
+    List<Interceptor>? interceptors,
+  }) async {
+    settings ??= const ClientSettings();
+    final ref = await rust.registerClient(settings: settings.toRustType());
+    return OxHttpClient._(
+      settings: settings,
+      interceptor: parseInterceptorList(interceptors),
+      ref: ref,
     );
+  }
+
+  /// Creates a new HTTP client synchronously.
+  /// Use this method if your app is starting up to simplify the code
+  /// that might arise by using async/await.
+  factory OxHttpClient.createSync({
+    ClientSettings? settings,
+    List<Interceptor>? interceptors,
+  }) {
+    settings ??= const ClientSettings();
+    final ref = rust.registerClientSync(settings: settings.toRustType());
+    return OxHttpClient._(
+      settings: settings,
+      interceptor: parseInterceptorList(interceptors),
+      ref: ref,
+    );
+  }
+
+  /// Disposes the client.
+  /// This frees the resources associated with the client.
+  /// After calling this method, the client should not be used anymore.
+  ///
+  /// Note:
+  /// This might improve performance but it is not necessary because the client
+  /// is automatically disposed when the Dart object is garbage collected.
+  void dispose({bool cancelRunningRequests = false}) async {
+    if (ref.isDisposed) {
+      return;
+    }
+
+    if (cancelRunningRequests) {
+      await rust.cancelRunningRequests(client: ref);
+    }
+    ref.dispose();
+    settings.logger?.fine('Disposed the client');
+  }
+
+  /// Returns the cookies stored by this client, e.g. to persist them.
+  /// Expired cookies are never returned. The order is unspecified.
+  ///
+  /// Supply them to a new client with `CookieSettings.cookies`.
+  ///
+  /// Requires `CookieSettings(storeCookies: true)`.
+  List<OxHttpCookie> getCookies() {
+    _checkCookieStore();
+    return rust_cookie.getCookies(client: ref).map(toOxHttpCookie).toList();
+  }
+
+  /// Throws a [StateError] if the client is disposed or does not store cookies.
+  void _checkCookieStore() {
+    if (ref.isDisposed) {
+      throw StateError('The client is disposed');
+    }
+    if (settings.cookieSettings?.storeCookies != true) {
+      throw StateError(
+        'The client does not store cookies. '
+        'Enable it with CookieSettings(storeCookies: true).',
+      );
+    }
   }
 
   /// Makes an HTTP request.
   /// Use [send] if you already have a [BaseHttpRequest] object.
-  static Future<HttpResponse> request({
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
+  Future<HttpResponse> request({
     required HttpMethod method,
     required String url,
     Map<String, String>? query,
@@ -64,9 +122,9 @@ class Oxhttp {
     ProgressCallback? onReceiveProgress,
   }) => requestInternalGeneric(
     HttpRequest(
-      client: null,
+      client: this,
       settings: settings,
-      interceptor: parseInterceptorList(interceptors),
+      interceptor: interceptor,
       method: method,
       url: url,
       query: query,
@@ -82,23 +140,17 @@ class Oxhttp {
 
   /// Similar to [request], but uses a [BaseHttpRequest] object
   /// instead of individual parameters.
-  static Future<HttpResponse> send(
-    BaseHttpRequest request, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
-  }) => requestInternalGeneric(
+  Future<HttpResponse> send(BaseHttpRequest request) => requestInternalGeneric(
     HttpRequest.from(
       request: request,
-      client: null,
+      client: this,
       settings: settings,
-      interceptor: parseInterceptorList(interceptors),
+      interceptor: interceptor,
     ),
   );
 
   /// Makes an HTTP request and returns the response as text.
-  static Future<HttpTextResponse> requestText({
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
+  Future<HttpTextResponse> requestText({
     required HttpMethod method,
     required String url,
     Map<String, String>? query,
@@ -110,8 +162,6 @@ class Oxhttp {
     ProgressCallback? onReceiveProgress,
   }) async {
     final response = await request(
-      settings: settings,
-      interceptors: interceptors,
       method: method,
       url: url,
       query: query,
@@ -127,9 +177,7 @@ class Oxhttp {
   }
 
   /// Makes an HTTP request and returns the response as bytes.
-  static Future<HttpBytesResponse> requestBytes({
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
+  Future<HttpBytesResponse> requestBytes({
     required HttpMethod method,
     required String url,
     Map<String, String>? query,
@@ -141,8 +189,6 @@ class Oxhttp {
     ProgressCallback? onReceiveProgress,
   }) async {
     final response = await request(
-      settings: settings,
-      interceptors: interceptors,
       method: method,
       url: url,
       query: query,
@@ -158,9 +204,7 @@ class Oxhttp {
   }
 
   /// Makes an HTTP request and returns the response as a stream.
-  static Future<HttpStreamResponse> requestStream({
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
+  Future<HttpStreamResponse> requestStream({
     required HttpMethod method,
     required String url,
     Map<String, String>? query,
@@ -172,8 +216,6 @@ class Oxhttp {
     ProgressCallback? onReceiveProgress,
   }) async {
     final response = await request(
-      settings: settings,
-      interceptors: interceptors,
       method: method,
       url: url,
       query: query,
@@ -189,18 +231,14 @@ class Oxhttp {
   }
 
   /// Alias for [getText].
-  static Future<HttpTextResponse> get(
+  Future<HttpTextResponse> get(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.get,
     url: url,
     query: query,
@@ -211,18 +249,14 @@ class Oxhttp {
   );
 
   /// Makes an HTTP GET request and returns the response as text.
-  static Future<HttpTextResponse> getText(
+  Future<HttpTextResponse> getText(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.get,
     url: url,
     query: query,
@@ -233,18 +267,14 @@ class Oxhttp {
   );
 
   /// Makes an HTTP GET request and returns the response as bytes.
-  static Future<HttpBytesResponse> getBytes(
+  Future<HttpBytesResponse> getBytes(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestBytes(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.get,
     url: url,
     query: query,
@@ -255,18 +285,14 @@ class Oxhttp {
   );
 
   /// Makes an HTTP GET request and returns the response as a stream.
-  static Future<HttpStreamResponse> getStream(
+  Future<HttpStreamResponse> getStream(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestStream(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.get,
     url: url,
     query: query,
@@ -278,10 +304,8 @@ class Oxhttp {
 
   /// Makes an HTTP POST request and returns the response as text.
   /// Use [requestBytes], or [requestStream] for other response types.
-  static Future<HttpTextResponse> post(
+  Future<HttpTextResponse> post(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
@@ -290,8 +314,6 @@ class Oxhttp {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.post,
     url: url,
     query: query,
@@ -305,10 +327,8 @@ class Oxhttp {
 
   /// Makes an HTTP PUT request and returns the response as text.
   /// Use [requestBytes], or [requestStream] for other response types.
-  static Future<HttpTextResponse> put(
+  Future<HttpTextResponse> put(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
@@ -317,8 +337,6 @@ class Oxhttp {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.put,
     url: url,
     query: query,
@@ -332,10 +350,8 @@ class Oxhttp {
 
   /// Makes an HTTP DELETE request and returns the response as text.
   /// Use [requestBytes], or [requestStream] for other response types.
-  static Future<HttpTextResponse> delete(
+  Future<HttpTextResponse> delete(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
@@ -344,8 +360,6 @@ class Oxhttp {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.delete,
     url: url,
     query: query,
@@ -359,18 +373,14 @@ class Oxhttp {
 
   /// Makes an HTTP HEAD request and returns the response as text.
   /// Use [requestBytes], or [requestStream] for other response types.
-  static Future<HttpTextResponse> head(
+  Future<HttpTextResponse> head(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.head,
     url: url,
     query: query,
@@ -382,10 +392,8 @@ class Oxhttp {
 
   /// Makes an HTTP PATCH request and returns the response as text.
   /// Use [requestBytes], or [requestStream] for other response types.
-  static Future<HttpTextResponse> patch(
+  Future<HttpTextResponse> patch(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
@@ -394,8 +402,6 @@ class Oxhttp {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.patch,
     url: url,
     query: query,
@@ -409,10 +415,8 @@ class Oxhttp {
 
   /// Makes an HTTP OPTIONS request and returns the response as text.
   /// Use [requestBytes], or [requestStream] for other response types.
-  static Future<HttpTextResponse> options(
+  Future<HttpTextResponse> options(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
@@ -421,8 +425,6 @@ class Oxhttp {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.options,
     url: url,
     query: query,
@@ -436,10 +438,8 @@ class Oxhttp {
 
   /// Makes an HTTP TRACE request and returns the response as text.
   /// Use [requestBytes], or [requestStream] for other response types.
-  static Future<HttpTextResponse> trace(
+  Future<HttpTextResponse> trace(
     String url, {
-    ClientSettings? settings,
-    List<Interceptor>? interceptors,
     Map<String, String>? query,
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
@@ -448,8 +448,6 @@ class Oxhttp {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
-    settings: settings,
-    interceptors: interceptors,
     method: HttpMethod.trace,
     url: url,
     query: query,

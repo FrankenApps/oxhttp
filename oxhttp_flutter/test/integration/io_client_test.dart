@@ -9,17 +9,17 @@ import 'package:oxhttp/src/client/io/io_request.dart';
 import '../mocks.dart';
 
 void main() {
-  final mockOxhttpClient = MockOxhttpClient.createAndRegister();
+  final mockOxHttpClient = MockOxHttpClient.createAndRegister();
 
   setUp(() {
-    clearInteractions(mockOxhttpClient);
+    clearInteractions(mockOxHttpClient);
   });
 
   group('response', () {
     test('Should report an uncompressed body', () async {
-      mockOxhttpClient.mockStreamResponse();
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      mockOxHttpClient.mockStreamResponse();
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'GET',
         Uri.parse('https://example.com'),
       );
@@ -33,9 +33,9 @@ void main() {
     });
 
     test('Should report a persistent connection by default', () async {
-      mockOxhttpClient.mockStreamResponse();
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      mockOxHttpClient.mockStreamResponse();
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'GET',
         Uri.parse('https://example.com'),
       );
@@ -46,9 +46,9 @@ void main() {
     });
 
     test('Should not report a persistent connection on close', () async {
-      mockOxhttpClient.mockStreamResponse(headers: [('connection', 'Close')]);
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      mockOxHttpClient.mockStreamResponse(headers: [('connection', 'Close')]);
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'GET',
         Uri.parse('https://example.com'),
       );
@@ -59,7 +59,7 @@ void main() {
     });
 
     test('Should return the response headers', () async {
-      mockOxhttpClient.mockStreamResponse(
+      mockOxHttpClient.mockStreamResponse(
         headers: [
           ('content-type', 'text/plain; charset=utf-8'),
           ('content-length', '5'),
@@ -67,8 +67,8 @@ void main() {
           ('set-cookie', 'b=2'),
         ],
       );
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'GET',
         Uri.parse('https://example.com'),
       );
@@ -88,7 +88,7 @@ void main() {
     /// The URL and body passed to oxhttp for the last request.
     (String, HttpBody?) captured() {
       final captured = verify(
-        () => mockOxhttpClient.requestStream(
+        () => mockOxHttpClient.requestStream(
           method: any(named: 'method'),
           url: captureAny(named: 'url'),
           headers: any(named: 'headers'),
@@ -102,7 +102,7 @@ void main() {
     /// The headers passed to oxhttp for the last request.
     List<(String, String)> capturedHeaders() {
       final headers = verify(
-        () => mockOxhttpClient.requestStream(
+        () => mockOxHttpClient.requestStream(
           method: any(named: 'method'),
           url: any(named: 'url'),
           headers: captureAny(named: 'headers'),
@@ -114,8 +114,8 @@ void main() {
     }
 
     test('Should treat header names case-insensitively', () async {
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'GET',
         Uri.parse('https://example.com'),
       );
@@ -132,9 +132,9 @@ void main() {
     test(
       'Should send header names in lowercase unless their case is preserved',
       () async {
-        mockOxhttpClient.mockStreamResponse();
-        final request = OxhttpIoRequest(
-          mockOxhttpClient,
+        mockOxHttpClient.mockStreamResponse();
+        final request = OxHttpIoRequest(
+          mockOxHttpClient,
           'GET',
           Uri.parse('https://example.com'),
         );
@@ -153,11 +153,11 @@ void main() {
     );
 
     test('Should pass the query string unchanged', () async {
-      mockOxhttpClient.mockStreamResponse();
+      mockOxHttpClient.mockStreamResponse();
       // Encoded characters, characters that form encoding would escape,
       // and a repeated key must all survive as is (e.g. for signed URLs).
       const url = 'https://example.com/a?sig=x%2By%3D&path=/b&k=1&k=2';
-      final request = OxhttpIoRequest(mockOxhttpClient, 'GET', Uri.parse(url));
+      final request = OxHttpIoRequest(mockOxHttpClient, 'GET', Uri.parse(url));
 
       await request.close();
 
@@ -165,9 +165,9 @@ void main() {
     });
 
     test('Should send no body if nothing was written', () async {
-      mockOxhttpClient.mockStreamResponse();
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      mockOxHttpClient.mockStreamResponse();
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'GET',
         Uri.parse('https://example.com'),
       );
@@ -178,9 +178,9 @@ void main() {
     });
 
     test('Should stream a written body', () async {
-      mockOxhttpClient.mockStreamResponse();
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      mockOxHttpClient.mockStreamResponse();
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'POST',
         Uri.parse('https://example.com'),
       );
@@ -197,9 +197,9 @@ void main() {
     });
 
     test('Should cancel the request on abort', () async {
-      mockOxhttpClient.mockStreamResponse();
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      mockOxHttpClient.mockStreamResponse();
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'GET',
         Uri.parse('https://example.com'),
       );
@@ -207,7 +207,7 @@ void main() {
 
       final trigger =
           verify(
-                () => mockOxhttpClient.requestStream(
+                () => mockOxHttpClient.requestStream(
                   method: any(named: 'method'),
                   url: any(named: 'url'),
                   headers: any(named: 'headers'),
@@ -231,9 +231,9 @@ void main() {
     test('Should end the body on close', () async {
       // Without a content length, the body is sent chunked and only ends when
       // the request is closed. A server that waits for it must get a response.
-      mockOxhttpClient.mockStreamResponse(readRequestBody: true);
-      final request = OxhttpIoRequest(
-        mockOxhttpClient,
+      mockOxHttpClient.mockStreamResponse(readRequestBody: true);
+      final request = OxHttpIoRequest(
+        mockOxHttpClient,
         'POST',
         Uri.parse('https://example.com'),
       );

@@ -28,7 +28,7 @@ void main() {
       return FakeRequestClient();
     });
 
-    await OxhttpClient.create(
+    await OxHttpClient.create(
       settings: ClientSettings(proxySettings: proxySettings),
     );
 

@@ -8,7 +8,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of streamed request bodies with upload progress.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -48,7 +48,7 @@ class _MyAppState extends State<MyApp> {
 
                   final bytes = utf8.encode(jsonEncode(payload));
 
-                  final res = await Oxhttp.post(
+                  final res = await OxHttp.post(
                     'https://reqres.in/api/users',
                     headers: const HttpHeaders.map({
                       HttpHeaderName.contentType: 'application/json',

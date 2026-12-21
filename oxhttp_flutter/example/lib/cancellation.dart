@@ -10,7 +10,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of cancelling requests with an abort trigger.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -30,7 +30,7 @@ const _url =
 /// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
   /// The client of the client-based demos, created on the first request.
-  OxhttpClient? client;
+  OxHttpClient? client;
   /// The last response, shown below the buttons.
   HttpResponse? response;
 
@@ -50,7 +50,7 @@ class _MyAppState extends State<MyApp> {
                   onPressed: () async {
                     try {
                       final abort = Completer<void>();
-                      client ??= await OxhttpClient.create(
+                      client ??= await OxHttpClient.create(
                         settings: const ClientSettings(
                           timeoutSettings: TimeoutSettings(
                             timeout: Duration(seconds: 10),
@@ -80,7 +80,7 @@ class _MyAppState extends State<MyApp> {
                   onPressed: () async {
                     try {
                       final abort = Completer<void>();
-                      client ??= await OxhttpClient.create(
+                      client ??= await OxHttpClient.create(
                         settings: const ClientSettings(
                           timeoutSettings: TimeoutSettings(
                             timeout: Duration(seconds: 10),
@@ -125,7 +125,7 @@ class _MyAppState extends State<MyApp> {
                         abortTrigger: completer.future,
                       );
 
-                      final client = await OxhttpCompatibleClient.create();
+                      final client = await OxHttpCompatibleClient.create();
 
                       final resFuture = client.send(request);
 
@@ -152,7 +152,7 @@ class _MyAppState extends State<MyApp> {
                   onPressed: () async {
                     try {
                       final abort = Completer<void>();
-                      client ??= await OxhttpClient.create(
+                      client ??= await OxHttpClient.create(
                         settings: const ClientSettings(
                           timeoutSettings: TimeoutSettings(
                             timeout: Duration(seconds: 10),
@@ -182,7 +182,7 @@ class _MyAppState extends State<MyApp> {
                   onPressed: () async {
                     try {
                       final abort = Completer<void>()..complete();
-                      client ??= await OxhttpClient.create(
+                      client ??= await OxHttpClient.create(
                         settings: const ClientSettings(
                           timeoutSettings: TimeoutSettings(
                             timeout: Duration(seconds: 10),
@@ -210,7 +210,7 @@ class _MyAppState extends State<MyApp> {
                 ElevatedButton(
                   onPressed: () async {
                     final abort = Completer<void>();
-                    client ??= await OxhttpClient.create(
+                    client ??= await OxHttpClient.create(
                       settings: const ClientSettings(
                         timeoutSettings: TimeoutSettings(
                           timeout: Duration(seconds: 10),
@@ -256,7 +256,7 @@ class _MyAppState extends State<MyApp> {
                   onPressed: () async {
                     try {
                       final abort = Completer<void>();
-                      client ??= await OxhttpClient.create(
+                      client ??= await OxHttpClient.create(
                         settings: const ClientSettings(
                           timeoutSettings: TimeoutSettings(
                             timeout: Duration(seconds: 10),

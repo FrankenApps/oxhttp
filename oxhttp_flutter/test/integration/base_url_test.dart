@@ -23,7 +23,7 @@ void main() {
       },
     );
 
-    final client = await OxhttpClient.create(
+    final client = await OxHttpClient.create(
       settings: const ClientSettings(
         baseUrl: 'https://mydomain.com/abc',
       ),
@@ -44,7 +44,7 @@ void main() {
       },
     );
 
-    await Oxhttp.get(
+    await OxHttp.get(
       '/456',
       settings: const ClientSettings(
         baseUrl: 'https://mydomain.com/123',

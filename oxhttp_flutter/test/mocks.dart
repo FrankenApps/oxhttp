@@ -1,6 +1,6 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:oxhttp/src/client/oxhttp_client.dart';
+import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/rust/api/client.dart';
@@ -15,7 +15,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
   /// Creates the mock and registers the fallback values for `any()` matchers.
   MockRustLibApi.createAndRegister() {
     registerFallbackValue(
-      rust_http.OxhttpRequest(
+      rust_http.OxHttpRequest(
         method: rust_http.HttpMethod(method: "GET"),
         url: '',
       ),
@@ -141,10 +141,10 @@ class MockRustLibApi extends Mock implements RustLibApi {
   }
 }
 
-/// A mock of [OxhttpClient], e.g. for the compatible clients.
-class MockOxhttpClient extends Mock implements OxhttpClient {
+/// A mock of [OxHttpClient], e.g. for the compatible clients.
+class MockOxHttpClient extends Mock implements OxHttpClient {
   /// Creates the mock and registers the fallback values for `any()` matchers.
-  MockOxhttpClient.createAndRegister() {
+  MockOxHttpClient.createAndRegister() {
     registerFallbackValue(HttpMethod.get);
   }
 
@@ -213,18 +213,18 @@ class FakeCancellationToken extends Fake
     implements rust_lib.CancellationToken {}
 
 /// Returns an unknown Rust error with [message].
-rust_error.OxhttpError fakeOxhttpError(String message) {
-  return rust_error.OxhttpError.oxhttpUnknownError(message);
+rust_error.OxHttpError fakeOxHttpError(String message) {
+  return rust_error.OxHttpError.oxHttpUnknownError(message);
 }
 
 /// Returns the Rust cancellation error.
-rust_error.OxhttpError fakeCancelError() {
-  return const rust_error.OxhttpError.oxhttpCancelError();
+rust_error.OxHttpError fakeCancelError() {
+  return const rust_error.OxHttpError.oxHttpCancelError();
 }
 
 /// Returns the URL of a captured [RustLibApi.crateApiHttpMakeHttpRequest] invocation.
 String _url(Invocation invocation) =>
-    (invocation.namedArguments[#request] as rust_http.OxhttpRequest).url;
+    (invocation.namedArguments[#request] as rust_http.OxHttpRequest).url;
 
 /// Ignores [url].
 void _noop(String url) {}

@@ -6,7 +6,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of custom DNS resolution.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -41,7 +41,7 @@ class _MyAppState extends State<MyApp> {
                 onPressed: () async {
                   try {
                     counter++;
-                    final res = await Oxhttp.get(
+                    final res = await OxHttp.get(
                       'http://portquiz.net:8080',
                       settings: ClientSettings(
                         dnsSettings: DnsSettings.dynamic(

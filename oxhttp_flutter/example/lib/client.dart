@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
-/// Initializes oxhttp and starts the demo of requests with a reusable [OxhttpClient].
+/// Initializes oxhttp and starts the demo of requests with a reusable [OxHttpClient].
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
-/// The demo screen of requests with a reusable [OxhttpClient].
+/// The demo screen of requests with a reusable [OxHttpClient].
 class MyApp extends StatefulWidget {
   /// Creates the demo screen.
   const MyApp({super.key});
@@ -22,7 +22,7 @@ class MyApp extends StatefulWidget {
 /// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
   /// The client, created on the first request.
-  OxhttpClient? _client;
+  OxHttpClient? _client;
   /// The last response, shown below the button.
   HttpTextResponse? response;
 
@@ -40,7 +40,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    _client ??= await OxhttpClient.create();
+                    _client ??= await OxHttpClient.create();
 
                     final res = await _client!.get(
                       'https://api.restful-api.dev/objects',

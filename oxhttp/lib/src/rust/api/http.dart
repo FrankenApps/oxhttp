@@ -38,7 +38,7 @@ Future<void> cancelRunningRequests({required RequestClient client}) =>
 Future<HttpResponse> makeHttpRequest({
   RequestClient? client,
   ClientSettings? settings,
-  required OxhttpRequest request,
+  required OxHttpRequest request,
   required HttpExpectBody expectBody,
   CancellationToken? cancelToken,
 }) => RustLib.instance.api.crateApiHttpMakeHttpRequest(
@@ -57,9 +57,9 @@ Future<HttpResponse> makeHttpRequest({
 Stream<Uint8List> makeHttpRequestReceiveStream({
   RequestClient? client,
   ClientSettings? settings,
-  required OxhttpRequest request,
+  required OxHttpRequest request,
   required FutureOr<void> Function(HttpResponse) onResponse,
-  required FutureOr<void> Function(OxhttpError) onError,
+  required FutureOr<void> Function(OxHttpError) onError,
   CancellationToken? cancelToken,
 }) => RustLib.instance.api.crateApiHttpMakeHttpRequestReceiveStream(
   client: client,
@@ -89,7 +89,7 @@ sealed class HttpBody with _$HttpBody {
   /// A binary body.
   const factory HttpBody.bytes(Uint8List field0) = HttpBody_Bytes;
 
-  /// A body streamed from Dart through `OxhttpRequest::body_stream`.
+  /// A body streamed from Dart through `OxHttpRequest::body_stream`.
   const factory HttpBody.bytesStream() = HttpBody_BytesStream;
 
   /// An `application/x-www-form-urlencoded` body.
@@ -298,7 +298,7 @@ sealed class MultipartValue with _$MultipartValue {
 
 /// What to send: everything about a request except the client that sends it and how
 /// the response is received.
-class OxhttpRequest {
+class OxHttpRequest {
   /// The request method.
   final HttpMethod method;
 
@@ -317,7 +317,7 @@ class OxhttpRequest {
   /// The chunks of the body if `body` is `HttpBody::BytesStream`.
   final Dart2RustStreamReceiver? bodyStream;
 
-  const OxhttpRequest({
+  const OxHttpRequest({
     required this.method,
     required this.url,
     this.query,
@@ -338,7 +338,7 @@ class OxhttpRequest {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is OxhttpRequest &&
+      other is OxHttpRequest &&
           runtimeType == other.runtimeType &&
           method == other.method &&
           url == other.url &&

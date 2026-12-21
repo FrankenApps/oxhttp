@@ -53,18 +53,18 @@ class SequentialInterceptor extends Interceptor {
 
   /// Runs [Interceptor.onError] of each interceptor until one stops or resolves.
   @override
-  Future<InterceptorResult<OxhttpException>> onError(
-    OxhttpException exception,
+  Future<InterceptorResult<OxHttpException>> onError(
+    OxHttpException exception,
   ) async {
-    OxhttpException tempException = exception;
+    OxHttpException tempException = exception;
     for (final interceptor in interceptors) {
       final result = await interceptor.onError(tempException);
       switch (result) {
-        case InterceptorNextResult<OxhttpException>():
+        case InterceptorNextResult<OxHttpException>():
           tempException = result.value ?? tempException;
-        case InterceptorStopResult<OxhttpException>():
+        case InterceptorStopResult<OxHttpException>():
           return Interceptor.stop(result.value ?? tempException);
-        case InterceptorResolveResult<OxhttpException>():
+        case InterceptorResolveResult<OxHttpException>():
           return result;
       }
     }

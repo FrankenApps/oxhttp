@@ -40,7 +40,7 @@ void main() {
     final cancelRequests = mockCancellableResponse();
 
     final abort = Completer<void>();
-    final responseFuture = Oxhttp.get(
+    final responseFuture = OxHttp.get(
       'http://localhost:8080',
       abortTrigger: abort.future,
     );
@@ -48,7 +48,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     abort.complete();
 
-    await expectLater(responseFuture, throwsA(isA<OxhttpCancelException>()));
+    await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
     expect(cancelRequests(), 1);
   });
 
@@ -58,13 +58,13 @@ void main() {
       final cancelRequests = mockCancellableResponse();
 
       final abort = Completer<void>();
-      final responseFuture = Oxhttp.get(
+      final responseFuture = OxHttp.get(
         'http://localhost:8080',
         abortTrigger: abort.future,
       );
       abort.complete();
 
-      await expectLater(responseFuture, throwsA(isA<OxhttpCancelException>()));
+      await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
       expect(cancelRequests(), 1);
     },
   );
@@ -75,8 +75,8 @@ void main() {
     final abort = Completer<void>()..complete();
 
     await expectLater(
-      Oxhttp.get('http://localhost:8080', abortTrigger: abort.future),
-      throwsA(isA<OxhttpCancelException>()),
+      OxHttp.get('http://localhost:8080', abortTrigger: abort.future),
+      throwsA(isA<OxHttpCancelException>()),
     );
     expect(cancelRequests(), 1);
   });
@@ -85,11 +85,11 @@ void main() {
     final cancelRequests = mockCancellableResponse();
 
     final abort = Completer<void>();
-    final first = Oxhttp.get(
+    final first = OxHttp.get(
       'http://localhost:8080/a',
       abortTrigger: abort.future,
     );
-    final second = Oxhttp.get(
+    final second = OxHttp.get(
       'http://localhost:8080/b',
       abortTrigger: abort.future,
     );
@@ -97,8 +97,8 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     abort.complete();
 
-    await expectLater(first, throwsA(isA<OxhttpCancelException>()));
-    await expectLater(second, throwsA(isA<OxhttpCancelException>()));
+    await expectLater(first, throwsA(isA<OxHttpCancelException>()));
+    await expectLater(second, throwsA(isA<OxHttpCancelException>()));
     expect(cancelRequests(), 2);
   });
 
@@ -108,7 +108,7 @@ void main() {
       final cancelRequests = mockCancellableResponse();
 
       final abort = Completer<void>();
-      final responseFuture = Oxhttp.get(
+      final responseFuture = OxHttp.get(
         'http://localhost:8080',
         abortTrigger: abort.future,
       );
@@ -116,7 +116,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       abort.completeError(StateError('aborted'));
 
-      await expectLater(responseFuture, throwsA(isA<OxhttpCancelException>()));
+      await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
       expect(cancelRequests(), 1);
     },
   );
@@ -124,7 +124,7 @@ void main() {
   test('Should not cancel request without a trigger', () async {
     final cancelRequests = mockCancellableResponse();
 
-    final response = await Oxhttp.get('http://localhost:8080');
+    final response = await OxHttp.get('http://localhost:8080');
 
     expect(response.body, 'Hello, world!');
     expect(cancelRequests(), 0);
@@ -141,12 +141,12 @@ void main() {
     clearInteractions(mockApi);
 
     final abort = Completer<void>();
-    final responseFuture = Oxhttp.get(
+    final responseFuture = OxHttp.get(
       'http://localhost:8080',
       abortTrigger: abort.future,
     );
     abort.complete();
-    await expectLater(responseFuture, throwsA(isA<OxhttpCancelException>()));
+    await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
 
     final passed = verify(
       () => mockApi.crateApiHttpMakeHttpRequest(
@@ -167,7 +167,7 @@ void main() {
     mockCancellableResponse();
     clearInteractions(mockApi);
 
-    await Oxhttp.get('http://localhost:8080');
+    await OxHttp.get('http://localhost:8080');
 
     final passed =
         verify(

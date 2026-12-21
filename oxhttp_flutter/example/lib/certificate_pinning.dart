@@ -6,7 +6,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of certificate pinning with custom root certificates.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -38,7 +38,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final res = await Oxhttp.get(
+                    final res = await OxHttp.get(
                       'https://example.com',
                       settings: const ClientSettings(
                         tlsSettings: TlsSettings(

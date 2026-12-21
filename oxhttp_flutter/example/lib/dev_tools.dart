@@ -10,7 +10,7 @@ import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
 /// Initializes oxhttp and starts the demo of requests shown in the DevTools Network tab.
 Future<void> main() async {
-  await Oxhttp.init();
+  await OxHttp.init();
   runApp(const MyApp());
 }
 
@@ -42,7 +42,7 @@ class _MyAppState extends State<MyApp> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final res = await Oxhttp.post(
+                    final res = await OxHttp.post(
                       'https://reqres.in/api/users',
                       body: const HttpBody.json({
                         'name': 'morpheus',
@@ -57,12 +57,12 @@ class _MyAppState extends State<MyApp> {
                     print(st);
                   }
                 },
-                child: const Text('Oxhttp Test'),
+                child: const Text('OxHttp Test'),
               ),
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final res = await Oxhttp.post(
+                    final res = await OxHttp.post(
                       'https://reqres.ina/api/users',
                       body: const HttpBody.json({
                         'name': 'morpheus',
@@ -77,12 +77,12 @@ class _MyAppState extends State<MyApp> {
                     print(st);
                   }
                 },
-                child: const Text('Oxhttp Connection Error Test'),
+                child: const Text('OxHttp Connection Error Test'),
               ),
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final res = await Oxhttp.post(
+                    final res = await OxHttp.post(
                       'https://reqres.in/aapi/users',
                       body: const HttpBody.json({
                         'name': 'morpheus',
@@ -97,7 +97,7 @@ class _MyAppState extends State<MyApp> {
                     print(st);
                   }
                 },
-                child: const Text('Oxhttp 404 Error Test'),
+                child: const Text('OxHttp 404 Error Test'),
               ),
               ElevatedButton(
                 onPressed: () async {

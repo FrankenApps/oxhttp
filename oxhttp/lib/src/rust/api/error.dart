@@ -13,36 +13,36 @@ part 'error.freezed.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`, `fmt`
 
 @freezed
-sealed class OxhttpError with _$OxhttpError implements FrbException {
-  const OxhttpError._();
+sealed class OxHttpError with _$OxHttpError implements FrbException {
+  const OxHttpError._();
 
   /// The request was cancelled.
-  const factory OxhttpError.oxhttpCancelError() = OxhttpError_OxhttpCancelError;
+  const factory OxHttpError.oxHttpCancelError() = OxHttpError_OxHttpCancelError;
 
   /// The request timed out.
-  const factory OxhttpError.oxhttpTimeoutError() =
-      OxhttpError_OxhttpTimeoutError;
+  const factory OxHttpError.oxHttpTimeoutError() =
+      OxHttpError_OxHttpTimeoutError;
 
   /// Following a redirect failed, e.g. the redirect limit was exceeded.
-  const factory OxhttpError.oxhttpRedirectError() =
-      OxhttpError_OxhttpRedirectError;
+  const factory OxHttpError.oxHttpRedirectError() =
+      OxHttpError_OxHttpRedirectError;
 
   /// The server responded with a 4xx or 5xx status: status code, headers and body.
-  const factory OxhttpError.oxhttpStatusCodeError(
+  const factory OxHttpError.oxHttpStatusCodeError(
     int field0,
     List<(String, String)> field1,
     HttpResponseBody field2,
-  ) = OxhttpError_OxhttpStatusCodeError;
+  ) = OxHttpError_OxHttpStatusCodeError;
 
   /// The server certificate was rejected.
-  const factory OxhttpError.oxhttpInvalidCertificateError(String field0) =
-      OxhttpError_OxhttpInvalidCertificateError;
+  const factory OxHttpError.oxHttpInvalidCertificateError(String field0) =
+      OxHttpError_OxHttpInvalidCertificateError;
 
   /// The connection could not be established.
-  const factory OxhttpError.oxhttpConnectionError(String field0) =
-      OxhttpError_OxhttpConnectionError;
+  const factory OxHttpError.oxHttpConnectionError(String field0) =
+      OxHttpError_OxHttpConnectionError;
 
   /// Any other error.
-  const factory OxhttpError.oxhttpUnknownError(String field0) =
-      OxhttpError_OxhttpUnknownError;
+  const factory OxHttpError.oxHttpUnknownError(String field0) =
+      OxHttpError_OxHttpUnknownError;
 }

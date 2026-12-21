@@ -22,13 +22,13 @@ void main() {
       onAnswer: (_) {
         requestCount++;
         if (requestCount == 1) {
-          throw const rust_error.OxhttpError_OxhttpUnknownError('Failed 123');
+          throw const rust_error.OxHttpError_OxHttpUnknownError('Failed 123');
         }
       },
     );
 
-    OxhttpException? exceptionInBeforeRetry;
-    final response = await Oxhttp.post(
+    OxHttpException? exceptionInBeforeRetry;
+    final response = await OxHttp.post(
       'https://example.com',
       interceptors: [
         RetryInterceptor(
@@ -43,7 +43,7 @@ void main() {
     expect(response.body, 'Retried!');
     expect(requestCount, 2);
     expect(
-      (exceptionInBeforeRetry as OxhttpUnknownException).message,
+      (exceptionInBeforeRetry as OxHttpUnknownException).message,
       'Failed 123',
     );
   });
@@ -55,14 +55,14 @@ void main() {
       onAnswer: (_) {
         requestCount++;
         if (requestCount == 1) {
-          throw const rust_error.OxhttpError_OxhttpUnknownError('Failed 222');
+          throw const rust_error.OxHttpError_OxHttpUnknownError('Failed 222');
         }
       },
     );
 
-    OxhttpException? exceptionInBeforeRetry;
+    OxHttpException? exceptionInBeforeRetry;
     int secondInterceptorCalled = 0;
-    final response = await Oxhttp.post(
+    final response = await OxHttp.post(
       'https://example.com',
       interceptors: [
         RetryInterceptor(
@@ -83,7 +83,7 @@ void main() {
     expect(response.body, 'Retried!');
     expect(requestCount, 2);
     expect(
-      (exceptionInBeforeRetry as OxhttpUnknownException).message,
+      (exceptionInBeforeRetry as OxHttpUnknownException).message,
       'Failed 222',
     );
     expect(secondInterceptorCalled, 1);
@@ -96,16 +96,16 @@ void main() {
       onAnswer: (_) {
         requestCount++;
         if (requestCount <= 2) {
-          throw const rust_error.OxhttpError_OxhttpUnknownError('Failed 111');
+          throw const rust_error.OxHttpError_OxHttpUnknownError('Failed 111');
         }
       },
     );
 
-    OxhttpException? exceptionInBeforeRetry;
+    OxHttpException? exceptionInBeforeRetry;
     Object? exceptionInCatch;
     HttpTextResponse? response;
     try {
-      response = await Oxhttp.post(
+      response = await OxHttp.post(
         'https://example.com',
         interceptors: [
           RetryInterceptor(
@@ -123,11 +123,11 @@ void main() {
     expect(response, null);
     expect(requestCount, 2);
     expect(
-      (exceptionInBeforeRetry as OxhttpUnknownException).message,
+      (exceptionInBeforeRetry as OxHttpUnknownException).message,
       'Failed 111',
     );
     expect(
-      (exceptionInCatch as OxhttpUnknownException).message,
+      (exceptionInCatch as OxHttpUnknownException).message,
       'Failed 111',
     );
   });
@@ -139,13 +139,13 @@ void main() {
       onAnswer: (_) {
         requestCount++;
         if (requestCount <= 2) {
-          throw const rust_error.OxhttpError_OxhttpUnknownError('Failed 456');
+          throw const rust_error.OxHttpError_OxHttpUnknownError('Failed 456');
         }
       },
     );
 
-    OxhttpException? exceptionInBeforeRetry;
-    final response = await Oxhttp.post(
+    OxHttpException? exceptionInBeforeRetry;
+    final response = await OxHttp.post(
       'https://example.com',
       interceptors: [
         RetryInterceptor(
@@ -161,7 +161,7 @@ void main() {
     expect(response.body, 'Retried!');
     expect(requestCount, 3);
     expect(
-      (exceptionInBeforeRetry as OxhttpUnknownException).message,
+      (exceptionInBeforeRetry as OxHttpUnknownException).message,
       'Failed 456',
     );
   });
@@ -179,7 +179,7 @@ void main() {
             3 => 403,
             _ => 999, // not reached
           };
-          throw rust_error.OxhttpError_OxhttpStatusCodeError(
+          throw rust_error.OxHttpError_OxHttpStatusCodeError(
             statusCode,
             [],
             const rust_http.HttpResponseBody_Text(''),
@@ -188,12 +188,12 @@ void main() {
       },
     );
 
-    final observedExceptionsInInterceptor = <OxhttpStatusCodeException>[];
+    final observedExceptionsInInterceptor = <OxHttpStatusCodeException>[];
 
     final retry = RetryInterceptor(
       maxRetries: 99,
       shouldRetry: (response, exception) {
-        if (exception is OxhttpStatusCodeException) {
+        if (exception is OxHttpStatusCodeException) {
           observedExceptionsInInterceptor.add(exception);
           return exception.statusCode == 403;
         }
@@ -206,7 +206,7 @@ void main() {
     HttpTextResponse? res;
 
     try {
-      res = await Oxhttp.post('https://example.com', interceptors: [retry]);
+      res = await OxHttp.post('https://example.com', interceptors: [retry]);
     } catch (e) {
       exceptionInCatch = e;
     }
@@ -214,12 +214,12 @@ void main() {
     expect(res?.body, null);
     expect(requestCount, 1);
     expect(
-      (exceptionInCatch as OxhttpStatusCodeException).statusCode,
+      (exceptionInCatch as OxHttpStatusCodeException).statusCode,
       400,
     );
 
     try {
-      res = await Oxhttp.post('https://example.com', interceptors: [retry]);
+      res = await OxHttp.post('https://example.com', interceptors: [retry]);
     } catch (e) {
       exceptionInCatch = e;
     }
@@ -228,7 +228,7 @@ void main() {
     expect(requestCount, 2);
     expect(
       exceptionInCatch,
-      isA<OxhttpStatusCodeException>().having(
+      isA<OxHttpStatusCodeException>().having(
         (e) => e.statusCode,
         'statusCode',
         401,
@@ -238,7 +238,7 @@ void main() {
     exceptionInCatch = null;
 
     try {
-      res = await Oxhttp.post('https://example.com', interceptors: [retry]);
+      res = await OxHttp.post('https://example.com', interceptors: [retry]);
     } catch (e) {
       exceptionInCatch = e;
     }

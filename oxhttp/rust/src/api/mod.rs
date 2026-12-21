@@ -6,4 +6,4 @@ pub mod http;
 pub mod init;
 pub mod log;
 pub mod stream;
-pub mod websocket;
+pub mod web_socket;
