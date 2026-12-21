@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/client.dart';
+import 'api/cookie.dart';
 import 'api/error.dart';
 import 'api/http.dart';
 import 'api/stream.dart';
@@ -229,6 +230,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientSettings dco_decode_box_autoadd_client_settings(dynamic raw);
 
   @protected
+  CookieSameSite dco_decode_box_autoadd_cookie_same_site(dynamic raw);
+
+  @protected
   CookieSettings dco_decode_box_autoadd_cookie_settings(dynamic raw);
 
   @protected
@@ -242,6 +246,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   HttpResponseBody dco_decode_box_autoadd_http_response_body(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
   MultipartPayload dco_decode_box_autoadd_multipart_payload(dynamic raw);
@@ -278,6 +285,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClientSettings dco_decode_client_settings(dynamic raw);
+
+  @protected
+  CookieSameSite dco_decode_cookie_same_site(dynamic raw);
 
   @protected
   CookieSettings dco_decode_cookie_settings(dynamic raw);
@@ -347,6 +357,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
+  List<StoredCookie> dco_decode_list_stored_cookie(dynamic raw);
+
+  @protected
   MultipartItem dco_decode_multipart_item(dynamic raw);
 
   @protected
@@ -386,6 +399,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientSettings? dco_decode_opt_box_autoadd_client_settings(dynamic raw);
 
   @protected
+  CookieSameSite? dco_decode_opt_box_autoadd_cookie_same_site(dynamic raw);
+
+  @protected
   CookieSettings? dco_decode_opt_box_autoadd_cookie_settings(dynamic raw);
 
   @protected
@@ -393,6 +409,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   HttpHeaders? dco_decode_opt_box_autoadd_http_headers(dynamic raw);
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
   ProxySettings? dco_decode_opt_box_autoadd_proxy_settings(dynamic raw);
@@ -447,6 +466,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StaticDnsSettings dco_decode_static_dns_settings(dynamic raw);
+
+  @protected
+  StoredCookie dco_decode_stored_cookie(dynamic raw);
 
   @protected
   TimeoutSettings dco_decode_timeout_settings(dynamic raw);
@@ -647,6 +669,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CookieSameSite sse_decode_box_autoadd_cookie_same_site(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CookieSettings sse_decode_box_autoadd_cookie_settings(
     SseDeserializer deserializer,
   );
@@ -664,6 +691,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HttpResponseBody sse_decode_box_autoadd_http_response_body(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   MultipartPayload sse_decode_box_autoadd_multipart_payload(
@@ -714,6 +744,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClientSettings sse_decode_client_settings(SseDeserializer deserializer);
+
+  @protected
+  CookieSameSite sse_decode_cookie_same_site(SseDeserializer deserializer);
 
   @protected
   CookieSettings sse_decode_cookie_settings(SseDeserializer deserializer);
@@ -787,6 +820,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<StoredCookie> sse_decode_list_stored_cookie(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MultipartItem sse_decode_multipart_item(SseDeserializer deserializer);
 
   @protected
@@ -832,6 +870,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CookieSameSite? sse_decode_opt_box_autoadd_cookie_same_site(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CookieSettings? sse_decode_opt_box_autoadd_cookie_settings(
     SseDeserializer deserializer,
   );
@@ -843,6 +886,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HttpHeaders? sse_decode_opt_box_autoadd_http_headers(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   ProxySettings? sse_decode_opt_box_autoadd_proxy_settings(
@@ -917,6 +963,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StaticDnsSettings sse_decode_static_dns_settings(
     SseDeserializer deserializer,
   );
+
+  @protected
+  StoredCookie sse_decode_stored_cookie(SseDeserializer deserializer);
 
   @protected
   TimeoutSettings sse_decode_timeout_settings(SseDeserializer deserializer);
@@ -1175,6 +1224,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_cookie_same_site(
+    CookieSameSite self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_cookie_settings(
     CookieSettings self,
     SseSerializer serializer,
@@ -1201,6 +1256,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_http_response_body(
     HttpResponseBody self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
     SseSerializer serializer,
   );
 
@@ -1270,6 +1331,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_client_settings(
     ClientSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_cookie_same_site(
+    CookieSameSite self,
     SseSerializer serializer,
   );
 
@@ -1367,6 +1434,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_stored_cookie(
+    List<StoredCookie> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_multipart_item(MultipartItem self, SseSerializer serializer);
 
   @protected
@@ -1424,6 +1497,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_cookie_same_site(
+    CookieSameSite? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_cookie_settings(
     CookieSettings? self,
     SseSerializer serializer,
@@ -1438,6 +1517,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_http_headers(
     HttpHeaders? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
     SseSerializer serializer,
   );
 
@@ -1534,6 +1619,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     StaticDnsSettings self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_stored_cookie(StoredCookie self, SseSerializer serializer);
 
   @protected
   void sse_encode_timeout_settings(

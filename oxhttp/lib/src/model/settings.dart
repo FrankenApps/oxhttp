@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import 'package:oxhttp/src/client/cookies.dart';
+import 'package:oxhttp/src/model/cookie.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
@@ -109,22 +111,34 @@ class ClientSettings {
 /// Used to configure Cookie handling.
 class CookieSettings {
   /// Automatically store cookies sent with a
-  /// [Set-Cookie](https://mdn.io/docs/en-US/Headers/Set-Cookie) header.
+  /// [Set-Cookie](https://mdn.io/docs/en-US/Headers/Set-Cookie) header
+  /// and send them with later requests.
   ///
-  /// Uses the default Cookie
-  /// [`Jar`](https://docs.rs/reqwest/latest/reqwest/cookie/struct.Jar.html)
-  /// provided by reqwest.
+  /// The cookies are kept in memory for the lifetime of the client.
+  /// Use `OxhttpClient.getCookies` to read them, e.g. to persist them,
+  /// and [cookies] to supply them to a new client.
   final bool storeCookies;
 
-  const CookieSettings({this.storeCookies = true});
+  /// The cookies the client starts with, e.g. cookies returned by
+  /// `OxhttpClient.getCookies` of a previous client.
+  ///
+  /// Expired cookies are ignored. Only used if [storeCookies] is true.
+  /// Creating the client throws an [ArgumentError] for a cookie with an
+  /// invalid domain or path.
+  final List<OxhttpCookie> cookies;
 
-  const CookieSettings._none() : storeCookies = false;
+  const CookieSettings({this.storeCookies = true, this.cookies = const []});
+
+  const CookieSettings._none() : storeCookies = false, cookies = const [];
 
   /// Disables any Cookie store and completly ignores Cookies.
   const factory CookieSettings.none() = CookieSettings._none;
 
-  CookieSettings copyWith({bool? storeCookies}) {
-    return CookieSettings(storeCookies: storeCookies ?? this.storeCookies);
+  CookieSettings copyWith({bool? storeCookies, List<OxhttpCookie>? cookies}) {
+    return CookieSettings(
+      storeCookies: storeCookies ?? this.storeCookies,
+      cookies: cookies ?? this.cookies,
+    );
   }
 }
 
@@ -406,7 +420,10 @@ extension ClientSettingsExt on ClientSettings {
 
 extension on CookieSettings {
   rust_client.CookieSettings _toRustType() {
-    return rust_client.CookieSettings(storeCookies: storeCookies);
+    return rust_client.CookieSettings(
+      storeCookies: storeCookies,
+      cookies: storeCookies ? cookies.map(toStoredCookie).toList() : const [],
+    );
   }
 }
 

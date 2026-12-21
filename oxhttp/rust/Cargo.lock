@@ -1341,6 +1341,8 @@ name = "oxhttp"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cookie",
+ "cookie_store",
  "flutter_rust_bridge",
  "futures-util",
  "jni",

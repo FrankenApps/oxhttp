@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'cookie.dart';
 import 'http.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -109,17 +110,21 @@ class ClientSettings {
 class CookieSettings {
   final bool storeCookies;
 
-  const CookieSettings({required this.storeCookies});
+  /// Cookies to start with, e.g. cookies persisted from a previous client.
+  final List<StoredCookie> cookies;
+
+  const CookieSettings({required this.storeCookies, required this.cookies});
 
   @override
-  int get hashCode => storeCookies.hashCode;
+  int get hashCode => storeCookies.hashCode ^ cookies.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is CookieSettings &&
           runtimeType == other.runtimeType &&
-          storeCookies == other.storeCookies;
+          storeCookies == other.storeCookies &&
+          cookies == other.cookies;
 }
 
 class CustomProxy {

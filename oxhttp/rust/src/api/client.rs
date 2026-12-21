@@ -1,5 +1,7 @@
+use crate::api::cookie::StoredCookie;
 use crate::api::error::OxhttpError;
 use crate::api::http::HttpVersionPref;
+use crate::utils::cookie_jar::CookieJar;
 use crate::utils::socket_addr::SocketAddrDigester;
 use chrono::Duration;
 use flutter_rust_bridge::{frb, DartFnFuture};
@@ -25,6 +27,8 @@ pub struct ClientSettings {
 
 pub struct CookieSettings {
     pub store_cookies: bool,
+    /// Cookies to start with, e.g. cookies persisted from a previous client.
+    pub cookies: Vec<StoredCookie>,
 }
 
 pub enum ProxySettings {
@@ -122,6 +126,9 @@ pub struct RequestClient {
 
     /// A token that can be used to cancel all requests made by this client.
     pub(crate) cancel_token: CancellationToken,
+
+    /// The cookie jar, if cookies are stored. Shared with the `reqwest` client.
+    pub(crate) cookie_jar: Option<Arc<CookieJar>>,
 }
 
 impl RequestClient {
@@ -135,6 +142,7 @@ impl RequestClient {
 }
 
 fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
+    let mut cookie_jar = None;
     let client: reqwest::Client = {
         let mut client = reqwest::Client::builder();
         if let Some(proxy_settings) = settings.proxy_settings {
@@ -149,7 +157,15 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
         }
 
         if let Some(cookie_settings) = settings.cookie_settings {
-            client = client.cookie_store(cookie_settings.store_cookies);
+            if cookie_settings.store_cookies {
+                // Our own jar instead of reqwest's `Jar`, which cannot be read.
+                let jar = Arc::new(
+                    CookieJar::new(cookie_settings.cookies)
+                        .map_err(OxhttpError::OxhttpUnknownError)?,
+                );
+                client = client.cookie_provider(jar.clone());
+                cookie_jar = Some(jar);
+            }
         }
 
         if let Some(redirect_settings) = settings.redirect_settings {
@@ -328,6 +344,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
         http_version_pref: settings.http_version_pref,
         throw_on_status_code: settings.throw_on_status_code,
         cancel_token: CancellationToken::new(),
+        cookie_jar,
     })
 }
 

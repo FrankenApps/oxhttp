@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1992227029;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 706550264;
 
 // Section: executor
 
@@ -400,6 +400,56 @@ fn wire__crate__api__stream__create_stream_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__cookie__get_cookies_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_cookies",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_client = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RequestClient>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let mut api_client_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_client,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_client_guard = Some(api_client.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_client_guard = api_client_guard.unwrap();
+                    let output_ok = crate::api::cookie::get_cookies(&*api_client_guard)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -1303,12 +1353,27 @@ impl SseDecode for crate::api::client::ClientSettings {
     }
 }
 
+impl SseDecode for crate::api::cookie::CookieSameSite {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::cookie::CookieSameSite::Strict,
+            1 => crate::api::cookie::CookieSameSite::Lax,
+            2 => crate::api::cookie::CookieSameSite::None,
+            _ => unreachable!("Invalid variant for CookieSameSite: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::client::CookieSettings {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_storeCookies = <bool>::sse_decode(deserializer);
+        let mut var_cookies = <Vec<crate::api::cookie::StoredCookie>>::sse_decode(deserializer);
         return crate::api::client::CookieSettings {
             store_cookies: var_storeCookies,
+            cookies: var_cookies,
         };
     }
 }
@@ -1579,6 +1644,18 @@ impl SseDecode for Vec<(String, String)> {
     }
 }
 
+impl SseDecode for Vec<crate::api::cookie::StoredCookie> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::cookie::StoredCookie>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for crate::api::http::MultipartItem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1707,6 +1784,19 @@ impl SseDecode for Option<crate::api::client::ClientSettings> {
     }
 }
 
+impl SseDecode for Option<crate::api::cookie::CookieSameSite> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::cookie::CookieSameSite>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::client::CookieSettings> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1736,6 +1826,17 @@ impl SseDecode for Option<crate::api::http::HttpHeaders> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::http::HttpHeaders>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i64>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -1980,6 +2081,33 @@ impl SseDecode for crate::api::client::StaticDnsSettings {
     }
 }
 
+impl SseDecode for crate::api::cookie::StoredCookie {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_value = <String>::sse_decode(deserializer);
+        let mut var_domain = <String>::sse_decode(deserializer);
+        let mut var_hostOnly = <bool>::sse_decode(deserializer);
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_secure = <bool>::sse_decode(deserializer);
+        let mut var_httpOnly = <bool>::sse_decode(deserializer);
+        let mut var_sameSite =
+            <Option<crate::api::cookie::CookieSameSite>>::sse_decode(deserializer);
+        let mut var_expires = <Option<i64>>::sse_decode(deserializer);
+        return crate::api::cookie::StoredCookie {
+            name: var_name,
+            value: var_value,
+            domain: var_domain,
+            host_only: var_hostOnly,
+            path: var_path,
+            secure: var_secure,
+            http_only: var_httpOnly,
+            same_site: var_sameSite,
+            expires: var_expires,
+        };
+    }
+}
+
 impl SseDecode for crate::api::client::TimeoutSettings {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2178,21 +2306,21 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         8 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__init__init_app_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__http__make_http_request_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__http__make_http_request_receive_stream_impl(
+        10 => wire__crate__api__init__init_app_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__http__make_http_request_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__http__make_http_request_receive_stream_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        12 => wire__crate__api__http__register_client_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__websocket__websocket_close_impl(port, ptr, rust_vec_len, data_len),
-        16 => {
+        13 => wire__crate__api__http__register_client_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__websocket__websocket_close_impl(port, ptr, rust_vec_len, data_len),
+        17 => {
             wire__crate__api__websocket__websocket_connect_impl(port, ptr, rust_vec_len, data_len)
         }
-        17 => wire__crate__api__websocket__websocket_listen_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__websocket__websocket_send_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__websocket__websocket_listen_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__websocket__websocket_send_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2211,9 +2339,10 @@ fn pde_ffi_dispatcher_sync_impl(
         7 => {
             wire__crate__api__client__create_static_resolver_sync_impl(ptr, rust_vec_len, data_len)
         }
-        13 => wire__crate__api__http__register_client_sync_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__websocket__websocket_abort_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__websocket__websocket_protocol_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__cookie__get_cookies_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__http__register_client_sync_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__websocket__websocket_abort_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__websocket__websocket_protocol_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2368,9 +2497,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::client::ClientSettings>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::cookie::CookieSameSite {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Strict => 0.into_dart(),
+            Self::Lax => 1.into_dart(),
+            Self::None => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::cookie::CookieSameSite
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::cookie::CookieSameSite>
+    for crate::api::cookie::CookieSameSite
+{
+    fn into_into_dart(self) -> crate::api::cookie::CookieSameSite {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::client::CookieSettings {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [self.store_cookies.into_into_dart().into_dart()].into_dart()
+        [
+            self.store_cookies.into_into_dart().into_dart(),
+            self.cookies.into_into_dart().into_dart(),
+        ]
+        .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
@@ -2817,6 +2972,34 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::client::StaticDnsSettings>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::cookie::StoredCookie {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+            self.domain.into_into_dart().into_dart(),
+            self.host_only.into_into_dart().into_dart(),
+            self.path.into_into_dart().into_dart(),
+            self.secure.into_into_dart().into_dart(),
+            self.http_only.into_into_dart().into_dart(),
+            self.same_site.into_into_dart().into_dart(),
+            self.expires.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::cookie::StoredCookie
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::cookie::StoredCookie>
+    for crate::api::cookie::StoredCookie
+{
+    fn into_into_dart(self) -> crate::api::cookie::StoredCookie {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::client::TimeoutSettings {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3217,10 +3400,28 @@ impl SseEncode for crate::api::client::ClientSettings {
     }
 }
 
+impl SseEncode for crate::api::cookie::CookieSameSite {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::cookie::CookieSameSite::Strict => 0,
+                crate::api::cookie::CookieSameSite::Lax => 1,
+                crate::api::cookie::CookieSameSite::None => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::client::CookieSettings {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.store_cookies, serializer);
+        <Vec<crate::api::cookie::StoredCookie>>::sse_encode(self.cookies, serializer);
     }
 }
 
@@ -3471,6 +3672,16 @@ impl SseEncode for Vec<(String, String)> {
     }
 }
 
+impl SseEncode for Vec<crate::api::cookie::StoredCookie> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::cookie::StoredCookie>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::http::MultipartItem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3580,6 +3791,16 @@ impl SseEncode for Option<crate::api::client::ClientSettings> {
     }
 }
 
+impl SseEncode for Option<crate::api::cookie::CookieSameSite> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::cookie::CookieSameSite>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::client::CookieSettings> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3606,6 +3827,16 @@ impl SseEncode for Option<crate::api::http::HttpHeaders> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::http::HttpHeaders>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i64>::sse_encode(value, serializer);
         }
     }
 }
@@ -3825,6 +4056,21 @@ impl SseEncode for crate::api::client::StaticDnsSettings {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <std::collections::HashMap<String, Vec<String>>>::sse_encode(self.overrides, serializer);
         <Option<String>>::sse_encode(self.fallback, serializer);
+    }
+}
+
+impl SseEncode for crate::api::cookie::StoredCookie {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.value, serializer);
+        <String>::sse_encode(self.domain, serializer);
+        <bool>::sse_encode(self.host_only, serializer);
+        <String>::sse_encode(self.path, serializer);
+        <bool>::sse_encode(self.secure, serializer);
+        <bool>::sse_encode(self.http_only, serializer);
+        <Option<crate::api::cookie::CookieSameSite>>::sse_encode(self.same_site, serializer);
+        <Option<i64>>::sse_encode(self.expires, serializer);
     }
 }
 

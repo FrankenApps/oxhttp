@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:meta/meta.dart';
+import 'package:oxhttp/src/client/cookies.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
+import 'package:oxhttp/src/model/cookie.dart';
 import 'package:oxhttp/src/model/cancel_token.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/request.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
+import 'package:oxhttp/src/rust/api/cookie.dart' as rust_cookie;
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 
 /// An HTTP client that is used to make requests.
@@ -81,6 +84,29 @@ class OxhttpClient {
       await rust.cancelRunningRequests(client: ref);
     }
     ref.dispose();
+  }
+
+  /// Returns the cookies stored by this client, e.g. to persist them.
+  /// Expired cookies are never returned. The order is unspecified.
+  ///
+  /// Supply them to a new client with `CookieSettings.cookies`.
+  ///
+  /// Requires `CookieSettings(storeCookies: true)`.
+  List<OxhttpCookie> getCookies() {
+    _checkCookieStore();
+    return rust_cookie.getCookies(client: ref).map(toOxhttpCookie).toList();
+  }
+
+  void _checkCookieStore() {
+    if (ref.isDisposed) {
+      throw StateError('The client is disposed');
+    }
+    if (settings.cookieSettings?.storeCookies != true) {
+      throw StateError(
+        'The client does not store cookies. '
+        'Enable it with CookieSettings(storeCookies: true).',
+      );
+    }
   }
 
   /// Makes an HTTP request.

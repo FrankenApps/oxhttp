@@ -785,8 +785,9 @@ final client = await OxhttpClient.create(
 
 ### ➤ Cookies
 
-It is possible to optionally activate automatic Cookie handling. This will store Cookies sent by the
-server in an ephemeral Cookie [`Jar`](https://docs.rs/reqwest/latest/reqwest/cookie/struct.Jar.html).
+It is possible to optionally activate automatic Cookie handling. The client then stores the cookies
+sent by the server with a [`Set-Cookie`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+header and sends them with later requests, following [RFC 6265](https://datatracker.ietf.org/doc/html/rfc6265).
 
 ```dart
 final client = await OxhttpClient.create(
@@ -795,6 +796,69 @@ final client = await OxhttpClient.create(
   ),
 );
 ```
+
+The cookies are kept in memory for the lifetime of the client. Read them with `getCookies()`:
+
+```dart
+final List<OxhttpCookie> cookies = client.getCookies();
+```
+
+Supply cookies when creating a client, e.g. cookies of a previous client or a token you obtained elsewhere:
+
+```dart
+final client = await OxhttpClient.create(
+  settings: ClientSettings(
+    cookieSettings: CookieSettings(
+      cookies: [
+        // Only sent to example.com itself.
+        const OxhttpCookie(name: 'theme', value: 'dark', domain: 'example.com'),
+        // Also sent to subdomains such as api.example.com.
+        OxhttpCookie(
+          name: 'session',
+          value: 'abc',
+          domain: 'example.com',
+          hostOnly: false,
+          path: '/',
+          secure: true,
+          httpOnly: true,
+          sameSite: CookieSameSite.lax,
+          expires: DateTime.now().add(const Duration(days: 30)),
+        ),
+      ],
+    ),
+  ),
+);
+```
+
+A cookie is host-only by default: it is only sent to its exact `domain`. With `hostOnly: false`, it is also
+sent to subdomains, like a cookie set with a `Domain` attribute. The `path` defaults to `/`, and cookies
+without `expires` are session cookies. Expired cookies are ignored, and invalid ones (e.g. a domain with
+a leading dot) make creating the client throw an `ArgumentError`.
+
+Persisting cookies is up to you. `OxhttpCookie` converts to and from JSON:
+
+```dart
+// Save, e.g. when the app is paused.
+final saved = jsonEncode(client.getCookies());
+
+// Restore, e.g. on the next app start.
+final cookies = [
+  for (final json in jsonDecode(saved) as List)
+    OxhttpCookie.fromJson(json as Map<String, Object?>),
+];
+final client = await OxhttpClient.create(
+  settings: ClientSettings(cookieSettings: CookieSettings(cookies: cookies)),
+);
+```
+
+Cookies often contain credentials such as session tokens, so keep them in secure storage
+([`flutter_secure_storage`](https://pub.dev/packages/flutter_secure_storage) is a recommendation).
+Restoring session cookies keeps them alive beyond the session; skip cookies with `isSessionCookie`
+if you do not want that.
+
+For the [compatible clients](#compatibility-layer), use the underlying client, e.g. `compatibleClient.client.getCookies()`.
+
+Checkout this [example](example/cookies.dart) for a complete example.
 
 ### ➤ User-Agent
 
