@@ -6,16 +6,42 @@ import 'package:oxhttp/src/rust/api/error.dart' as rust;
 import 'package:oxhttp/src/rust/api/http.dart' as rust_http;
 import 'package:oxhttp/src/util/http_header.dart';
 
-/// The base class for all exceptions thrown by the `oxhttp` library
-/// or by interceptors.
+/// The base class of the exceptions of the `oxhttp` library: request
+/// failures ([OxHttpException]), client creation failures
+/// ([OxHttpClientCreationException]) and WebSocket failures
+/// (`OxWebSocketException`).
+///
+/// Catch it to handle any of them.
+abstract class OxException implements Exception {
+  /// Base constructor for the exceptions of the library.
+  const OxException();
+}
+
+/// The base class for all exceptions thrown by requests of the `oxhttp`
+/// library or by interceptors.
 ///
 /// This class is not sealed to allow for custom exceptions.
-class OxHttpException {
+class OxHttpException extends OxException {
   /// The associated request when the exception was thrown.
   final HttpRequest request;
 
   /// Creates an exception for [request].
   const OxHttpException(this.request);
+}
+
+/// An exception thrown when a client cannot be created from its settings,
+/// e.g. because of an invalid proxy URL, certificate or DNS override.
+///
+/// Not an [OxHttpException]: it is thrown before there is any request.
+class OxHttpClientCreationException extends OxException {
+  /// A description of the cause, including the underlying error.
+  final String message;
+
+  /// Creates the exception with the cause [message].
+  const OxHttpClientCreationException(this.message);
+
+  @override
+  String toString() => '[$runtimeType] Failed to create the client: $message';
 }
 
 /// An exception thrown when a request is canceled.
@@ -173,3 +199,16 @@ OxHttpException parseError(HttpRequest request, rust.OxHttpError error) {
       OxHttpUnknownException(request, message),
   };
 }
+
+/// Converts an [error] of the Rust side while creating a client.
+@internal
+OxHttpClientCreationException parseClientCreationError(
+  rust.OxHttpError error,
+) => OxHttpClientCreationException(switch (error) {
+  rust.OxHttpError_OxHttpUnknownError(field0: final message) ||
+  rust.OxHttpError_OxHttpConnectionError(field0: final message) ||
+  rust.OxHttpError_OxHttpInvalidCertificateError(
+    field0: final message,
+  ) => message,
+  _ => '$error',
+});

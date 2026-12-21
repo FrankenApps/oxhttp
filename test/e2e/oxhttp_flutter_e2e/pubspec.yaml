@@ -1,0 +1,27 @@
+name: oxhttp_flutter_e2e
+description: Runs the oxhttp end-to-end tests of ../oxhttp_e2e with oxhttp_flutter on Android and iOS.
+publish_to: none
+resolution: workspace
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  oxhttp_e2e:
+    path: ../oxhttp_e2e
+  oxhttp_flutter:
+    path: ../../../oxhttp_flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

@@ -23,6 +23,11 @@
 - **BREAKING**: Replaced `CancelToken` with `abortTrigger` (a `Future<void>`), matching `Abortable` of the `http` package. Complete the future, e.g. of a `Completer<void>`, to cancel; one trigger still cancels every request it is passed to.
 - `RetryInterceptor`: completing the `abortTrigger` during the retry delay now cancels at once instead of after the delay.
 - Requests with an `abortTrigger` no longer wait for a round trip to Dart before they are sent.
+- HTTP/3: certificate errors now throw `OxHttpInvalidCertificateException` instead of `OxHttpUnknownException`.
+- `ClientSettings.copyWith` no longer ignores explicit default constants such as `const TlsSettings()`, `const CookieSettings.none()` or `const ProxySettings.noProxy()`.
+- `OxHttpClient.create` and `createSync` throw an `OxHttpClientCreationException` with the cause for settings that cannot be applied (e.g. an invalid proxy URL, certificate or DNS override) instead of the internal Rust error type.
+- Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
+- Android: `RootCertSource.platform` with `trustedRootCertificates` now trusts the platform roots plus the custom roots instead of failing to create the client.
 
 ## 0.18.0
 

@@ -19,6 +19,7 @@ export 'src/interceptor/retry_interceptor.dart';
 export 'src/model/cookie.dart' show OxHttpCookie, CookieSameSite;
 export 'src/model/exception.dart'
     show
+        OxException,
         OxHttpException,
         OxHttpCancelException,
         OxHttpTimeoutException,
@@ -27,6 +28,7 @@ export 'src/model/exception.dart'
         OxHttpInvalidCertificateException,
         OxHttpConnectionException,
         OxHttpClientDisposedException,
+        OxHttpClientCreationException,
         OxHttpInterceptorException,
         OxHttpUnknownException;
 export 'src/model/header.dart';

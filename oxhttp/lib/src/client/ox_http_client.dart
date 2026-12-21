@@ -4,12 +4,14 @@ import 'package:meta/meta.dart';
 import 'package:oxhttp/src/client/cookies.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/cookie.dart';
+import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/request.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
 import 'package:oxhttp/src/rust/api/cookie.dart' as rust_cookie;
+import 'package:oxhttp/src/rust/api/error.dart' as rust_error;
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 
 /// An HTTP client that is used to make requests.
@@ -35,12 +37,21 @@ class OxHttpClient {
 
   /// Creates a new HTTP client asynchronously.
   /// Use this method if your app is already running to avoid blocking the UI.
+  ///
+  /// Throws an [OxHttpClientCreationException] if the [settings] cannot be
+  /// applied, e.g. an invalid proxy URL or certificate.
   static Future<OxHttpClient> create({
     ClientSettings? settings,
     List<Interceptor>? interceptors,
   }) async {
     settings ??= const ClientSettings();
-    final ref = await rust.registerClient(settings: settings.toRustType());
+    final rustSettings = settings.toRustType();
+    final rust_client.RequestClient ref;
+    try {
+      ref = await rust.registerClient(settings: rustSettings);
+    } on rust_error.OxHttpError catch (e, st) {
+      Error.throwWithStackTrace(parseClientCreationError(e), st);
+    }
     return OxHttpClient._(
       settings: settings,
       interceptor: parseInterceptorList(interceptors),
@@ -51,12 +62,21 @@ class OxHttpClient {
   /// Creates a new HTTP client synchronously.
   /// Use this method if your app is starting up to simplify the code
   /// that might arise by using async/await.
+  ///
+  /// Throws an [OxHttpClientCreationException] if the [settings] cannot be
+  /// applied, e.g. an invalid proxy URL or certificate.
   factory OxHttpClient.createSync({
     ClientSettings? settings,
     List<Interceptor>? interceptors,
   }) {
     settings ??= const ClientSettings();
-    final ref = rust.registerClientSync(settings: settings.toRustType());
+    final rustSettings = settings.toRustType();
+    final rust_client.RequestClient ref;
+    try {
+      ref = rust.registerClientSync(settings: rustSettings);
+    } on rust_error.OxHttpError catch (e, st) {
+      Error.throwWithStackTrace(parseClientCreationError(e), st);
+    }
     return OxHttpClient._(
       settings: settings,
       interceptor: parseInterceptorList(interceptors),

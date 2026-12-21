@@ -1,0 +1,2 @@
+# Network tests: allow more than the default 30 s, but still fail on hangs.
+timeout: 2x

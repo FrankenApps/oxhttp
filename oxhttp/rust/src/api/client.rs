@@ -309,8 +309,24 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             match tls_settings.root_cert_source {
                 RootCertSource::Platform => {
                     // Add custom certs if not empty, otherwise, keep platform verifier as is
+                    #[cfg(not(target_os = "android"))]
                     if !custom_certs.is_empty() {
                         client = client.tls_certs_merge(custom_certs);
+                    }
+                    // The platform verifier cannot load extra roots on Android.
+                    #[cfg(target_os = "android")]
+                    if !custom_certs.is_empty() && tls_settings.verify_certificates {
+                        let provider = crate::utils::tls::crypto_provider();
+                        let platform = rustls_platform_verifier::Verifier::new(provider.clone())
+                            .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?;
+                        client = client.tls_backend_preconfigured(
+                            crate::utils::tls::either_verifier_config(
+                                Arc::new(platform),
+                                provider,
+                                &tls_settings,
+                                settings.http_version_pref,
+                            )?,
+                        );
                     }
                 }
                 RootCertSource::Webpki => {

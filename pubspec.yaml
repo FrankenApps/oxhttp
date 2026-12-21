@@ -7,3 +7,5 @@ workspace:
   - oxhttp_flutter/example
   - oxhttp
   - benchmark/benchmark
+  - test/e2e/oxhttp_e2e
+  - test/e2e/oxhttp_flutter_e2e

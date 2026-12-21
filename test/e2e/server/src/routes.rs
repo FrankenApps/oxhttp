@@ -1,0 +1,316 @@
+//! Transport-independent request handling shared by the HTTP/1.1, HTTP/2 and HTTP/3 servers.
+
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use bytes::Bytes;
+use http::header::{CONTENT_TYPE, LOCATION, SET_COOKIE};
+use http::request::Parts;
+use http::{HeaderName, HeaderValue, StatusCode};
+use serde_json::{json, Value};
+
+/// The ports the server listens on.
+#[derive(Clone, Copy, Debug)]
+pub struct Ports {
+    /// Plain HTTP/1.1 and h2c (HTTP/2 with prior knowledge), also `ws://`.
+    pub http: u16,
+    /// HTTP/1.1 and HTTP/2 over TLS (ALPN), also `wss://`.
+    pub https: u16,
+    /// HTTP/3 over QUIC (UDP).
+    pub h3: u16,
+}
+
+/// State shared by all connections.
+pub struct State {
+    /// The PEM of the generated CA that signed the server certificate.
+    pub ca_pem: String,
+    /// The PEM of a generated CA that signed nothing.
+    pub unrelated_ca_pem: String,
+    /// The ports of all listeners, reported by `/info`.
+    pub ports: Ports,
+    /// Logs every request and connection error to stderr.
+    pub verbose: bool,
+    /// The progress of the `/stream` responses by their `id`.
+    streams: Mutex<HashMap<String, StreamRecord>>,
+}
+
+impl State {
+    /// Creates the state of a server with no streams recorded yet.
+    pub fn new(ca_pem: String, unrelated_ca_pem: String, ports: Ports, verbose: bool) -> Self {
+        Self {
+            ca_pem,
+            unrelated_ca_pem,
+            ports,
+            verbose,
+            streams: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// Updates the record of the stream `id` in place.
+    fn update_stream(&self, id: &str, update: impl FnOnce(&mut StreamRecord)) {
+        let mut streams = self.streams.lock().unwrap();
+        update(streams.entry(id.to_owned()).or_default());
+    }
+
+    /// Returns a copy of the record of the stream `id`, if it was requested.
+    fn stream(&self, id: &str) -> Option<StreamRecord> {
+        self.streams.lock().unwrap().get(id).cloned()
+    }
+}
+
+/// The connection a request arrived on.
+#[derive(Clone, Copy, Debug)]
+pub struct ConnInfo {
+    /// The client's address; requests sharing it share a connection.
+    pub peer: SocketAddr,
+    /// Whether the connection is encrypted.
+    pub tls: bool,
+}
+
+/// What the server observed of a `/stream` response.
+#[derive(Clone, Debug, Default)]
+struct StreamRecord {
+    /// Chunks handed to the transport so far.
+    chunks_sent: usize,
+    /// All chunks were produced.
+    completed: bool,
+    /// The response was dropped before all chunks were produced, e.g. because
+    /// the client reset the stream or closed the connection.
+    aborted: bool,
+}
+
+/// A response independent of the transport.
+pub struct Reply {
+    /// The status code.
+    pub status: StatusCode,
+    /// The headers in order, duplicates allowed.
+    pub headers: Vec<(HeaderName, HeaderValue)>,
+    /// The body.
+    pub body: ReplyBody,
+}
+
+/// The body of a [`Reply`].
+pub enum ReplyBody {
+    /// A body sent at once.
+    Full(Bytes),
+    /// A body produced chunk by chunk with a delay in between.
+    Chunks(ChunkStream),
+}
+
+/// Produces the chunks of a `/stream` response and records its progress.
+///
+/// Dropping it before the last chunk marks the stream as aborted, which is how
+/// the server observes that a client cancelled a request.
+pub struct ChunkStream {
+    /// Where the progress is recorded.
+    state: Arc<State>,
+    /// The `id` query parameter the progress is recorded under.
+    id: String,
+    /// The number of chunks to send.
+    total: usize,
+    /// The number of chunks produced so far.
+    sent: usize,
+    /// The delay before each chunk but the first.
+    interval: Duration,
+    /// Whether `next` returned `None`, i.e. the body is complete.
+    completed: bool,
+}
+
+impl ChunkStream {
+    /// Waits for the interval and returns the next chunk, or `None` after the last.
+    pub async fn next(&mut self) -> Option<Bytes> {
+        if self.sent == self.total {
+            self.completed = true;
+            self.state.update_stream(&self.id, |r| r.completed = true);
+            return None;
+        }
+        if self.sent > 0 {
+            tokio::time::sleep(self.interval).await;
+        }
+        let chunk = Bytes::from(format!("chunk {}\n", self.sent));
+        self.sent += 1;
+        let sent = self.sent;
+        self.state.update_stream(&self.id, |r| r.chunks_sent = sent);
+        Some(chunk)
+    }
+}
+
+impl Drop for ChunkStream {
+    /// Records the stream as aborted unless it completed.
+    fn drop(&mut self) {
+        if !self.completed {
+            self.state.update_stream(&self.id, |r| r.aborted = true);
+        }
+    }
+}
+
+impl Reply {
+    /// Creates a reply with a body and a content type.
+    fn new(status: StatusCode, content_type: &'static str, body: impl Into<Bytes>) -> Self {
+        Self {
+            status,
+            headers: vec![(CONTENT_TYPE, HeaderValue::from_static(content_type))],
+            body: ReplyBody::Full(body.into()),
+        }
+    }
+
+    /// Creates a `200 OK` JSON reply.
+    fn json(value: Value) -> Self {
+        Self::new(StatusCode::OK, "application/json", value.to_string())
+    }
+
+    /// Creates a plain text reply.
+    fn text(status: StatusCode, text: impl Into<String>) -> Self {
+        Self::new(status, "text/plain; charset=utf-8", text.into())
+    }
+}
+
+/// Handles a request whose body has been read completely.
+///
+/// Routes:
+/// - `/info`: the ports and the CA certificates as JSON, as printed on start.
+/// - `/echo`: the request as JSON, see [`echo`].
+/// - `/delay?ms=N`: waits, then echoes.
+/// - `/response-headers?name=value...`: responds with each pair as a header.
+/// - `/cookies?set=...&redirect=...`: one `Set-Cookie` per `set`, optionally
+///   redirects with `302`, and echoes.
+/// - `/status?code=N`: responds with the status code.
+/// - `/stream?id=X&chunks=N&interval_ms=M`: streams N chunks.
+/// - `/stream-stats?id=X`: what the server observed of the stream `id`.
+///
+/// `/ws` (WebSocket) is handled by the HTTP/1.1 server before reaching here.
+pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: Bytes) -> Reply {
+    let query: Vec<(String, String)> =
+        form_urlencoded::parse(parts.uri.query().unwrap_or("").as_bytes())
+            .into_owned()
+            .collect();
+    let param = |name: &str| {
+        query
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    };
+    let number =
+        |name: &str, default: u64| param(name).and_then(|v| v.parse().ok()).unwrap_or(default);
+
+    if state.verbose {
+        eprintln!(
+            "{:?} {} {} from {}",
+            parts.version, parts.method, parts.uri, conn.peer
+        );
+    }
+
+    match parts.uri.path() {
+        "/info" => Reply::json(json!({
+            "httpPort": state.ports.http,
+            "httpsPort": state.ports.https,
+            "h3Port": state.ports.h3,
+            "ca": state.ca_pem,
+            "unrelatedCa": state.unrelated_ca_pem,
+        })),
+        "/echo" => Reply::json(echo(conn, parts, &query, &body)),
+        "/delay" => {
+            tokio::time::sleep(Duration::from_millis(number("ms", 1000))).await;
+            Reply::json(echo(conn, parts, &query, &body))
+        }
+        "/response-headers" => {
+            let mut reply = Reply::text(StatusCode::OK, "ok");
+            for (name, value) in &query {
+                match (
+                    HeaderName::try_from(name.as_str()),
+                    HeaderValue::try_from(value.as_str()),
+                ) {
+                    (Ok(name), Ok(value)) => reply.headers.push((name, value)),
+                    _ => {
+                        return Reply::text(
+                            StatusCode::BAD_REQUEST,
+                            format!("invalid header {name}"),
+                        )
+                    }
+                }
+            }
+            reply
+        }
+        "/cookies" => {
+            let mut reply = Reply::json(echo(conn, parts, &query, &body));
+            for (name, value) in &query {
+                let Ok(value) = HeaderValue::try_from(value.as_str()) else {
+                    return Reply::text(StatusCode::BAD_REQUEST, "invalid header value");
+                };
+                match name.as_str() {
+                    "set" => reply.headers.push((SET_COOKIE, value)),
+                    "redirect" => {
+                        reply.status = StatusCode::FOUND;
+                        reply.headers.push((LOCATION, value));
+                    }
+                    _ => {}
+                }
+            }
+            reply
+        }
+        "/status" => match StatusCode::from_u16(number("code", 200) as u16) {
+            Ok(status) => Reply::text(status, status.to_string()),
+            Err(_) => Reply::text(StatusCode::BAD_REQUEST, "invalid status code"),
+        },
+        "/stream" => {
+            let Some(id) = param("id") else {
+                return Reply::text(StatusCode::BAD_REQUEST, "missing id");
+            };
+            state.update_stream(id, |r| *r = StreamRecord::default());
+            Reply {
+                status: StatusCode::OK,
+                headers: vec![(CONTENT_TYPE, HeaderValue::from_static("text/plain"))],
+                body: ReplyBody::Chunks(ChunkStream {
+                    state: state.clone(),
+                    id: id.to_owned(),
+                    total: number("chunks", 10) as usize,
+                    sent: 0,
+                    interval: Duration::from_millis(number("interval_ms", 100)),
+                    completed: false,
+                }),
+            }
+        }
+        "/stream-stats" => match param("id").and_then(|id| state.stream(id)) {
+            Some(record) => Reply::json(json!({
+                "chunksSent": record.chunks_sent,
+                "completed": record.completed,
+                "aborted": record.aborted,
+            })),
+            None => Reply::text(StatusCode::NOT_FOUND, "unknown stream"),
+        },
+        _ => Reply::text(StatusCode::NOT_FOUND, "not found"),
+    }
+}
+
+/// Describes a request as JSON: method, path, raw and decoded query, headers
+/// in order (lowercase names, duplicates kept), body, HTTP version, whether
+/// it used TLS, and the client address identifying the connection.
+pub fn echo(conn: &ConnInfo, parts: &Parts, query: &[(String, String)], body: &[u8]) -> Value {
+    json!({
+        "method": parts.method.as_str(),
+        "path": parts.uri.path(),
+        "rawQuery": parts.uri.query(),
+        "query": query.iter().map(|(k, v)| [k, v]).collect::<Vec<_>>(),
+        "headers": header_list(&parts.headers),
+        "body": String::from_utf8_lossy(body),
+        "bodyLength": body.len(),
+        "version": format!("{:?}", parts.version),
+        "tls": conn.tls,
+        "peer": conn.peer.to_string(),
+    })
+}
+
+/// Lists the headers as `[name, value]` pairs; values that are not UTF-8 are converted lossily.
+pub fn header_list(headers: &http::HeaderMap) -> Vec<[String; 2]> {
+    headers
+        .iter()
+        .map(|(name, value)| {
+            [
+                name.as_str().to_owned(),
+                String::from_utf8_lossy(value.as_bytes()).into_owned(),
+            ]
+        })
+        .collect()
+}

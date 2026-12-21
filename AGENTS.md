@@ -23,6 +23,7 @@ A Dart pub workspace (root `pubspec.yaml`, SDK `^3.13.0`) with these members:
 | `oxhttp_flutter/` | Thin Flutter plugin: re-exports `package:oxhttp` and adds platform glue (Android Kotlin plugin, podspecs, CMake). |
 | `oxhttp_flutter/example/` | Flutter example app, one file per feature in `lib/`. |
 | `benchmark/` | Flutter benchmark app plus a Node.js server (`benchmark/nodejs/server.js`). |
+| `test/e2e/` | End-to-end tests against a Rust test server (`server/`): the suite and desktop runner (`oxhttp_e2e/`), and a Flutter app running the same suite on Android and iOS (`oxhttp_flutter_e2e/`). See its README. |
 
 The root `README.md` is a symlink to `oxhttp_flutter/README.md`, the user-facing documentation.
 
@@ -112,6 +113,8 @@ flutter analyze oxhttp_flutter oxhttp
 (cd oxhttp/rust && RUSTFLAGS='--cfg reqwest_unstable' cargo test --locked)
 (cd oxhttp && dart test)                                          # builds the crate via the hook
 (cd oxhttp_flutter && flutter test)
+(cd test/e2e/oxhttp_e2e && dart test)                             # end-to-end, builds and starts the test server
+test/e2e/run_mobile.sh android                                    # or ios: end-to-end on an emulator or simulator
 ```
 
 After changing anything public in `oxhttp/rust/src/api`, regenerate the bindings from `oxhttp/`
@@ -139,6 +142,10 @@ dependency lower bounds honest.
   (TLS fixtures in `test/fixtures/websocket/`, see its README for regeneration).
 - `oxhttp_flutter/test/integration/`: mocked tests for clients, interceptors, retry, cancellation,
   proxy and base URL, with their own `mocks.dart`.
+- `test/e2e/`: end-to-end tests against the Rust server in `test/e2e/server` over HTTP/1.1, h2c,
+  TLS, HTTP/2, HTTP/3, and WebSockets. CI runs them on Linux, macOS, and Windows. The suite in
+  `oxhttp_e2e/lib/src/tests/` declares tests through `TestHarness`, never `package:test` or
+  `flutter_test` directly, so that `oxhttp_flutter_e2e` can run it on Android and iOS.
 - Test names read as sentences: `test('Should ...', ...)`.
 
 ## Conventions

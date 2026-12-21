@@ -1064,7 +1064,7 @@ to see how access tokens can be refreshed using Riverpod.
 
 ### ➤ Exceptions
 
-All exceptions are subclasses of `OxHttpException`.
+All exceptions thrown by requests are subclasses of `OxHttpException`.
 
 The following exceptions can be thrown:
 
@@ -1079,6 +1079,14 @@ The following exceptions can be thrown:
 | `OxHttpClientDisposedException`     | Client is already disposed.                           |
 | `OxHttpInterceptorException`        | Interceptor threw an exception.                       |
 | `OxHttpUnknownException`            | Unknown error occurred.                               |
+
+Creating a client with `OxHttpClient.create` or `createSync` (and the compatible clients) throws an
+`OxHttpClientCreationException` with the cause if the settings cannot be applied, e.g. an invalid
+proxy URL, certificate or DNS override. It is not an `OxHttpException` because there is no request yet.
+
+All exceptions of the library, including `OxWebSocketException`, share the base class `OxException`,
+so `on OxException` catches any of them.
+Invalid cookies in `CookieSettings.cookies` throw an `ArgumentError` instead.
 
 ### ➤ Throw on Status Code
 

@@ -17,6 +17,8 @@ tracing = { version = "0.1.44", default-features = false, features = ["std", "lo
 webpki-root-certs = "1.0"
 tokio = { version = "1.52", features = ["full"] }
 tokio-util = "0.7.18"
+# Same version as reqwest's: a preconfigured `rustls::ClientConfig` must be its type.
+rustls = { version = "0.23.40", default-features = false, features = ["aws_lc_rs", "std"] }
 cookie = "0.18"
 cookie_store = "0.22"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }

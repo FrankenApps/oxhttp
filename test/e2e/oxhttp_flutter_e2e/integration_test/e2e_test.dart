@@ -1,0 +1,37 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:oxhttp_e2e/oxhttp_e2e.dart';
+// Initializes oxhttp through the Flutter plugin, as apps do (on Android its
+// platform verifier needs the plugin's JNI setup).
+// ignore: unused_import
+import 'package:oxhttp_flutter/oxhttp_flutter.dart';
+
+/// The test server's IP address as seen from the device; defaults to the host
+/// of an Android emulator or an iOS simulator.
+const _host = String.fromEnvironment('OXHTTP_E2E_HOST');
+
+/// The plain HTTP port of the test server.
+const _port = int.fromEnvironment('OXHTTP_E2E_HTTP_PORT', defaultValue: 8080);
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  final host = _host.isNotEmpty
+      ? _host
+      : Platform.isAndroid
+      ? '10.0.2.2'
+      : '127.0.0.1';
+
+  defineE2eTests(
+    const TestHarness(
+      group: group,
+      test: test,
+      setUpAll: setUpAll,
+      tearDownAll: tearDownAll,
+      addTearDown: addTearDown,
+    ),
+    () => E2eServer.fetch(host, _port),
+  );
+}

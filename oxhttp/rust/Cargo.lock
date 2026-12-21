@@ -1349,6 +1349,7 @@ dependencies = [
  "log",
  "ndk-context",
  "reqwest",
+ "rustls",
  "rustls-platform-verifier",
  "tokio",
  "tokio-tungstenite",

@@ -14,13 +14,50 @@ export 'package:oxhttp/src/rust/api/client.dart' show TlsVersion;
 
 /// Sentinel defaults that let [ClientSettings.copyWith] tell "keep" from an explicit null.
 const _keepBaseUrl = '__oxhttp_keep__';
-const _keepCookieSettings = CookieSettings.none();
-const _keepProxySettings = ProxySettings.noProxy();
-const _keepRedirectSettings = RedirectSettings.limited(-9999);
-const _keepTlsSettings = TlsSettings();
-const _keepDnsSettings = DnsSettings.static();
-const _keepTimeoutSettings = TimeoutSettings();
+
+///
+/// The settings sentinels are instances of private subclasses: a public
+/// constant such as `const TlsSettings()` is canonicalized, so it would be
+/// identical to the sentinel and an explicit argument would be ignored.
+const _keepCookieSettings = _KeepCookieSettings();
+const _keepProxySettings = _KeepProxySettings();
+const _keepRedirectSettings = _KeepRedirectSettings();
+const _keepTlsSettings = _KeepTlsSettings();
+const _keepDnsSettings = _KeepDnsSettings();
+const _keepTimeoutSettings = _KeepTimeoutSettings();
 const _keepUserAgent = '__oxhttp_keep__';
+
+/// The type of the [ClientSettings.copyWith] sentinel for cookie settings.
+class _KeepCookieSettings extends CookieSettings {
+  const _KeepCookieSettings();
+}
+
+/// The type of the [ClientSettings.copyWith] sentinel for proxy settings.
+///
+/// Extends a leaf, not the sealed [ProxySettings], to keep switches exhaustive.
+class _KeepProxySettings extends NoProxy {
+  const _KeepProxySettings() : super._();
+}
+
+/// The type of the [ClientSettings.copyWith] sentinel for redirect settings.
+class _KeepRedirectSettings extends LimitedRedirects {
+  const _KeepRedirectSettings() : super._(-1);
+}
+
+/// The type of the [ClientSettings.copyWith] sentinel for TLS settings.
+class _KeepTlsSettings extends TlsSettings {
+  const _KeepTlsSettings();
+}
+
+/// The type of the [ClientSettings.copyWith] sentinel for DNS settings.
+class _KeepDnsSettings extends StaticDnsSettings {
+  const _KeepDnsSettings() : super._();
+}
+
+/// The type of the [ClientSettings.copyWith] sentinel for timeout settings.
+class _KeepTimeoutSettings extends TimeoutSettings {
+  const _KeepTimeoutSettings();
+}
 
 /// The configuration of a client.
 class ClientSettings {

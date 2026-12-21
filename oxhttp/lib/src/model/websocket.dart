@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:oxhttp/src/model/exception.dart';
+
 /// A WebSocket data message. Control frames are handled by the connection.
 sealed class OxWebSocketMessage {
   /// Base constructor for the message variants.
@@ -53,7 +55,7 @@ enum OxWebSocketErrorKind {
 }
 
 /// A WebSocket failure, independent of HTTP request exceptions.
-class OxWebSocketException implements Exception {
+class OxWebSocketException extends OxException {
   /// The phase or cause of the failure.
   final OxWebSocketErrorKind kind;
 

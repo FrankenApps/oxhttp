@@ -41,10 +41,14 @@ jobs:
         run: flutter pub get
 
       - name: Check format
-        run: dart format --set-exit-if-changed oxhttp_flutter/lib oxhttp_flutter/test oxhttp
+        run: dart format --set-exit-if-changed oxhttp_flutter/lib oxhttp_flutter/test oxhttp test/e2e/oxhttp_e2e test/e2e/oxhttp_flutter_e2e/lib test/e2e/oxhttp_flutter_e2e/integration_test
 
       - name: Analyze
-        run: flutter analyze oxhttp_flutter oxhttp
+        run: flutter analyze oxhttp_flutter oxhttp test/e2e/oxhttp_e2e test/e2e/oxhttp_flutter_e2e
+
+      - name: Check format of the end-to-end test server
+        run: cargo fmt --check
+        working-directory: test/e2e/server
 
       - name: Test Rust WebSocket protocol and lifecycle
         run: cargo test --locked
@@ -57,6 +61,42 @@ jobs:
       - name: Test oxhttp_flutter
         run: flutter test
         working-directory: oxhttp_flutter
+
+  e2e:
+    name: End-to-end (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION_NEWEST }}
+          cache: true
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            oxhttp/rust
+            test/e2e/server
+
+      - name: Dependencies
+        run: flutter pub get
+
+      # The tests would build it too, but --locked keeps CI on Cargo.lock.
+      - name: Build the test server
+        run: cargo build --locked
+        working-directory: test/e2e/server
+
+      # Starts the server from test/e2e/server and runs the suite against it.
+      - name: Test end-to-end
+        run: dart test
+        working-directory: test/e2e/oxhttp_e2e
 
   test_legacy:
     name: Test (oldest Flutter version)

@@ -527,8 +527,14 @@ async fn make_http_request_helper(
             // We use the debug string because it contains more information
             let inner = e.source();
             let is_cert_error = match inner {
-                // TODO: This is a hacky way to check if the error is a certificate error
-                Some(inner) => format!("{:?}", inner).contains("InvalidCertificate"),
+                // TODO: This is a hacky way to check if the error is a certificate error.
+                // Over TCP it is a `rustls::Error::InvalidCertificate`; quinn only
+                // keeps the message of it, "invalid peer certificate: ...".
+                Some(inner) => {
+                    let debug = format!("{inner:?}");
+                    debug.contains("InvalidCertificate")
+                        || debug.contains("invalid peer certificate")
+                }
                 None => false,
             };
 
