@@ -10,8 +10,11 @@ import 'package:oxhttp/src/model/cancel_token.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 
+/// A `dart:io` request that is sent as a streamed request on the first write
+/// or on [close].
 @internal
 class OxhttpIoRequest implements HttpClientRequest {
+  /// The client sending the request.
   final OxhttpClient client;
 
   @override
@@ -23,12 +26,19 @@ class OxhttpIoRequest implements HttpClientRequest {
   @override
   final OxhttpIoHeaders headers = OxhttpIoHeaders();
 
+  /// The body chunks written to the request.
   final _controller = StreamController<List<int>>();
+
+  /// Completes with the response once its head arrives.
   final _responseCompleter = Completer<HttpStreamResponse>();
+
+  /// Cancels the request on [abort].
   final _cancelToken = CancelToken();
 
+  /// Creates a request; nothing is sent before a write or [close].
   OxhttpIoRequest(this.client, this.method, this.uri);
 
+  /// Whether the request was sent.
   bool started = false;
 
   /// Starts the request on the first write, or on [close] if nothing was
@@ -47,8 +57,7 @@ class OxhttpIoRequest implements HttpClientRequest {
       // keys collapse), which breaks signed URLs.
       url: uri.toString(),
       headers: HttpHeaders.list([
-        for (final entry in headers.headers.entries)
-          for (final value in entry.value) (entry.key, value),
+        ...headers.entries,
         if (contentLength != -1) ('content-length', contentLength.toString()),
       ]),
       // Without anything written, send no body at all: a stream body has an
@@ -69,24 +78,30 @@ class OxhttpIoRequest implements HttpClientRequest {
         });
   }
 
+  /// Ignored: the body is streamed.
   @override
   bool bufferOutput = true;
 
   @override
   int contentLength = -1;
 
+  /// Ignored: text is always written as UTF-8.
   @override
   late Encoding encoding;
 
+  /// Ignored: redirects follow `ClientSettings.redirectSettings`.
   @override
   bool followRedirects = true;
 
+  /// Ignored: redirects follow `ClientSettings.redirectSettings`.
   @override
   int maxRedirects = 10;
 
+  /// Ignored: connections are pooled by the Rust client.
   @override
   bool persistentConnection = true;
 
+  /// Cancels the request; [exception] and [stackTrace] are ignored.
   @override
   void abort([Object? exception, StackTrace? stackTrace]) {
     _cancelToken.cancel();
@@ -98,6 +113,7 @@ class OxhttpIoRequest implements HttpClientRequest {
     startRequest(hasBody: true);
   }
 
+  /// Throws [error] instead of adding it to the body.
   @override
   void addError(Object error, [StackTrace? stackTrace]) {
     if (stackTrace != null) {
@@ -126,6 +142,7 @@ class OxhttpIoRequest implements HttpClientRequest {
     startRequest(hasBody: true);
   }
 
+  /// Writes [charCode] as a single byte.
   @override
   void writeCharCode(int charCode) {
     _controller.add([charCode]);
@@ -138,6 +155,7 @@ class OxhttpIoRequest implements HttpClientRequest {
     startRequest(hasBody: true);
   }
 
+  /// Sends the request if not yet sent, ends the body and returns the response.
   @override
   Future<HttpClientResponse> close() async {
     startRequest(hasBody: false);
@@ -145,18 +163,22 @@ class OxhttpIoRequest implements HttpClientRequest {
     // ends, and a server waiting for it never responds.
     unawaited(_controller.close());
     final response = await _responseCompleter.future;
-    return OxhttpIoResponse(response, headers);
+    return OxhttpIoResponse(response);
   }
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   HttpConnectionInfo? get connectionInfo => throw UnimplementedError();
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   List<Cookie> get cookies => throw UnimplementedError();
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   Future<HttpClientResponse> get done => throw UnimplementedError();
 
+  /// Completes when the body is fully consumed.
   @override
   Future flush() => _controller.done;
 }

@@ -4,20 +4,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
+/// Initializes oxhttp and starts the demo of custom DNS resolution.
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of custom DNS resolution.
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// The last response, shown below the button.
   HttpTextResponse? response;
+  /// The number of requests, used to alternate the resolved address.
   int counter = 0;
 
   @override

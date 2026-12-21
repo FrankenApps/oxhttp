@@ -7,6 +7,8 @@ import 'package:test/test.dart';
 void main() {
   setUpAll(Oxhttp.init);
 
+  /// Echoes the `set` query parameters as `Set-Cookie` headers and redirects
+  /// to the `redirect` query parameter.
   late HttpServer server;
 
   /// The `Cookie` header of each request the server received.
@@ -30,6 +32,7 @@ void main() {
     addTearDown(() => server.close(force: true));
   });
 
+  /// Creates a client resolving the test host names to the local server.
   Future<OxhttpClient> createClient({
     bool storeCookies = true,
     List<OxhttpCookie> cookies = const [],
@@ -50,9 +53,12 @@ void main() {
     ),
   );
 
+  /// Returns the URL of [path] on the local server under [host].
   String url(String host, [String path = '/']) =>
       'http://$host:${server.port}$path';
 
+  /// Sends a GET to [url] asking the server to set the cookies in [set] and
+  /// to redirect to [redirect].
   Future<void> get(
     OxhttpClient client,
     String url, {

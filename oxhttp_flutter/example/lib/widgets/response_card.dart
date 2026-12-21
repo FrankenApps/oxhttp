@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
+/// Shows the version, status, remote IP and the start of the body of a response.
 class ResponseCard extends StatelessWidget {
+  /// The response to show.
   final HttpResponse response;
 
+  /// Creates a card for [response].
   const ResponseCard({
     super.key,
     required this.response,
@@ -40,7 +43,9 @@ class ResponseCard extends StatelessWidget {
   }
 }
 
+/// Formatting of the response body.
 extension on HttpResponse {
+  /// The first 100 characters or bytes of the body.
   String get bodyLabel {
     return switch (this) {
       HttpTextResponse r =>

@@ -27,6 +27,7 @@ class OxhttpClient {
   @internal
   final rust_client.RequestClient ref;
 
+  /// Wraps the Rust client [ref].
   const OxhttpClient._({
     required this.settings,
     required this.interceptor,
@@ -97,6 +98,7 @@ class OxhttpClient {
     return rust_cookie.getCookies(client: ref).map(toOxhttpCookie).toList();
   }
 
+  /// Throws a [StateError] if the client is disposed or does not store cookies.
   void _checkCookieStore() {
     if (ref.isDisposed) {
       throw StateError('The client is disposed');

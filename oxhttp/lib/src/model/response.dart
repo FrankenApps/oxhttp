@@ -6,6 +6,7 @@ import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/util/http_header.dart';
 
+/// A response; the subtype depends on the expected body of the request.
 sealed class HttpResponse {
   /// The remote IP address of the server
   ///
@@ -31,6 +32,7 @@ sealed class HttpResponse {
   /// Response headers converted as a map respecting multiple values.
   Map<String, List<String>> get headerMapList => headers.asHeaderMapList;
 
+  /// Base constructor for the response variants.
   const HttpResponse({
     required this.remoteIp,
     required this.request,
@@ -40,9 +42,12 @@ sealed class HttpResponse {
   });
 }
 
+/// A response with a text body.
 class HttpTextResponse extends HttpResponse {
+  /// The body decoded as text.
   final String body;
 
+  /// Creates a text response.
   const HttpTextResponse({
     required super.remoteIp,
     required super.request,
@@ -61,9 +66,12 @@ class HttpTextResponse extends HttpResponse {
   }
 }
 
+/// A response with a binary body.
 class HttpBytesResponse extends HttpResponse {
+  /// The body as bytes.
   final Uint8List body;
 
+  /// Creates a binary response.
   const HttpBytesResponse({
     required super.remoteIp,
     required super.request,
@@ -79,9 +87,12 @@ class HttpBytesResponse extends HttpResponse {
   }
 }
 
+/// A response whose body is streamed.
 class HttpStreamResponse extends HttpResponse {
+  /// The body chunks; can only be listened to once.
   final Stream<Uint8List> body;
 
+  /// Creates a streamed response.
   const HttpStreamResponse({
     required super.remoteIp,
     required super.request,
@@ -97,8 +108,10 @@ class HttpStreamResponse extends HttpResponse {
   }
 }
 
+/// The HTTP version of a response.
 enum HttpVersion { http09, http1_0, http1_1, http2, http3, other }
 
+/// Converts a Rust response; [bodyStream] is required exactly for streamed bodies.
 @internal
 HttpResponse parseHttpResponse(
   HttpRequest request,
@@ -138,6 +151,7 @@ HttpResponse parseHttpResponse(
   };
 }
 
+/// Converts a Rust HTTP version.
 @internal
 HttpVersion parseHttpVersion(rust.HttpVersion version) {
   return switch (version) {

@@ -1,24 +1,26 @@
+// HTTPS server for the benchmark: serves 1 KB and 10 MB downloads and counts uploads.
 const https = require('https');
 const fs = require('fs');
 
 const PORT = 3000;
 const HOST = '0.0.0.0';
 
-// Read SSL certificate and private key
 const privateKey = fs.readFileSync('../cert/privateKey.pem', 'utf8');
 const certificate = fs.readFileSync('../cert/cert.pem', 'utf8');
 const credentials = { key: privateKey, cert: certificate };
 
-// Create a buffer filled with zeros
 const oneKb = Buffer.alloc(1024, 0);
 const tenMb = Buffer.alloc(10485760, 0);
 
+/**
+ * Reads the request body, then answers `/small` and `/large` with zeros
+ * and `/upload` with the number of bytes received.
+ */
 const requestHandler = (request, response) => {
     let receivedBytes = 0;
 
     request.on('data', (chunk) => {
         receivedBytes += chunk.length;
-        // Discard the data
     });
 
     request.on('end', () => {
@@ -53,7 +55,6 @@ const requestHandler = (request, response) => {
     });
 };
 
-// Create HTTPS server with the provided SSL credentials and request handler
 const server = https.createServer(credentials, requestHandler);
 
 server.listen(PORT, HOST, () => {

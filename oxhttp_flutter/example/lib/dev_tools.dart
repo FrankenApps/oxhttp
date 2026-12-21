@@ -8,19 +8,24 @@ import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
+/// Initializes oxhttp and starts the demo of requests shown in the DevTools Network tab.
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of requests shown in the DevTools Network tab.
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// The last response, shown below the buttons.
   HttpTextResponse? response;
 
   @override
@@ -132,7 +137,6 @@ class _MyAppState extends State<MyApp> {
                 child: const Text('Cupertino Test'),
               ),
               if (response != null) ResponseCard(response: response!),
-              // if (response != null) Text(response!.headers.toString()),
             ],
           ),
         ),

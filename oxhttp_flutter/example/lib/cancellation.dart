@@ -8,23 +8,30 @@ import 'package:http/http.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
+/// Initializes oxhttp and starts the demo of cancelling requests with a [CancelToken].
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of cancelling requests with a [CancelToken].
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// A large download, so requests can be cancelled before they finish.
 const _url =
     'https://github.com/localsend/localsend/releases/download/v1.15.3/LocalSend-1.15.3-linux-x86-64.AppImage';
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// The client of the client-based demos, created on the first request.
   OxhttpClient? client;
+  /// The last response, shown below the buttons.
   HttpResponse? response;
 
   @override
@@ -58,7 +65,6 @@ class _MyAppState extends State<MyApp> {
 
                       Future.delayed(const Duration(seconds: 1), () async {
                         await cancelToken.cancel();
-                        //client!.dispose(cancelRunningRequests: true);
                       });
 
                       final res = await resFuture;
@@ -300,6 +306,7 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
+/// Returns [length] bytes counting up from 0 modulo 256.
 Uint8List _generateBytes(int length) {
   final list = Uint8List(length);
   for (var i = 0; i < length; i++) {

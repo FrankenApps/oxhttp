@@ -15,11 +15,13 @@ part 'client.freezed.dart';
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `DynamicDnsSettings`, `DynamicResolver`, `StaticResolver`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `resolve`, `resolve`
 
+/// Creates DNS settings with fixed entries.
 DnsSettings createStaticResolverSync({required StaticDnsSettings settings}) =>
     RustLib.instance.api.crateApiClientCreateStaticResolverSync(
       settings: settings,
     );
 
+/// Creates DNS settings that resolve host names with the Dart `resolver`.
 DnsSettings createDynamicResolverSync({
   required FutureOr<List<String>> Function(String) resolver,
 }) => RustLib.instance.api.crateApiClientCreateDynamicResolverSync(
@@ -32,8 +34,12 @@ abstract class DnsSettings implements RustOpaqueInterface {}
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RequestClient>>
 abstract class RequestClient implements RustOpaqueInterface {}
 
+/// A client certificate and its private key, both in PEM format.
 class ClientCertificate {
+  /// The certificate (chain) in PEM format.
   final Uint8List certificate;
+
+  /// The private key in PEM format.
   final Uint8List privateKey;
 
   const ClientCertificate({
@@ -53,15 +59,33 @@ class ClientCertificate {
           privateKey == other.privateKey;
 }
 
+/// The settings a client is created with. `None` keeps the reqwest default.
 class ClientSettings {
+  /// Cookie handling, cookies are not stored if `None`.
   final CookieSettings? cookieSettings;
+
+  /// The HTTP version(s) the client may use.
   final HttpVersionPref httpVersionPref;
+
+  /// Request, connect and keep-alive timeouts.
   final TimeoutSettings? timeoutSettings;
+
+  /// Whether a 4xx or 5xx status code is returned as `OxhttpStatusCodeError`.
   final bool throwOnStatusCode;
+
+  /// The proxies to use; `None` uses the system proxy.
   final ProxySettings? proxySettings;
+
+  /// How redirects are followed.
   final RedirectSettings? redirectSettings;
+
+  /// Root certificates, client certificate and TLS versions.
   final TlsSettings? tlsSettings;
+
+  /// Custom DNS resolution.
   final DnsSettings? dnsSettings;
+
+  /// The `User-Agent` header sent with every request.
   final String? userAgent;
 
   const ClientSettings({
@@ -76,6 +100,7 @@ class ClientSettings {
     this.userAgent,
   });
 
+  /// Returns the settings of a client created without explicit settings.
   static Future<ClientSettings> default_() =>
       RustLib.instance.api.crateApiClientClientSettingsDefault();
 
@@ -107,7 +132,9 @@ class ClientSettings {
           userAgent == other.userAgent;
 }
 
+/// Cookie handling of a client.
 class CookieSettings {
+  /// Whether received cookies are stored and sent with later requests.
   final bool storeCookies;
 
   /// Cookies to start with, e.g. cookies persisted from a previous client.
@@ -127,8 +154,12 @@ class CookieSettings {
           cookies == other.cookies;
 }
 
+/// A proxy used for the requests matching `condition`.
 class CustomProxy {
+  /// The proxy URL, e.g. `http://localhost:8080` or `socks5://localhost:1080`.
   final String url;
+
+  /// The requests this proxy is used for.
   final ProxyCondition condition;
 
   /// Hosts that bypass this proxy, in the format of `NO_PROXY` entries.
@@ -153,13 +184,26 @@ class CustomProxy {
           noProxy == other.noProxy;
 }
 
-enum ProxyCondition { http, https, all }
+/// Selects the requests a proxy is used for by their URL scheme.
+enum ProxyCondition {
+  /// Only `http` requests.
+  http,
+
+  /// Only `https` requests.
+  https,
+
+  /// All requests.
+  all,
+}
 
 @freezed
 sealed class ProxySettings with _$ProxySettings {
   const ProxySettings._();
 
+  /// Disables all proxies, including the system proxy.
   const factory ProxySettings.noProxy() = ProxySettings_NoProxy;
+
+  /// Uses the given proxies instead of the system proxy.
   const factory ProxySettings.customProxyList(List<CustomProxy> field0) =
       ProxySettings_CustomProxyList;
 }
@@ -168,15 +212,32 @@ sealed class ProxySettings with _$ProxySettings {
 sealed class RedirectSettings with _$RedirectSettings {
   const RedirectSettings._();
 
+  /// Redirects are not followed, the redirect response is returned.
   const factory RedirectSettings.noRedirect() = RedirectSettings_NoRedirect;
+
+  /// Follows at most the given number of redirects.
   const factory RedirectSettings.limitedRedirects(int field0) =
       RedirectSettings_LimitedRedirects;
 }
 
-enum RootCertSource { platform, webpki, none }
+/// The source of the trusted root certificates.
+enum RootCertSource {
+  /// The platform's certificate verifier and trust store.
+  platform,
 
+  /// The Mozilla root certificates bundled with the crate.
+  webpki,
+
+  /// Only the custom `trusted_root_certificates`.
+  none,
+}
+
+/// Fixed DNS entries.
 class StaticDnsSettings {
+  /// IP addresses (optionally with port) per host name.
   final Map<String, List<String>> overrides;
+
+  /// The IP address used for all hosts without an override.
   final String? fallback;
 
   const StaticDnsSettings({required this.overrides, this.fallback});
@@ -193,10 +254,18 @@ class StaticDnsSettings {
           fallback == other.fallback;
 }
 
+/// Timeouts of a client. `None` means no timeout.
 class TimeoutSettings {
+  /// The total time of a request, from connecting until the body is read.
   final Duration? timeout;
+
+  /// The time to establish a connection.
   final Duration? connectTimeout;
+
+  /// The TCP and HTTP/2 keep-alive timeout; ignored if zero.
   final Duration? keepAliveTimeout;
+
+  /// The interval of HTTP/2 keep-alive pings.
   final Duration? keepAlivePing;
 
   const TimeoutSettings({
@@ -224,13 +293,27 @@ class TimeoutSettings {
           keepAlivePing == other.keepAlivePing;
 }
 
+/// The TLS configuration of a client.
 class TlsSettings {
+  /// The root certificates trusted in addition to `trusted_root_certificates`.
   final RootCertSource rootCertSource;
+
+  /// Additional trusted root certificates in PEM format.
   final List<Uint8List> trustedRootCertificates;
+
+  /// Whether server certificates are verified; `false` is insecure.
   final bool verifyCertificates;
+
+  /// The certificate used for client authentication (mTLS).
   final ClientCertificate? clientCertificate;
+
+  /// The lowest accepted TLS version.
   final TlsVersion? minTlsVersion;
+
+  /// The highest accepted TLS version.
   final TlsVersion? maxTlsVersion;
+
+  /// Whether Server Name Indication is sent.
   final bool sni;
 
   const TlsSettings({
@@ -267,4 +350,11 @@ class TlsSettings {
           sni == other.sni;
 }
 
-enum TlsVersion { tls12, tls13 }
+/// A TLS protocol version.
+enum TlsVersion {
+  /// TLS 1.2.
+  tls12,
+
+  /// TLS 1.3.
+  tls13,
+}

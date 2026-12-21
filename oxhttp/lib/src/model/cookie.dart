@@ -2,7 +2,16 @@ import 'package:meta/meta.dart';
 
 /// The `SameSite` attribute of a cookie, which controls whether it is sent
 /// with cross-site requests.
-enum CookieSameSite { strict, lax, none }
+enum CookieSameSite {
+  /// Only sent with same-site requests.
+  strict,
+
+  /// Also sent with top-level cross-site navigations.
+  lax,
+
+  /// Sent with all requests; requires [OxhttpCookie.secure].
+  none,
+}
 
 /// A cookie, as stored by an `OxhttpClient`.
 ///
@@ -46,6 +55,7 @@ class OxhttpCookie {
   /// of [==].
   final DateTime? expires;
 
+  /// Creates a host-only session cookie for the path `/` unless specified otherwise.
   const OxhttpCookie({
     required this.name,
     required this.value,
@@ -94,6 +104,7 @@ class OxhttpCookie {
     'expires': expires?.toUtc().toIso8601String(),
   };
 
+  /// Compares all attributes, [expires] to the millisecond.
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

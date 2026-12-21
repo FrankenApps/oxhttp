@@ -19,30 +19,43 @@ use crate::{
     frb_generated::StreamSink,
 };
 
+/// The category of a WebSocket error.
 #[derive(Clone, Copy, Debug)]
 pub enum WebsocketErrorKind {
+    /// Invalid arguments or settings.
     Configuration,
+    /// The server rejected or botched the opening handshake.
     Handshake,
+    /// The connection failed or ended without a close frame.
     Connection,
+    /// The peer violated the WebSocket protocol.
     Protocol,
+    /// An operation did not finish in time.
     Timeout,
+    /// The connection is closed or closing.
     Closed,
 }
 
+/// An error of a WebSocket connection.
 #[derive(Clone, Debug)]
 pub struct WebsocketError {
+    /// The category of the error.
     pub kind: WebsocketErrorKind,
+    /// A description including the underlying cause.
     pub message: String,
+    /// The handshake response status, if the server responded.
     pub status_code: Option<u16>,
 }
 
 impl fmt::Display for WebsocketError {
+    /// Writes the message.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.message)
     }
 }
 impl std::error::Error for WebsocketError {}
 
+/// Creates an error without status code.
 fn error(kind: WebsocketErrorKind, message: impl Into<String>) -> WebsocketError {
     WebsocketError {
         kind,
@@ -50,9 +63,11 @@ fn error(kind: WebsocketErrorKind, message: impl Into<String>) -> WebsocketError
         status_code: None,
     }
 }
+/// Returns the error for operations on a closed connection.
 fn closed() -> WebsocketError {
     error(WebsocketErrorKind::Closed, "WebSocket is closed")
 }
+/// Converts a reqwest error into a timeout or connection error.
 // Debug includes the underlying TLS / IO / protocol cause, unlike Display.
 fn map_reqwest_error(e: reqwest::Error) -> WebsocketError {
     let kind = if e.is_timeout() {
@@ -62,6 +77,7 @@ fn map_reqwest_error(e: reqwest::Error) -> WebsocketError {
     };
     error(kind, format!("{e:?}"))
 }
+/// Converts a tungstenite error into a connection or protocol error.
 fn map_error(e: tungstenite::Error) -> WebsocketError {
     let kind = match &e {
         tungstenite::Error::Io(_)
@@ -73,45 +89,76 @@ fn map_error(e: tungstenite::Error) -> WebsocketError {
     error(kind, format!("{e:?}"))
 }
 
+/// A WebSocket on top of the upgraded HTTP connection.
 type WebSocket = WebSocketStream<reqwest::Upgraded>;
 
+/// A complete WebSocket data message.
 #[derive(Clone, Debug)]
 pub enum WebsocketMessage {
+    /// A text message.
     Text(String),
+    /// A binary message.
     Binary(Vec<u8>),
 }
 
+/// An event emitted to the Dart listener; `Closed` and `Error` are the last event.
 pub enum WebsocketEvent {
+    /// A message from the peer.
     Message(WebsocketMessage),
-    Closed { code: u16, reason: String },
+    /// The peer closed the connection with this code and reason.
+    Closed {
+        /// The close code; 1000 if the close frame had none.
+        code: u16,
+        /// The close reason, possibly empty.
+        reason: String,
+    },
+    /// The connection failed.
     Error(WebsocketError),
 }
 
+/// A message to send, with the channel receiving the result.
 struct Command {
+    /// The message to send.
     message: Message,
+    /// Receives the result of sending `message`.
     reply: oneshot::Sender<Result<(), WebsocketError>>,
 }
+/// The state owned by the session task.
 struct Session {
+    /// The connection.
     socket: WebSocket,
+    /// The commands from the handle.
     commands: mpsc::Receiver<Command>,
 }
 
+/// An open WebSocket connection, referenced from Dart.
 #[frb(opaque)]
 pub struct WebsocketHandle {
+    /// The session until `websocket_listen` moves it into its task.
     session: Mutex<Option<Session>>,
+    /// Sends commands to the session task.
     commands: mpsc::Sender<Command>,
+    /// Aborts the session task.
     cancel: CancellationToken,
+    /// The subprotocol selected by the server.
     protocol: Option<String>,
+    /// The maximum time to wait for the peer's close frame.
     close_timeout: Duration,
+    /// The maximum time to send one message.
     send_timeout: Duration,
 }
 
 impl Drop for WebsocketHandle {
+    /// Aborts the session, releasing the connection.
     fn drop(&mut self) {
         self.cancel.cancel();
     }
 }
 
+/// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
+///
+/// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
+/// redirects. Messages are only received after `websocket_listen`.
 pub async fn websocket_connect(
     mut settings: ClientSettings,
     url: String,
@@ -272,15 +319,18 @@ fn validate_handshake(
     }
 }
 
+/// Whether `b` may appear in an HTTP token (RFC 9110, section 5.6.2).
 fn is_token(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)
 }
 
+/// Returns the subprotocol selected by the server.
 #[frb(sync)]
 pub fn websocket_protocol(handle: &WebsocketHandle) -> Option<String> {
     handle.protocol.clone()
 }
 
+/// Starts the session task, which emits all events to `sink`; allowed only once.
 // Install the sink before polling the socket: early server messages cannot be lost.
 pub async fn websocket_listen(
     handle: &WebsocketHandle,
@@ -304,6 +354,9 @@ pub async fn websocket_listen(
     Ok(())
 }
 
+/// Sends commands and emits received messages until the connection ends or `cancel` fires.
+///
+/// Stops early once `emit` returns `false`; a failure is emitted as the last event.
 async fn run_session(
     mut session: Session,
     cancel: CancellationToken,
@@ -381,6 +434,7 @@ async fn run_session(
     // Drop receiver/socket before the sink, resolving queued senders and ending Dart's stream.
 }
 
+/// Passes `message` to the session task and waits until it is sent.
 async fn command(handle: &WebsocketHandle, message: Message) -> Result<(), WebsocketError> {
     let (reply, receive) = oneshot::channel();
     tokio::select! {
@@ -392,6 +446,7 @@ async fn command(handle: &WebsocketHandle, message: Message) -> Result<(), Webso
     }
 }
 
+/// Sends `message` and waits until it is written.
 pub async fn websocket_send(
     handle: &WebsocketHandle,
     message: WebsocketMessage,
@@ -406,6 +461,7 @@ pub async fn websocket_send(
     .await
 }
 
+/// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.
 pub async fn websocket_close(
     handle: &WebsocketHandle,
     code: u16,
@@ -427,10 +483,12 @@ pub async fn websocket_close(
     .await
 }
 
+/// Whether an application may send `code` (RFC 6455, section 7.4).
 fn valid_close_code(code: u16) -> bool {
     matches!(code, 1000..=1003 | 1007..=1013 | 3000..=4999)
 }
 
+/// Drops the connection without a close handshake.
 #[frb(sync)]
 pub fn websocket_abort(handle: &WebsocketHandle) {
     handle.cancel.cancel();
@@ -448,6 +506,7 @@ mod tests {
         Message as FrameMessage,
     };
 
+    /// Connects to a blocking test server that runs `handler` on the accepted socket.
     async fn server(
         handler: impl FnOnce(tungstenite::WebSocket<TcpStream>) + Send + 'static,
     ) -> (WebsocketHandle, tokio::task::JoinHandle<()>) {
@@ -470,6 +529,7 @@ mod tests {
         (handle, task)
     }
 
+    /// Runs the session of `handle`, collecting its events in a channel.
     fn listen(
         handle: &WebsocketHandle,
     ) -> (
@@ -625,6 +685,7 @@ mod tests {
         server.await.unwrap();
     }
 
+    /// Builds a handshake response with the given status and headers.
     fn handshake_response(status: u16, headers: &[(&str, &str)]) -> reqwest::Response {
         let mut response = tungstenite::http::Response::builder().status(status);
         for (name, value) in headers {

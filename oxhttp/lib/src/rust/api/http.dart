@@ -19,15 +19,22 @@ part 'http.freezed.dart';
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`
 
+/// Creates a client from `settings`.
 Future<RequestClient> registerClient({required ClientSettings settings}) =>
     RustLib.instance.api.crateApiHttpRegisterClient(settings: settings);
 
+/// Creates a client from `settings`, blocking the calling thread.
 RequestClient registerClientSync({required ClientSettings settings}) =>
     RustLib.instance.api.crateApiHttpRegisterClientSync(settings: settings);
 
+/// Cancels all running requests of `client`; later requests are cancelled immediately.
 Future<void> cancelRunningRequests({required RequestClient client}) =>
     RustLib.instance.api.crateApiHttpCancelRunningRequests(client: client);
 
+/// Sends a request and returns the response with its complete body.
+///
+/// Uses `client` if given, otherwise a new client from `settings`. If `cancelable`,
+/// `on_cancel_token` receives the token that cancels this request.
 Future<HttpResponse> makeHttpRequest({
   RequestClient? client,
   ClientSettings? settings,
@@ -54,6 +61,10 @@ Future<HttpResponse> makeHttpRequest({
   cancelable: cancelable,
 );
 
+/// Sends a request and streams the response body into `stream_sink`.
+///
+/// The response head goes to `on_response`, a failure before it to `on_error`.
+/// Cancellation is reported to both `stream_sink` and `on_error`.
 Stream<Uint8List> makeHttpRequestReceiveStream({
   RequestClient? client,
   ClientSettings? settings,
@@ -82,6 +93,7 @@ Stream<Uint8List> makeHttpRequestReceiveStream({
   cancelable: cancelable,
 );
 
+/// Cancels the request that `token` belongs to.
 Future<void> cancelRequest({required CancellationToken token}) =>
     RustLib.instance.api.crateApiHttpCancelRequest(token: token);
 
@@ -89,26 +101,47 @@ Future<void> cancelRequest({required CancellationToken token}) =>
 sealed class HttpBody with _$HttpBody {
   const HttpBody._();
 
+  /// A UTF-8 text body.
   const factory HttpBody.text(String field0) = HttpBody_Text;
+
+  /// A binary body.
   const factory HttpBody.bytes(Uint8List field0) = HttpBody_Bytes;
+
+  /// A body streamed from Dart through the `body_stream` argument.
   const factory HttpBody.bytesStream() = HttpBody_BytesStream;
+
+  /// An `application/x-www-form-urlencoded` body.
   const factory HttpBody.form(Map<String, String> field0) = HttpBody_Form;
+
+  /// A `multipart/form-data` body.
   const factory HttpBody.multipart(MultipartPayload field0) =
       HttpBody_Multipart;
 }
 
-enum HttpExpectBody { text, bytes }
+/// How the response body is returned when it is not streamed.
+enum HttpExpectBody {
+  /// Decoded as text.
+  text,
+
+  /// As raw bytes.
+  bytes,
+}
 
 @freezed
 sealed class HttpHeaders with _$HttpHeaders {
   const HttpHeaders._();
 
+  /// One value per header name.
   const factory HttpHeaders.map(Map<String, String> field0) = HttpHeaders_Map;
+
+  /// Name-value pairs, allowing repeated header names.
   const factory HttpHeaders.list(List<(String, String)> field0) =
       HttpHeaders_List;
 }
 
+/// An HTTP method such as `GET`, including custom methods.
 class HttpMethod {
+  /// The method name, e.g. `GET`.
   final String method;
 
   const HttpMethod({required this.method});
@@ -124,11 +157,21 @@ class HttpMethod {
           method == other.method;
 }
 
+/// A received HTTP response.
 class HttpResponse {
+  /// The IP address of the server, if known.
   final String? remoteIp;
+
+  /// The headers in order; headers with non-text values are skipped.
   final List<(String, String)> headers;
+
+  /// The HTTP version of the response.
   final HttpVersion version;
+
+  /// The status code.
   final int statusCode;
+
+  /// The body, or `Stream` if it is delivered through a stream.
   final HttpResponseBody body;
 
   const HttpResponse({
@@ -163,19 +206,65 @@ class HttpResponse {
 sealed class HttpResponseBody with _$HttpResponseBody {
   const HttpResponseBody._();
 
+  /// A text body.
   const factory HttpResponseBody.text(String field0) = HttpResponseBody_Text;
+
+  /// A binary body.
   const factory HttpResponseBody.bytes(Uint8List field0) =
       HttpResponseBody_Bytes;
+
+  /// The body is delivered through a stream.
   const factory HttpResponseBody.stream() = HttpResponseBody_Stream;
 }
 
-enum HttpVersion { http09, http10, http11, http2, http3, other }
+/// The HTTP version of a response.
+enum HttpVersion {
+  /// HTTP/0.9.
+  http09,
 
-enum HttpVersionPref { http10, http11, http2, http3, all }
+  /// HTTP/1.0.
+  http10,
 
+  /// HTTP/1.1.
+  http11,
+
+  /// HTTP/2.
+  http2,
+
+  /// HTTP/3.
+  http3,
+
+  /// A version unknown to this crate.
+  other,
+}
+
+/// The HTTP version(s) a client may use.
+enum HttpVersionPref {
+  /// Only HTTP/1.0.
+  http10,
+
+  /// Only HTTP/1.1.
+  http11,
+
+  /// Only HTTP/2, without negotiation.
+  http2,
+
+  /// Only HTTP/3, without negotiation.
+  http3,
+
+  /// Negotiates HTTP/1.1 or HTTP/2.
+  all,
+}
+
+/// One part of a multipart body.
 class MultipartItem {
+  /// The content of the part.
   final MultipartValue value;
+
+  /// The file name sent in the `Content-Disposition` header.
   final String? fileName;
+
+  /// The `Content-Type` of the part.
   final String? contentType;
 
   const MultipartItem({required this.value, this.fileName, this.contentType});
@@ -193,7 +282,9 @@ class MultipartItem {
           contentType == other.contentType;
 }
 
+/// The parts of a multipart body.
 class MultipartPayload {
+  /// The parts in order, each with its field name.
   final List<(String, MultipartItem)> parts;
 
   const MultipartPayload({required this.parts});
@@ -213,7 +304,12 @@ class MultipartPayload {
 sealed class MultipartValue with _$MultipartValue {
   const MultipartValue._();
 
+  /// A text value.
   const factory MultipartValue.text(String field0) = MultipartValue_Text;
+
+  /// A binary value.
   const factory MultipartValue.bytes(Uint8List field0) = MultipartValue_Bytes;
+
+  /// The path of a file whose content is streamed.
   const factory MultipartValue.file(String field0) = MultipartValue_File;
 }

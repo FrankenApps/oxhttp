@@ -13,6 +13,7 @@ class IoCompatibleClient implements HttpClient {
   /// The actual client that is used to make requests.
   final OxhttpClient client;
 
+  /// Wraps [client].
   IoCompatibleClient._(this.client);
 
   /// Creates a new HTTP client asynchronously.
@@ -97,6 +98,7 @@ class IoCompatibleClient implements HttpClient {
   @override
   Future<HttpClientRequest> patchUrl(Uri url) => openUrl('PATCH', url);
 
+  /// Opens a plain `http` request; use [openUrl] for HTTPS.
   @override
   Future<HttpClientRequest> open(
     String method,
@@ -109,27 +111,32 @@ class IoCompatibleClient implements HttpClient {
   Future<HttpClientRequest> openUrl(String method, Uri url) =>
       _createRequest(method, url);
 
+  /// Ignored: bodies are always decompressed.
   @override
   bool autoUncompress = true;
 
+  /// Ignored: use [TimeoutSettings.connectTimeout] instead.
   @override
   Duration? connectionTimeout;
 
+  /// The keep-alive timeout of the client settings, or zero.
   @override
   Duration get idleTimeout =>
       client.settings.timeoutSettings?.keepAliveTimeout ?? Duration.zero;
 
+  /// Ignored: the timeout is fixed when the client is created.
   @override
-  set idleTimeout(Duration d) {
-    // noop
-  }
+  set idleTimeout(Duration d) {}
 
+  /// Ignored: the connection pool is managed by the Rust client.
   @override
   int? maxConnectionsPerHost;
 
+  /// Ignored: use [ClientSettings.userAgent] instead.
   @override
   String? userAgent;
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   void addCredentials(
     Uri url,
@@ -137,6 +144,7 @@ class IoCompatibleClient implements HttpClient {
     HttpClientCredentials credentials,
   ) => throw UnimplementedError("addCredentials is not supported");
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   void addProxyCredentials(
     String host,
@@ -145,27 +153,32 @@ class IoCompatibleClient implements HttpClient {
     HttpClientCredentials credentials,
   ) => throw UnimplementedError("addProxyCredentials is not supported");
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   set authenticate(
     Future<bool> Function(Uri url, String scheme, String? realm)? f,
   ) => throw UnimplementedError("authenticate is not supported");
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   set authenticateProxy(
     Future<bool> Function(String host, int port, String scheme, String? realm)?
     f,
   ) => throw UnimplementedError("authenticateProxy is not supported");
 
+  /// Not supported; the callback is ignored.
   @override
   set badCertificateCallback(
     bool Function(X509Certificate cert, String host, int port)? callback,
   ) => UnimplementedError("badCertificateCallback is not supported");
 
+  /// Disposes the client; [force] cancels the running requests.
   @override
   void close({bool force = false}) {
     client.dispose(cancelRunningRequests: force);
   }
 
+  /// Not supported; the factory is ignored.
   @override
   set connectionFactory(
     Future<ConnectionTask<Socket>> Function(
@@ -178,10 +191,12 @@ class IoCompatibleClient implements HttpClient {
     UnimplementedError("connectionFactory is not supported");
   }
 
+  /// Not supported; use [ClientSettings.proxySettings] instead.
   @override
   set findProxy(String Function(Uri url)? f) =>
       UnimplementedError("findProxy is not supported");
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   set keyLog(Function(String line)? callback) =>
       throw UnimplementedError("keyLog is not supported");

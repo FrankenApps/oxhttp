@@ -13,6 +13,7 @@ use reqwest::Url;
 
 use crate::api::cookie::{CookieSameSite, StoredCookie};
 
+/// A client's cookies, shared between reqwest and `get_cookies`.
 #[derive(Debug, Default)]
 pub(crate) struct CookieJar(Mutex<CookieStore>);
 
@@ -48,6 +49,7 @@ impl CookieJar {
 
 /// The same as reqwest's `Jar`.
 impl reqwest::cookie::CookieStore for CookieJar {
+    /// Stores the cookies of the `Set-Cookie` headers received from `url`.
     fn set_cookies(&self, cookie_headers: &mut dyn Iterator<Item = &HeaderValue>, url: &Url) {
         let cookies = cookie_headers.filter_map(|header| {
             let header = std::str::from_utf8(header.as_bytes()).ok()?;
@@ -56,6 +58,7 @@ impl reqwest::cookie::CookieStore for CookieJar {
         self.0.lock().unwrap().store_response_cookies(cookies, url);
     }
 
+    /// Returns the `Cookie` header for a request to `url`, if any cookie matches.
     fn cookies(&self, url: &Url) -> Option<HeaderValue> {
         let header = self
             .0
@@ -72,6 +75,7 @@ impl reqwest::cookie::CookieStore for CookieJar {
     }
 }
 
+/// Converts a cookie of the store, or `None` for one without a domain.
 fn to_stored_cookie(cookie: &cookie_store::Cookie<'static>) -> Option<StoredCookie> {
     let (domain, host_only) = match &cookie.domain {
         CookieDomain::HostOnly(host) => (host.clone(), true),
@@ -100,6 +104,7 @@ fn to_stored_cookie(cookie: &cookie_store::Cookie<'static>) -> Option<StoredCook
     })
 }
 
+/// Converts `cookie` into the form of a `Set-Cookie` header.
 fn to_raw_cookie(cookie: StoredCookie) -> Result<RawCookie<'static>, String> {
     let mut raw = RawCookie::build((cookie.name, cookie.value))
         .path(cookie.path)
@@ -155,6 +160,7 @@ mod tests {
     use super::*;
     use reqwest::cookie::CookieStore as _;
 
+    /// Creates a session cookie with the path `/`.
     fn cookie(name: &str, domain: &str, host_only: bool) -> StoredCookie {
         StoredCookie {
             name: name.to_owned(),
@@ -169,10 +175,12 @@ mod tests {
         }
     }
 
+    /// Parses `url`.
     fn url(url: &str) -> Url {
         Url::parse(url).unwrap()
     }
 
+    /// Stores `headers` as `Set-Cookie` headers received from `from`.
     fn set(jar: &CookieJar, from: &str, headers: &[&str]) {
         let headers: Vec<HeaderValue> = headers
             .iter()
@@ -190,6 +198,7 @@ mod tests {
         sent
     }
 
+    /// Returns the stored cookie named `name`.
     fn by_name(jar: &CookieJar, name: &str) -> StoredCookie {
         jar.cookies().into_iter().find(|c| c.name == name).unwrap()
     }

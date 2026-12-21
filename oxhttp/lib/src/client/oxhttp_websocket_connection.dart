@@ -13,12 +13,25 @@ import 'package:oxhttp/src/rust/api/websocket.dart' as rust;
 /// Redirects are rejected. HTTP interceptors, retries and connection pools are
 /// not shared. Ping frames are answered automatically.
 class OxhttpWebsocketConnection {
+  /// The Rust connection.
   final rust.WebsocketHandle _handle;
+
+  /// Delivers the received messages, see [stream].
   final _controller = StreamController<WebsocketMessage>();
+
+  /// Completes when the transport is released, see [done].
   final _done = Completer<void>();
+
+  /// The tail of the queue that serializes sends and the close.
   Future<void> _sendQueue = Future.value();
+
+  /// The result of the first [close] call.
   Future<void>? _closeFuture;
+
+  /// Whether a close was started or the connection failed; sends are rejected.
   bool _closing = false;
+
+  /// Whether the transport is released.
   bool _closed = false;
 
   /// The negotiated subprotocol, or null if none was requested.
@@ -28,15 +41,23 @@ class OxhttpWebsocketConnection {
   ///
   /// A peer close frame without a status code is reported as 1000.
   int? get closeCode => _closeCode;
+
+  /// Backing field of [closeCode].
   int? _closeCode;
 
+  /// The peer's close reason, or null before the connection is closed.
   String? get closeReason => _closeReason;
+
+  /// Backing field of [closeReason].
   String? _closeReason;
 
   /// The terminal failure, also delivered as an error on [stream].
   OxhttpWebsocketException? get error => _error;
+
+  /// Backing field of [error].
   OxhttpWebsocketException? _error;
 
+  /// Whether the transport is released.
   bool get isClosed => _closed;
 
   /// A single-subscription stream of text and binary messages, in wire order.
@@ -48,6 +69,7 @@ class OxhttpWebsocketConnection {
   /// Failures are reported through [stream] and [error], not this future.
   Future<void> get done => _done.future;
 
+  /// Wraps [_handle] and starts listening, so no message is lost.
   OxhttpWebsocketConnection._(this._handle)
     : protocol = rust.websocketProtocol(handle: _handle) {
     _controller.onCancel = () {
@@ -156,7 +178,10 @@ class OxhttpWebsocketConnection {
     });
   }
 
+  /// Sends a text message, see [send].
   Future<void> sendText(String text) => send(WebsocketMessage.text(text));
+
+  /// Sends a binary message, see [send].
   Future<void> sendBytes(Uint8List bytes) =>
       send(WebsocketMessage.binary(bytes));
 
@@ -199,12 +224,14 @@ class OxhttpWebsocketConnection {
     rust.websocketAbort(handle: _handle);
   }
 
+  /// Runs [operation] after all queued operations; a failure does not block the queue.
   Future<void> _enqueue(Future<void> Function() operation) {
     final result = _sendQueue.then((_) => operation());
     _sendQueue = result.then<void>((_) {}, onError: (Object _) {});
     return result;
   }
 
+  /// Keeps the first error, rejects later sends and reports [error] on [stream].
   void _recordError(OxhttpWebsocketException error, [StackTrace? stack]) {
     _closing = true;
     _error ??= error;
@@ -212,22 +239,26 @@ class OxhttpWebsocketConnection {
   }
 }
 
+/// Throws an [ArgumentError] unless [value] fits an unsigned 32-bit integer and is positive.
 void _checkLimit(int value, String name) {
   if (value <= 0 || value > 0xffffffff) {
     throw ArgumentError.value(value, name, 'Must be between 1 and 4294967295');
   }
 }
 
+/// Whether an application may send [code] (RFC 6455, section 7.4).
 bool _validCloseCode(int code) =>
     (code >= 1000 && code <= 1003) ||
     (code >= 1007 && code <= 1013) ||
     (code >= 3000 && code <= 4999);
 
+/// Returns the error for operations on a closing or closed connection.
 OxhttpWebsocketException _closedError() => const OxhttpWebsocketException(
   kind: WebsocketErrorKind.closed,
   message: 'WebSocket is closing or closed',
 );
 
+/// Converts a Rust or unexpected error into an [OxhttpWebsocketException].
 OxhttpWebsocketException _convertError(Object error) {
   if (error is OxhttpWebsocketException) return error;
   if (error is rust.WebsocketError) {

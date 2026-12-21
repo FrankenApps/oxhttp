@@ -4,19 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
+/// Initializes oxhttp and starts the demo of interceptors that fake, replace and handle responses.
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of interceptors that fake, replace and handle responses.
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// The last response, shown below the buttons.
   HttpTextResponse? response;
 
   @override
@@ -121,7 +126,9 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
+/// Resolves every request with a fake response without sending it.
 class _ReturnFakeInterceptor extends Interceptor {
+  /// Resolves [request] with a fake 204 response.
   @override
   Future<InterceptorResult<HttpRequest>> beforeRequest(
       HttpRequest request) async {
@@ -136,7 +143,9 @@ class _ReturnFakeInterceptor extends Interceptor {
   }
 }
 
+/// Replaces every response with a fake one that quotes its body.
 class _ReturnFakeAfterSendInterceptor extends Interceptor {
+  /// Resolves with a fake 204 response quoting the body of [response].
   @override
   Future<InterceptorResult<HttpResponse>> afterResponse(
       HttpResponse response) async {

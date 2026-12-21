@@ -16,6 +16,10 @@ part 'websocket.freezed.dart';
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Session`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `drop`, `fmt`, `fmt`, `fmt`, `fmt`
 
+/// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
+///
+/// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
+/// redirects. Messages are only received after `websocket_listen`.
 Future<WebsocketHandle> websocketConnect({
   required ClientSettings settings,
   required String url,
@@ -34,12 +38,15 @@ Future<WebsocketHandle> websocketConnect({
   sendTimeoutMs: sendTimeoutMs,
 );
 
+/// Returns the subprotocol selected by the server.
 String? websocketProtocol({required WebsocketHandle handle}) =>
     RustLib.instance.api.crateApiWebsocketWebsocketProtocol(handle: handle);
 
+/// Starts the session task, which emits all events to `sink`; allowed only once.
 Stream<WebsocketEvent> websocketListen({required WebsocketHandle handle}) =>
     RustLib.instance.api.crateApiWebsocketWebsocketListen(handle: handle);
 
+/// Sends `message` and waits until it is written.
 Future<void> websocketSend({
   required WebsocketHandle handle,
   required WebsocketMessage message,
@@ -48,6 +55,7 @@ Future<void> websocketSend({
   message: message,
 );
 
+/// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.
 Future<void> websocketClose({
   required WebsocketHandle handle,
   required int code,
@@ -58,15 +66,22 @@ Future<void> websocketClose({
   reason: reason,
 );
 
+/// Drops the connection without a close handshake.
 void websocketAbort({required WebsocketHandle handle}) =>
     RustLib.instance.api.crateApiWebsocketWebsocketAbort(handle: handle);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<WebsocketHandle>>
 abstract class WebsocketHandle implements RustOpaqueInterface {}
 
+/// An error of a WebSocket connection.
 class WebsocketError implements FrbException {
+  /// The category of the error.
   final WebsocketErrorKind kind;
+
+  /// A description including the underlying cause.
   final String message;
+
+  /// The handshake response status, if the server responded.
   final int? statusCode;
 
   const WebsocketError({
@@ -88,12 +103,24 @@ class WebsocketError implements FrbException {
           statusCode == other.statusCode;
 }
 
+/// The category of a WebSocket error.
 enum WebsocketErrorKind {
+  /// Invalid arguments or settings.
   configuration,
+
+  /// The server rejected or botched the opening handshake.
   handshake,
+
+  /// The connection failed or ended without a close frame.
   connection,
+
+  /// The peer violated the WebSocket protocol.
   protocol,
+
+  /// An operation did not finish in time.
   timeout,
+
+  /// The connection is closed or closing.
   closed,
 }
 
@@ -101,12 +128,20 @@ enum WebsocketErrorKind {
 sealed class WebsocketEvent with _$WebsocketEvent {
   const WebsocketEvent._();
 
+  /// A message from the peer.
   const factory WebsocketEvent.message(WebsocketMessage field0) =
       WebsocketEvent_Message;
+
+  /// The peer closed the connection with this code and reason.
   const factory WebsocketEvent.closed({
+    /// The close code; 1000 if the close frame had none.
     required int code,
+
+    /// The close reason, possibly empty.
     required String reason,
   }) = WebsocketEvent_Closed;
+
+  /// The connection failed.
   const factory WebsocketEvent.error(WebsocketError field0) =
       WebsocketEvent_Error;
 }
@@ -115,7 +150,10 @@ sealed class WebsocketEvent with _$WebsocketEvent {
 sealed class WebsocketMessage with _$WebsocketMessage {
   const WebsocketMessage._();
 
+  /// A text message.
   const factory WebsocketMessage.text(String field0) = WebsocketMessage_Text;
+
+  /// A binary message.
   const factory WebsocketMessage.binary(Uint8List field0) =
       WebsocketMessage_Binary;
 }

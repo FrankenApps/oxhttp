@@ -1,11 +1,16 @@
 import 'package:benchmark/benchmark.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Shows a benchmark with its last time and a button to run it.
 class BenchmarkCard extends StatelessWidget {
+  /// The benchmark to show.
   final BenchmarkMetadata benchmark;
+  /// The states of all benchmarks, updated when this one runs.
   final Map<BenchmarkMetadata, BenchmarkState> state;
+  /// Rebuilds the page after [state] changed.
   final void Function() rebuild;
 
+  /// Creates a card for [benchmark].
   const BenchmarkCard({
     super.key,
     required this.benchmark,

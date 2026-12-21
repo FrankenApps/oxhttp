@@ -3,13 +3,21 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 import 'package:oxhttp/oxhttp.dart' as oxhttp;
+import 'package:oxhttp/src/client/io/io_headers.dart';
 import 'package:oxhttp/src/model/response.dart';
 
+/// A `dart:io` response backed by a streamed response.
 @internal
 class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
+  /// The underlying streamed response.
   final HttpStreamResponse _response;
-  final HttpHeaders _headers;
-  OxhttpIoResponse(this._response, this._headers);
+
+  @override
+  final HttpHeaders headers;
+
+  /// Wraps [_response].
+  OxhttpIoResponse(this._response)
+    : headers = OxhttpIoHeaders.fromList(_response.headers);
 
   @override
   int get statusCode => _response.statusCode;
@@ -18,9 +26,7 @@ class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   int get contentLength =>
       int.tryParse(_response.headerMap['content-length'] ?? '-1') ?? -1;
 
-  @override
-  HttpHeaders get headers => _headers;
-
+  /// Not supported; throws an [UnimplementedError].
   @override
   X509Certificate? get certificate => throw UnimplementedError();
 
@@ -30,15 +36,19 @@ class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
       // removes the content-encoding header, so the body is never compressed.
       HttpClientResponseCompressionState.notCompressed;
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   HttpConnectionInfo? get connectionInfo => throw UnimplementedError();
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   List<Cookie> get cookies => throw UnimplementedError();
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   Future<Socket> detachSocket() => throw UnimplementedError();
 
+  /// Whether the status code is a redirect for the request method.
   @override
   bool get isRedirect {
     if (_response.request.method == oxhttp.HttpMethod.get ||
@@ -69,6 +79,7 @@ class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
     );
   }
 
+  /// Whether the response does not ask to close the connection.
   @override
   bool get persistentConnection =>
       // The connection pool is not exposed, so rely on the response header.
@@ -77,9 +88,11 @@ class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
           .split(',')
           .any((token) => token.trim() == 'close');
 
+  /// Always empty: the reason phrase is not passed from Rust.
   @override
   String get reasonPhrase => "";
 
+  /// Not supported; throws an [UnimplementedError].
   @override
   Future<HttpClientResponse> redirect([
     String? method,
@@ -89,6 +102,7 @@ class OxhttpIoResponse with Stream<List<int>> implements HttpClientResponse {
     throw UnimplementedError();
   }
 
+  /// Always empty: the redirects are not passed from Rust.
   @override
-  List<RedirectInfo> get redirects => []; // leaving this empty since we cant extract the redirect from rust side
+  List<RedirectInfo> get redirects => [];
 }

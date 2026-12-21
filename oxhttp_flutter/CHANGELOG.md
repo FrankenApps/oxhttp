@@ -10,6 +10,8 @@
 - `IoCompatibleClient`: implement `compressionState` and `persistentConnection` on responses.
 - `IoCompatibleClient`: pass the query string unchanged.
 - `IoCompatibleClient`: send no body if nothing was written.
+- `IoCompatibleClient`: treat header names case-insensitively and send them in lowercase unless added with `preserveHeaderCase`, which previously did the opposite.
+- `IoCompatibleClient`: return the response headers from `HttpClientResponse.headers` instead of the request headers.
 - Add `noProxy` to `ProxySettings.proxy` and `StaticProxy` to bypass a custom proxy for some hosts.
 - Add `OxhttpWebsocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
 - Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.

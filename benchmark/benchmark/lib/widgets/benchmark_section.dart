@@ -1,9 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+/// A titled group of benchmark rows.
 class BenchmarkSection extends StatelessWidget {
+  /// The section title.
   final String title;
+  /// The rows of benchmark cards.
   final List<List<Widget>> children;
 
+  /// Creates a section.
   const BenchmarkSection({
     super.key,
     required this.title,

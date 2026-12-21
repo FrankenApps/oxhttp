@@ -7,6 +7,8 @@
 - Add `OxhttpWebsocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
 - Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.
 - `IoCompatibleClient`: end the request body on `close()`.
+- `IoCompatibleClient`: treat header names case-insensitively and send them in lowercase unless added with `preserveHeaderCase`, which previously did the opposite.
+- `IoCompatibleClient`: return the response headers from `HttpClientResponse.headers` instead of the request headers.
 - Add `OxhttpClient.getCookies` to read the stored cookies as `OxhttpCookie`s, and `CookieSettings.cookies` to supply cookies to a new client, e.g. to persist them as JSON ([rhttp#93](https://codeberg.org/Tienisto/rhttp/issues/93)).
 
 ## 0.1.0

@@ -22,8 +22,10 @@ import 'package:oxhttp/src/util/progress_notifier.dart';
 import 'package:oxhttp/src/util/stream_listener.dart';
 import 'package:oxhttp/src/util/strings.dart';
 
-/// Non-Generated helper function that is used by
-/// the client and also by the static class.
+/// Sends [request] through its interceptors and the Rust client: the one request
+/// pipeline behind `Oxhttp` and every client.
+///
+/// Converts Rust errors into [OxhttpException]s and reports to DevTools.
 @internal
 Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   if (request.client?.ref.isDisposed ?? false) {
@@ -56,7 +58,6 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         sendNotifier = ProgressNotifier(request.onSendProgress!);
         break;
       case HttpBodyBytes body:
-        // transform to Stream
         request = request.copyWith(
           body: HttpBody.stream(
             body.bytes.toStream(chunkSize: 1024),
@@ -67,11 +68,9 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         break;
       default:
         sendNotifier = null;
-        //if (kDebugMode) {
         print(
           'Progress callback is not supported for ${request.body.runtimeType}',
         );
-      //}
     }
   } else {
     sendNotifier = null;
@@ -80,7 +79,6 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   HttpHeaders? headers = request.headers;
   headers = _digestHeaders(headers: headers, body: request.body);
 
-  // Convert the Dart stream to a Dart2Rust stream
   final requestBodyStream = switch (request.body) {
     HttpBodyBytesStream body => await _createDart2RustStream(
       body: body,
@@ -106,9 +104,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       default:
         receiveNotifier = null;
         convertBackToBytes = false;
-        //if (kDebugMode) {
         print('Progress callback is not supported for ${request.expectBody}');
-      //}
     }
   } else {
     receiveNotifier = null;
@@ -175,7 +171,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             '-1';
         final contentLength = int.tryParse(contentLengthStr) ?? -1;
 
-        // Somehow, a temporary variable is needed to avoid null check inside the closure
+        // Type promotion of [receiveNotifier] does not reach into the closures.
         final receiveNotifierNotNull = receiveNotifier;
 
         stream = stream.transform(
@@ -223,8 +219,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
         profile?.trackResponse(response);
       } else if (profile != null && profileByteStream != null) {
-        // Notify DevTools as soon as the complete body is received.
-        // Using then() to return the response immediately.
+        // `then` instead of `await`: return the response before the body is read.
         profileByteStream.waitForBytes().then((bytes) {
           profile.trackStreamResponse(
             response: response as HttpStreamResponse,
@@ -324,7 +319,6 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       }
 
       if (interceptors == null) {
-        // throw converted exception with same stack trace
         Error.throwWithStackTrace(exception, st);
       }
 
@@ -349,6 +343,8 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   }
 }
 
+/// Adds the Content-Type of JSON bodies and the Content-Length of streamed
+/// bodies with a known length, unless already set.
 HttpHeaders? _digestHeaders({
   required HttpHeaders? headers,
   required HttpBody? body,
@@ -372,6 +368,7 @@ HttpHeaders? _digestHeaders({
   return headers;
 }
 
+/// Returns [headers] with [name] set to [value] unless [name] is already present.
 HttpHeaders? _addHeaderIfNotExists({
   required HttpHeaders? headers,
   required HttpHeaderName name,
@@ -383,6 +380,8 @@ HttpHeaders? _addHeaderIfNotExists({
   return headers;
 }
 
+/// Pipes the body stream into a new Rust stream with backpressure, reporting
+/// progress to [sendNotifier], and returns the Rust end.
 Future<rust_stream.Dart2RustStreamReceiver> _createDart2RustStream({
   required HttpBodyBytesStream body,
   required HttpHeaders? headers,
@@ -412,13 +411,17 @@ Future<rust_stream.Dart2RustStreamReceiver> _createDart2RustStream({
   return receiver;
 }
 
+/// Conversion to the Rust type.
 extension on HttpMethod {
+  /// Returns the Rust type.
   rust.HttpMethod _toRustType() {
     return rust.HttpMethod(method: value);
   }
 }
 
+/// Conversion to the Rust type.
 extension on HttpHeaders {
+  /// Returns the Rust type, keyed by the wire names.
   rust.HttpHeaders _toRustType() {
     return switch (this) {
       HttpHeaderMap map => rust.HttpHeaders.map({
@@ -430,7 +433,9 @@ extension on HttpHeaders {
   }
 }
 
+/// Conversion to the Rust type.
 extension on HttpBody {
+  /// Returns the Rust type; JSON is encoded, streams are passed separately.
   rust.HttpBody _toRustType() {
     return switch (this) {
       HttpBodyText text => rust.HttpBody.text(text.text),

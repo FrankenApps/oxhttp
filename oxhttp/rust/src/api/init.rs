@@ -1,3 +1,6 @@
+//! Library initialization, including the Android platform context.
+
+/// Sets up logging and backtraces; called by frb when the library is initialized.
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
     flutter_rust_bridge::setup_log_to_console(if cfg!(debug_assertions) {
@@ -8,8 +11,7 @@ pub fn init_app() {
     flutter_rust_bridge::setup_backtrace();
 }
 
-// Initializes and deinitializes the rustls-platform-verifier
-// on Android.
+/// JNI entry points that initialize the Android context for `rustls-platform-verifier`.
 #[cfg(target_os = "android")]
 mod init_android_context {
     use std::{
@@ -27,9 +29,12 @@ mod init_android_context {
         EnvUnowned,
     };
 
+    /// Keeps the application context alive for the lifetime of the process.
     static CTX: OnceLock<Arc<Global<JObject>>> = OnceLock::new();
+    /// Whether the Android context was initialized.
     static INITIALIZED: AtomicBool = AtomicBool::new(false);
 
+    /// Initializes `ndk_context` and `rustls-platform-verifier` once per process.
     #[jni_mangle("de.frankenapps.oxhttp_flutter.OxhttpFlutterPlugin")]
     pub extern "system" fn init_android<'caller>(
         mut unowned_env: EnvUnowned<'caller>,
@@ -38,18 +43,9 @@ mod init_android_context {
     ) {
         unowned_env
             .with_env(|env| {
-                // `ndk_context::initialize_android_context` and
-                // `rustls_platform_verifier` must run exactly once per process:
-                // ndk_context asserts the context has not already been set (it
-                // aborts with `assertion failed: previous.is_none()` otherwise).
-                //
-                // The plugin is attached to *every* FlutterEngine, so a second
-                // engine in the same process — e.g. a background isolate spawned
-                // by workmanager or background_fetch — would previously re-run
-                // this init and crash the whole app. `swap` atomically lets only
-                // the first attach perform the native initialization, even if two
-                // engines attach concurrently on different threads. ndk_context is
-                // process-global, so that single init serves every engine.
+                // ndk_context aborts if initialized twice, and every FlutterEngine
+                // (e.g. a background isolate) attaches the plugin. `swap` lets only
+                // the first attach initialize, even when engines attach concurrently.
                 if INITIALIZED.swap(true, Ordering::AcqRel) {
                     return Ok::<(), jni::errors::Error>(());
                 }
@@ -74,15 +70,13 @@ mod init_android_context {
             .resolve::<jni::errors::ThrowRuntimeExAndDefault>();
     }
 
+    /// Called when an engine detaches; keeps the process-global context.
     #[jni_mangle("de.frankenapps.oxhttp_flutter.OxhttpFlutterPlugin")]
     pub unsafe extern "system" fn deinit_android<'caller>(
         mut _unowned_env: EnvUnowned<'caller>,
         _class: JClass<'caller>,
     ) {
-        // Intentionally a no-op. `init_android` initializes the process-global
-        // ndk_context exactly once and other FlutterEngines in the same process
-        // rely on it, so releasing it when a single engine detaches would break
-        // the others (and a later re-attach would not re-initialize it). The
-        // context is reclaimed when the process exits.
+        // Other engines still use the process-global context, and a re-attach
+        // would not initialize it again.
     }
 }

@@ -1,0 +1,194 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repository.
+
+## What this is
+
+An HTTP client for Dart and Flutter backed by Rust ([reqwest](https://crates.io/crates/reqwest)) through FFI with
+[flutter_rust_bridge](https://pub.dev/packages/flutter_rust_bridge) (frb) 2.13. It is a fork of
+[rhttp](https://codeberg.org/Tienisto/rhttp) by Tienisto, renamed to `oxhttp` / `oxhttp_flutter`
+(`Rhttp*` classes became `Oxhttp*`). Features: HTTP/1–3, WebSockets, interceptors and retry,
+cancellation, cookies, TLS options and certificate pinning, proxies, custom DNS, DevTools
+profiling, and adapters for `package:http`, `dart:io` and dio. Web is not supported.
+
+## Repository layout
+
+A Dart pub workspace (root `pubspec.yaml`, SDK `^3.13.0`) with these members:
+
+| Path | Purpose |
+|---|---|
+| `oxhttp/` | Pure Dart package. All Dart logic and the Rust crate live here. |
+| `oxhttp/rust/` | Rust crate `oxhttp` (`cdylib` + `staticlib`), toolchain pinned in `rust-toolchain.toml`. |
+| `oxhttp/hook/build.dart` | Native-assets build hook: compiles the crate with `native_toolchain_rust`. |
+| `oxhttp_flutter/` | Thin Flutter plugin: re-exports `package:oxhttp` and adds platform glue (Android Kotlin plugin, podspecs, CMake). |
+| `oxhttp_flutter/example/` | Flutter example app, one file per feature in `lib/`. |
+| `benchmark/` | Flutter benchmark app plus a Node.js server (`benchmark/nodejs/server.js`). |
+
+The root `README.md` is a symlink to `oxhttp_flutter/README.md`, the user-facing documentation.
+
+## Architecture
+
+### Rust crate (`oxhttp/rust/src`)
+
+frb generates bindings for everything public in `crate::api` (`flutter_rust_bridge.yaml`).
+
+- `api/client.rs`: `ClientSettings` and its sub-settings (cookies, proxy, redirect, timeouts,
+  TLS, DNS), `create_client` which turns them into a `reqwest::Client`, and the opaque
+  `RequestClient` (reqwest client, version preference, client-wide `CancellationToken`, optional
+  cookie jar). Static and Dart-callback DNS resolvers.
+- `api/http.rs`: request entry points. `make_http_request` returns the full body as text or
+  bytes; `make_http_request_receive_stream` streams the body through a `StreamSink` and reports
+  the head via `on_response` / `on_error` callbacks. Both race the request against the request
+  and client cancel tokens with `tokio::select!`. `make_http_request_helper` builds and executes
+  the reqwest request and maps reqwest errors to `OxhttpError`.
+- `api/error.rs`: `OxhttpError` (cancel, timeout, redirect, status code, invalid certificate,
+  connection, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
+  only travel as `anyhow` errors.
+- `api/stream.rs`: Dart→Rust byte stream (bounded `mpsc` channel) for streamed request bodies.
+- `api/cookie.rs`: `StoredCookie` and `get_cookies`, which reads a client's cookies. Cookies are
+  supplied once, with `CookieSettings::cookies` when the client is created; persisting them is up
+  to the user.
+- `api/websocket.rs`: WebSockets implemented manually as an HTTP/1.1 `Upgrade` through
+  reqwest (so TLS, proxy and DNS settings apply), then `tokio-tungstenite` on the upgraded
+  connection. `WebsocketHandle` owns a session task (`run_session`) that receives commands over a
+  channel and emits `WebsocketEvent`s. Redirects are forced off and HTTP/1.1 is forced.
+- `api/init.rs`: frb init (logging, backtraces) and, on Android, the JNI entry points
+  `init_android` / `deinit_android` called by `OxhttpFlutterPlugin.kt` to initialize
+  `ndk_context` and `rustls-platform-verifier` exactly once per process.
+- `utils/cookie_jar.rs`: `CookieJar`, a `cookie_store::CookieStore` (the store behind reqwest's
+  `Jar`, already in the tree through reqwest's `cookies` feature) that implements reqwest's
+  `CookieStore` trait and can be read and filled from Dart. Validates supplied cookies.
+- `utils/socket_addr.rs`: appends the fallback port `0` to bare IPv4/IPv6 addresses.
+
+### Dart package (`oxhttp/lib`)
+
+- `oxhttp.dart`: the public export list. New public types must be added here explicitly.
+- `src/oxhttp.dart`: `Oxhttp.init()` (loads the native asset, then `RustLib.init`) and static
+  one-off request methods.
+- `src/client/oxhttp_client.dart`: `OxhttpClient`, the reusable client wrapping a Rust
+  `RequestClient`; also `getCookies`.
+- `src/request.dart`: `requestInternalGeneric`, the single request pipeline used by every
+  client: interceptors (`beforeRequest` / `afterResponse` / `onError`), progress callbacks,
+  header digestion, Dart→Rust body streams, cancel-token wiring, DevTools profiling, and Rust
+  error to `OxhttpException` conversion.
+- `src/model/`: public data types (settings, request, response, headers, exceptions, cancel
+  token, cookie, websocket). Each has an `@internal` `toRustType()` / parse function mapping
+  to and from the generated Rust types.
+- `src/interceptor/`: `Interceptor`, `SimpleInterceptor`, `SequentialInterceptor`, `RetryInterceptor`.
+- `src/client/compatible_client.dart` (`package:http` `BaseClient`) and `src/client/io/`
+  (`dart:io` `HttpClient`): adapters on top of `OxhttpClient`.
+- `src/client/oxhttp_websocket_connection.dart`: Dart side of WebSockets.
+- `src/dev_tools.dart`: `http_profile` integration for the DevTools Network tab.
+- `src/util/`: small helpers (stream conversion, progress notification, collection extensions).
+- `src/rust/`: **generated by frb, never edit by hand** (includes `*.freezed.dart`).
+
+### Native build
+
+`oxhttp/hook/build.dart` builds the crate for the target OS and registers it as the code asset
+`package:oxhttp/src/rust/frb_generated.dart`. It always sets `RUSTFLAGS='--cfg reqwest_unstable'`
+(required for HTTP/3), plus deployment targets on Apple platforms and a SONAME on Linux.
+Release mode is the default; an app opts into a debug build with
+`hooks.user_defines.oxhttp.debug: true` in its pubspec. On iOS/macOS the library is resolved via
+`ExternalLibrary.process`, elsewhere frb dlopens it by name (see `Oxhttp.init`).
+
+## Commands
+
+Run from the repository root unless noted. `RUSTFLAGS='--cfg reqwest_unstable'` is needed for
+any direct `cargo` invocation.
+
+```shell
+flutter pub get                                                   # workspace dependencies
+dart format --set-exit-if-changed oxhttp_flutter/lib oxhttp_flutter/test oxhttp
+flutter analyze oxhttp_flutter oxhttp
+(cd oxhttp/rust && RUSTFLAGS='--cfg reqwest_unstable' cargo test --locked)
+(cd oxhttp && dart test)                                          # builds the crate via the hook
+(cd oxhttp_flutter && flutter test)
+```
+
+After changing anything public in `oxhttp/rust/src/api`, regenerate the bindings from `oxhttp/`
+(the codegen version must match the pinned frb version `2.13.0`, see `oxhttp/CONTRIBUTE.md`):
+
+```shell
+cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked   # once
+RUSTFLAGS='--cfg reqwest_unstable' flutter_rust_bridge_codegen generate
+```
+
+Commit the regenerated `oxhttp/lib/src/rust/**` and `oxhttp/rust/src/frb_generated.rs`
+together with the Rust change.
+
+CI (`.github/workflows/ci.yml`) runs the commands above on the newest supported Flutter, and the
+tests again after `flutter pub downgrade` on the oldest one (Flutter 3.47.0 / Dart 3.13). Keep
+dependency lower bounds honest.
+
+## Tests
+
+- Rust unit tests sit in `#[cfg(test)] mod tests` at the bottom of each module (WebSocket
+  protocol and lifecycle, cookies, socket addresses).
+- `oxhttp/test/integration/`: most tests mock the Rust API with `MockRustLibApi` from
+  `test/mocks.dart` and `RustLib.initMock`, then assert on the arguments passed to Rust.
+  `cookie_test.dart` and `websocket_test.dart` call `Oxhttp.init` and hit real local servers
+  (TLS fixtures in `test/fixtures/websocket/`, see its README for regeneration).
+- `oxhttp_flutter/test/integration/`: mocked tests for clients, interceptors, retry, cancellation,
+  proxy and base URL, with their own `mocks.dart`.
+- Test names read as sentences: `test('Should ...', ...)`.
+
+## Conventions
+
+### Documentation (required)
+
+- **Every function and method gets a short, descriptive doc comment**, including private ones
+  (`_foo` in Dart, non-`pub` and `pub(crate)` in Rust), test helpers, extension methods, and
+  trait impls whose behaviour is not obvious. Types, fields and enum variants that are not
+  self-explanatory are documented too.
+- Doc comments use `///` in both languages; Rust modules start with a `//!` line describing
+  the module. Keep them to one or two sentences that say what it does and anything a caller
+  must know (preconditions, errors, side effects). Do not restate the signature.
+- Reference identifiers with `[name]` in Dart and backticks in Rust.
+- Doc comments on public items in `rust/src/api` are copied into the generated Dart bindings, so
+  regenerate after changing them.
+- Overrides inherit the documentation of what they override; document them only when they
+  behave differently, e.g. unsupported or ignored members of the `dart:io` adapter.
+- Test cases are described by their name and need no doc comment; test helpers do.
+- Private constructors that only assign fields need no doc comment.
+- Check Rust coverage with `RUSTFLAGS='--cfg reqwest_unstable -W missing_docs' cargo test`.
+- Good examples: `oxhttp/rust/src/api/cookie.rs`, `OxhttpClient.getCookies`,
+  `_isDebugBuild` in `oxhttp/hook/build.dart`.
+
+### Source comments (sparse)
+
+- Comment only what the code cannot say: a non-obvious reason, an invariant, a protocol rule,
+  a workaround with its upstream issue link. One short, precise line is the norm.
+- No comments that narrate what the next line does, no commented-out code, no changelog-style
+  remarks.
+- Good examples: `// Redirecting an upgrade can forward credentials or downgrade wss to ws.` and
+  `// Install the sink before polling the socket: early server messages cannot be lost.` in
+  `websocket.rs`.
+
+### Code style
+
+- Dart: `dart format` (the Flutter package preserves trailing commas), `package:lints`
+  recommended set for `oxhttp`, core set for `oxhttp_flutter`. Use `package:oxhttp/src/...`
+  imports inside the package and alias generated imports (`as rust`, `as rust_client`, ...).
+  Mark cross-file helpers that are not public API with `@internal`.
+- Rust: `rustfmt` defaults, edition 2021. Map errors to `OxhttpError` (HTTP) or
+  `WebsocketError` (WebSocket) instead of panicking; prefer the `Debug` form of underlying
+  errors in messages because it carries the root cause.
+- Dart public API changes go through `oxhttp/lib/oxhttp.dart` and are documented in the
+  README of `oxhttp_flutter` when user-facing.
+
+### Changes and commits
+
+- Add an entry under `## Unreleased` in `oxhttp/CHANGELOG.md` and, if it affects Flutter users,
+  `oxhttp_flutter/CHANGELOG.md`. Prefix breaking changes with `**BREAKING**:`.
+- Commit messages follow Conventional Commits: `feat:`, `fix(io):`, `chore:`, `test:`, `ci:`.
+
+## Gotchas
+
+- Do not edit generated files (`oxhttp/lib/src/rust/**`, `oxhttp/rust/src/frb_generated.rs`).
+- `OxhttpClient.createSync` crashes with HTTP/3 ([rhttp#10](https://codeberg.org/Tienisto/rhttp/issues/10)).
+- Without `TlsSettings`, the client trusts only the bundled webpki roots, not the platform store.
+- Android init must stay idempotent: several Flutter engines can attach the plugin in one process,
+  and `deinit_android` is intentionally a no-op.
+- The Android package `de.frankenapps.oxhttp_flutter` appears both in `OxhttpFlutterPlugin.kt`
+  and the `#[jni_mangle]` attributes in `init.rs`; change them together.
+- `forceSameCodegenVersion: false` in `Oxhttp.init` is deliberate so apps can use another frb version.

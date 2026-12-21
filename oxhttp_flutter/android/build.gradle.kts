@@ -83,6 +83,7 @@ pluginManager.withPlugin("org.jetbrains.kotlin.android") {
     }
 }
 
+/** Returns the cargo executable: from the PATH, `CARGO_HOME` or a common location. */
 fun findCargo(): String {
     val isWindows = System.getProperty("os.name").lowercase().contains("win")
     val exe = if (isWindows) "cargo.exe" else "cargo"
@@ -91,29 +92,24 @@ fun findCargo(): String {
 
     val candidates = mutableListOf<String>()
 
-    // Check if cargo is resolvable from the PATH (normally this should work, but there are edge
-    // cases, in which the fallbacks below may need to be used).
+    // The fallbacks below cover environments whose PATH lacks cargo.
     if (isCargo("cargo")) {
         return "cargo"
     }
 
-    // 1. CARGO_HOME
     val cargoHome = System.getenv("CARGO_HOME")
     if (cargoHome != null) {
         candidates += "$cargoHome/bin/$exe"
     }
 
-    // 2. Default cargo home
     candidates += "$home/.cargo/bin/$exe"
 
-    // 3. Common installation locations
     candidates += listOf(
         "/opt/homebrew/bin/cargo",   // macOS (Apple Silicon)
         "/usr/local/bin/cargo",      // macOS (Intel) / Linux
         "/usr/bin/cargo",            // Linux
     )
 
-    // 4. Check candidates
     candidates.firstOrNull { File(it).exists() }?.let {
         if (File(it).canExecute() && isCargo(it)) {
             return it
@@ -134,13 +130,11 @@ fun findCargo(): String {
  * Android build), the same source the Dart tooling itself uses.
  */
 fun resolveOxhttpRustDir(): File {
-    // Fast path: workspace / monorepo layout (sibling of this package).
     val sibling = project.file("../../oxhttp/rust")
     if (File(sibling, "Cargo.toml").exists()) {
         return sibling
     }
 
-    // Published layout: resolve via the consuming app's package_config.json.
     val packageConfig = findPackageConfig()
         ?: throw FileNotFoundException(
             "Could not find .dart_tool/package_config.json to locate the oxhttp package"
@@ -153,9 +147,7 @@ fun resolveOxhttpRustDir(): File {
         ?.jsonObject
         ?: throw FileNotFoundException("oxhttp not listed in ${packageConfig.path}")
 
-    // `rootUri` is either an absolute file:// URI (hosted deps) or a path
-    // relative to the .dart_tool directory (path/workspace deps); URI.resolve
-    // handles both correctly.
+    // `rootUri` is absolute for hosted packages and relative to .dart_tool otherwise.
     val rootUri = pkg.getValue("rootUri").jsonPrimitive.content
     val root = File(packageConfig.parentFile.toURI().resolve(rootUri))
     return File(root, "rust")
@@ -172,6 +164,7 @@ fun findPackageConfig(): File? {
     return null
 }
 
+/** Returns the AAR that the `rustls-platform-verifier-android` crate ships, located via `cargo metadata`. */
 fun findRustlsPlatformVerifierAar(): File {
     val dependencyJson = providers.exec {
         workingDir = resolveOxhttpRustDir()
@@ -191,6 +184,7 @@ fun findRustlsPlatformVerifierAar(): File {
     return File(crateRoot, "maven/rustls/rustls-platform-verifier/$version/rustls-platform-verifier-$version.aar")
 }
 
+/** Extracts the classes of the verifier AAR into the build directory, if outdated. */
 fun extractRustlsPlatformVerifierClasses(): File {
     val aar = findRustlsPlatformVerifierAar()
     val outDir = File(layout.buildDirectory.get().asFile, "rustls-platform-verifier")
@@ -205,6 +199,7 @@ fun extractRustlsPlatformVerifierClasses(): File {
     return out
 }
 
+/** Whether [executable] runs and identifies itself as cargo. */
 fun isCargo(executable: String): Boolean {
     return try {
         val result = providers.exec {

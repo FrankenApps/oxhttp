@@ -23,6 +23,8 @@ The APK size will increase by 2 MB on arm64 and 6 MB if compiled for all archite
 
 Web is currently not supported.
 
+The project is a fork of [rhttp](https://codeberg.org/Tienisto/rhttp) migrated to [dart hooks](https://dart.dev/tools/hooks) and with [WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API) support and lots of other fixes and improvements added on top.
+
 ## Features
 
 - ✅ HTTP/1, HTTP/1.1, HTTP/2, and HTTP/3 support

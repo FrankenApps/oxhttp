@@ -1,3 +1,4 @@
+//! Client configuration and construction of the underlying `reqwest::Client`.
 use crate::api::cookie::StoredCookie;
 use crate::api::error::OxhttpError;
 use crate::api::http::HttpVersionPref;
@@ -13,96 +14,152 @@ use std::str::FromStr;
 use std::sync::Arc;
 pub use tokio_util::sync::CancellationToken;
 
+/// The settings a client is created with. `None` keeps the reqwest default.
 pub struct ClientSettings {
+    /// Cookie handling, cookies are not stored if `None`.
     pub cookie_settings: Option<CookieSettings>,
+    /// The HTTP version(s) the client may use.
     pub http_version_pref: HttpVersionPref,
+    /// Request, connect and keep-alive timeouts.
     pub timeout_settings: Option<TimeoutSettings>,
+    /// Whether a 4xx or 5xx status code is returned as `OxhttpStatusCodeError`.
     pub throw_on_status_code: bool,
+    /// The proxies to use; `None` uses the system proxy.
     pub proxy_settings: Option<ProxySettings>,
+    /// How redirects are followed.
     pub redirect_settings: Option<RedirectSettings>,
+    /// Root certificates, client certificate and TLS versions.
     pub tls_settings: Option<TlsSettings>,
+    /// Custom DNS resolution.
     pub dns_settings: Option<DnsSettings>,
+    /// The `User-Agent` header sent with every request.
     pub user_agent: Option<String>,
 }
 
+/// Cookie handling of a client.
 pub struct CookieSettings {
+    /// Whether received cookies are stored and sent with later requests.
     pub store_cookies: bool,
     /// Cookies to start with, e.g. cookies persisted from a previous client.
     pub cookies: Vec<StoredCookie>,
 }
 
+/// The proxy configuration of a client.
 pub enum ProxySettings {
+    /// Disables all proxies, including the system proxy.
     NoProxy,
+    /// Uses the given proxies instead of the system proxy.
     CustomProxyList(Vec<CustomProxy>),
 }
 
+/// A proxy used for the requests matching `condition`.
 pub struct CustomProxy {
+    /// The proxy URL, e.g. `http://localhost:8080` or `socks5://localhost:1080`.
     pub url: String,
+    /// The requests this proxy is used for.
     pub condition: ProxyCondition,
     /// Hosts that bypass this proxy, in the format of `NO_PROXY` entries.
     pub no_proxy: Vec<String>,
 }
 
+/// Selects the requests a proxy is used for by their URL scheme.
 pub enum ProxyCondition {
+    /// Only `http` requests.
     Http,
+    /// Only `https` requests.
     Https,
+    /// All requests.
     All,
 }
 
+/// The redirect policy of a client.
 pub enum RedirectSettings {
+    /// Redirects are not followed, the redirect response is returned.
     NoRedirect,
+    /// Follows at most the given number of redirects.
     LimitedRedirects(i32),
 }
 
+/// Timeouts of a client. `None` means no timeout.
 pub struct TimeoutSettings {
+    /// The total time of a request, from connecting until the body is read.
     pub timeout: Option<Duration>,
+    /// The time to establish a connection.
     pub connect_timeout: Option<Duration>,
+    /// The TCP and HTTP/2 keep-alive timeout; ignored if zero.
     pub keep_alive_timeout: Option<Duration>,
+    /// The interval of HTTP/2 keep-alive pings.
     pub keep_alive_ping: Option<Duration>,
 }
 
+/// The TLS configuration of a client.
 pub struct TlsSettings {
+    /// The root certificates trusted in addition to `trusted_root_certificates`.
     pub root_cert_source: RootCertSource,
+    /// Additional trusted root certificates in PEM format.
     pub trusted_root_certificates: Vec<Vec<u8>>,
+    /// Whether server certificates are verified; `false` is insecure.
     pub verify_certificates: bool,
+    /// The certificate used for client authentication (mTLS).
     pub client_certificate: Option<ClientCertificate>,
+    /// The lowest accepted TLS version.
     pub min_tls_version: Option<TlsVersion>,
+    /// The highest accepted TLS version.
     pub max_tls_version: Option<TlsVersion>,
+    /// Whether Server Name Indication is sent.
     pub sni: bool,
 }
 
+/// The source of the trusted root certificates.
 pub enum RootCertSource {
+    /// The platform's certificate verifier and trust store.
     Platform,
+    /// The Mozilla root certificates bundled with the crate.
     Webpki,
+    /// Only the custom `trusted_root_certificates`.
     None,
 }
 
+/// Custom DNS resolution of a client.
 pub enum DnsSettings {
+    /// Fixed IP addresses per host name.
     StaticDns(StaticDnsSettings),
+    /// Resolution by a Dart callback.
     DynamicDns(DynamicDnsSettings),
 }
 
+/// Fixed DNS entries.
 pub struct StaticDnsSettings {
+    /// IP addresses (optionally with port) per host name.
     pub overrides: HashMap<String, Vec<String>>,
+    /// The IP address used for all hosts without an override.
     pub fallback: Option<String>,
 }
 
+/// DNS resolution by a Dart callback.
 pub struct DynamicDnsSettings {
     /// A function that takes a hostname and returns a future that resolves to an IP address.
     resolver: Arc<dyn Fn(String) -> DartFnFuture<Vec<String>> + 'static + Send + Sync>,
 }
 
+/// A client certificate and its private key, both in PEM format.
 pub struct ClientCertificate {
+    /// The certificate (chain) in PEM format.
     pub certificate: Vec<u8>,
+    /// The private key in PEM format.
     pub private_key: Vec<u8>,
 }
 
+/// A TLS protocol version.
 pub enum TlsVersion {
+    /// TLS 1.2.
     Tls1_2,
+    /// TLS 1.3.
     Tls1_3,
 }
 
 impl Default for ClientSettings {
+    /// Returns the settings of a client created without explicit settings.
     fn default() -> Self {
         ClientSettings {
             cookie_settings: None,
@@ -118,10 +175,14 @@ impl Default for ClientSettings {
     }
 }
 
+/// A configured HTTP client, kept on the Rust side and referenced from Dart.
 #[derive(Clone)]
 pub struct RequestClient {
+    /// The reqwest client holding the connection pool.
     pub(crate) client: reqwest::Client,
+    /// The HTTP version set on every request.
     pub(crate) http_version_pref: HttpVersionPref,
+    /// Whether a 4xx or 5xx status code is returned as an error.
     pub(crate) throw_on_status_code: bool,
 
     /// A token that can be used to cancel all requests made by this client.
@@ -132,15 +193,18 @@ pub struct RequestClient {
 }
 
 impl RequestClient {
+    /// Creates a client with the default settings.
     pub(crate) fn new_default() -> Self {
         create_client(ClientSettings::default()).unwrap()
     }
 
+    /// Creates a client from `settings`.
     pub(crate) fn new(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
         create_client(settings)
     }
 }
 
+/// Builds the reqwest client and its cookie jar from `settings`.
 fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
     let mut cookie_jar = None;
     let client: reqwest::Client = {
@@ -348,6 +412,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError>
     })
 }
 
+/// Converts `proxy` into a reqwest proxy.
 fn create_proxy(proxy: CustomProxy) -> Result<reqwest::Proxy, OxhttpError> {
     let reqwest_proxy = match proxy.condition {
         ProxyCondition::Http => reqwest::Proxy::http(&proxy.url),
@@ -372,22 +437,28 @@ fn webpki_root_certs() -> Result<Vec<Certificate>, OxhttpError> {
         .collect()
 }
 
+/// Resolves every host name to the same address.
 struct StaticResolver {
+    /// The address returned for every host name.
     address: SocketAddr,
 }
 
 impl Resolve for StaticResolver {
+    /// Returns the fixed address, whatever the host name.
     fn resolve(&self, _: Name) -> Resolving {
         let addrs: Addrs = Box::new(vec![self.address].clone().into_iter());
         Box::pin(futures_util::future::ready(Ok(addrs)))
     }
 }
 
+/// Resolves host names by calling back into Dart.
 struct DynamicResolver {
+    /// The Dart callback returning the IP addresses of a host name.
     resolver: Arc<dyn Fn(String) -> DartFnFuture<Vec<String>> + 'static + Send + Sync>,
 }
 
 impl Resolve for DynamicResolver {
+    /// Asks the Dart callback for the addresses of `name`, skipping invalid ones.
     fn resolve(&self, name: Name) -> Resolving {
         let resolver = self.resolver.clone();
         Box::pin(async move {
@@ -412,11 +483,13 @@ impl Resolve for DynamicResolver {
     }
 }
 
+/// Creates DNS settings with fixed entries.
 #[frb(sync)]
 pub fn create_static_resolver_sync(settings: StaticDnsSettings) -> DnsSettings {
     DnsSettings::StaticDns(settings)
 }
 
+/// Creates DNS settings that resolve host names with the Dart `resolver`.
 #[frb(sync)]
 pub fn create_dynamic_resolver_sync(
     resolver: impl Fn(String) -> DartFnFuture<Vec<String>> + 'static + Send + Sync,

@@ -57,6 +57,31 @@ void main() {
 
       expect(response.persistentConnection, isFalse);
     });
+
+    test('Should return the response headers', () async {
+      mockOxhttpClient.mockStreamResponse(
+        headers: [
+          ('content-type', 'text/plain; charset=utf-8'),
+          ('content-length', '5'),
+          ('set-cookie', 'a=1'),
+          ('set-cookie', 'b=2'),
+        ],
+      );
+      final request = OxhttpIoRequest(
+        mockOxhttpClient,
+        'GET',
+        Uri.parse('https://example.com'),
+      );
+      request.headers.set('x-request-only', '1');
+
+      final response = await request.close();
+
+      expect(response.headers['x-request-only'], isNull);
+      expect(response.headers['Set-Cookie'], ['a=1', 'b=2']);
+      expect(response.headers.contentLength, 5);
+      expect(response.headers.contentType?.mimeType, 'text/plain');
+      expect(response.headers.contentType?.charset, 'utf-8');
+    });
   });
 
   group('request', () {
@@ -73,6 +98,59 @@ void main() {
       ).captured;
       return (captured[0] as String, captured[1] as HttpBody?);
     }
+
+    /// The headers passed to oxhttp for the last request.
+    List<(String, String)> capturedHeaders() {
+      final headers = verify(
+        () => mockOxhttpClient.requestStream(
+          method: any(named: 'method'),
+          url: any(named: 'url'),
+          headers: captureAny(named: 'headers'),
+          body: any(named: 'body'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).captured.single;
+      return (headers as HttpHeaderList).list;
+    }
+
+    test('Should treat header names case-insensitively', () async {
+      final request = OxhttpIoRequest(
+        mockOxhttpClient,
+        'GET',
+        Uri.parse('https://example.com'),
+      );
+
+      request.headers.add('X-Token', 'a');
+      request.headers.add('x-token', 'b');
+
+      expect(request.headers['X-TOKEN'], ['a', 'b']);
+      expect(request.headers.value('x-token'), 'a');
+      request.headers.removeAll('X-Token');
+      expect(request.headers['x-token'], isNull);
+    });
+
+    test(
+      'Should send header names in lowercase unless their case is preserved',
+      () async {
+        mockOxhttpClient.mockStreamResponse();
+        final request = OxhttpIoRequest(
+          mockOxhttpClient,
+          'GET',
+          Uri.parse('https://example.com'),
+        );
+
+        request.headers.add('X-Lower', '1');
+        request.headers.add('X-Preserved', '2', preserveHeaderCase: true);
+        request.headers.set('X-Set', '3', preserveHeaderCase: true);
+        await request.close();
+
+        expect(capturedHeaders(), [
+          ('x-lower', '1'),
+          ('X-Preserved', '2'),
+          ('X-Set', '3'),
+        ]);
+      },
+    );
 
     test('Should pass the query string unchanged', () async {
       mockOxhttpClient.mockStreamResponse();

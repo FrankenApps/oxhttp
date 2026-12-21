@@ -10,7 +10,9 @@ import 'package:oxhttp/src/rust/api/error.dart' as rust_error;
 import 'package:oxhttp/src/rust/api/http.dart' as rust_http;
 import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 
+/// A mock of the generated Rust API, used with `RustLib.initMock`.
 class MockRustLibApi extends Mock implements RustLibApi {
+  /// Creates the mock and registers the fallback values for `any()` matchers.
   MockRustLibApi.createAndRegister() {
     registerFallbackValue(rust_http.HttpMethod(method: "GET"));
     registerFallbackValue(rust_http.HttpExpectBody.text);
@@ -23,6 +25,8 @@ class MockRustLibApi extends Mock implements RustLibApi {
     registerFallbackValue(FakeCancellationToken());
   }
 
+  /// Answers every request with the given response after [delay]; passes
+  /// [cancelRef] to the request after [cancelDelay]. [onAnswer] sees the URL.
   void mockCustomResponse({
     List<(String, String)>? headers,
     HttpVersion? version,
@@ -77,6 +81,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     });
   }
 
+  /// Answers every request with a 200 text response; [onAnswer] sees the URL.
   void mockDefaultResponse({void Function(String) onAnswer = _noop}) {
     when<Future<rust_http.HttpResponse>>(
       () => crateApiHttpMakeHttpRequest(
@@ -100,6 +105,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     });
   }
 
+  /// Answers every request by throwing [exception], or a string if null.
   void mockErrorResponse({
     void Function(String) onAnswer = _noop,
     Object? exception,
@@ -118,6 +124,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     });
   }
 
+  /// Answers cancellation requests; [onAnswer] sees the token.
   void mockCancelRequest({
     void Function(FakeCancellationToken) onAnswer = _noopCancel,
   }) {
@@ -130,6 +137,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     });
   }
 
+  /// Answers client creation with a [FakeRequestClient].
   void mockCreateClient() {
     when<Future<rust_client.RequestClient>>(
       () => crateApiHttpRegisterClient(
@@ -141,11 +149,15 @@ class MockRustLibApi extends Mock implements RustLibApi {
   }
 }
 
+/// A mock of [OxhttpClient], e.g. for the compatible clients.
 class MockOxhttpClient extends Mock implements OxhttpClient {
+  /// Creates the mock and registers the fallback values for `any()` matchers.
   MockOxhttpClient.createAndRegister() {
     registerFallbackValue(HttpMethod.get);
   }
 
+  /// Answers streamed requests with the given response; with [readRequestBody]
+  /// only after reading the request body.
   void mockStreamResponse({
     List<(String, String)>? headers,
     int? statusCode,
@@ -186,31 +198,40 @@ class MockOxhttpClient extends Mock implements OxhttpClient {
   }
 }
 
+/// A request without behaviour.
 class FakeRequest extends Fake implements HttpRequest {}
 
+/// A text response with only a [body].
 class FakeHttpResponse extends Fake implements HttpTextResponse {
   @override
   final String body;
 
+  /// Creates a response with [body].
   FakeHttpResponse(this.body);
 }
 
+/// A Rust client that is never disposed.
 class FakeRequestClient extends Fake implements rust_client.RequestClient {
   @override
   bool get isDisposed => false;
 }
 
+/// A Rust cancellation token without behaviour.
 class FakeCancellationToken extends Fake
     implements rust_lib.CancellationToken {}
 
+/// Returns an unknown Rust error with [message].
 rust_error.OxhttpError fakeOxhttpError(String message) {
   return rust_error.OxhttpError.oxhttpUnknownError(message);
 }
 
+/// Returns the Rust cancellation error.
 rust_error.OxhttpError fakeCancelError() {
   return const rust_error.OxhttpError.oxhttpCancelError();
 }
 
+/// Ignores [url].
 void _noop(String url) {}
 
+/// Ignores the token.
 bool _noopCancel(FakeCancellationToken i) => true;

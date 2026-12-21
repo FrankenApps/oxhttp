@@ -4,19 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
+/// Initializes oxhttp and starts the demo of a simple GET request.
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of a simple GET request.
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// The last response, shown below the button.
   HttpTextResponse? response;
 
   @override
@@ -50,7 +55,6 @@ class _MyAppState extends State<MyApp> {
                 child: const Text('Test'),
               ),
               if (response != null) ResponseCard(response: response!),
-              // if (response != null) Text(response!.headers.toString()),
             ],
           ),
         ),

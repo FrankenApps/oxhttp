@@ -1,3 +1,4 @@
+//! HTTP requests: the request entry points and the request and response types.
 use flutter_rust_bridge::for_generated::anyhow;
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
@@ -13,72 +14,111 @@ use crate::api::error::OxhttpError;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink};
 
+/// An HTTP method such as `GET`, including custom methods.
 pub struct HttpMethod {
+    /// The method name, e.g. `GET`.
     pub method: String,
 }
 
 impl HttpMethod {
+    /// Converts the method name into a reqwest method.
     fn to_method(&self) -> Method {
         Method::from_bytes(self.method.as_bytes()).unwrap()
     }
 }
 
+/// The request headers.
 pub enum HttpHeaders {
+    /// One value per header name.
     Map(HashMap<String, String>),
+    /// Name-value pairs, allowing repeated header names.
     List(Vec<(String, String)>),
 }
 
+/// The request body.
 pub enum HttpBody {
+    /// A UTF-8 text body.
     Text(String),
+    /// A binary body.
     Bytes(Vec<u8>),
+    /// A body streamed from Dart through the `body_stream` argument.
     BytesStream,
+    /// An `application/x-www-form-urlencoded` body.
     Form(HashMap<String, String>),
+    /// A `multipart/form-data` body.
     Multipart(MultipartPayload),
 }
 
+/// The parts of a multipart body.
 pub struct MultipartPayload {
+    /// The parts in order, each with its field name.
     pub parts: Vec<(String, MultipartItem)>,
     // https://github.com/seanmonstar/reqwest/issues/2374
     // pub boundary: Option<String>,
 }
 
+/// One part of a multipart body.
 pub struct MultipartItem {
+    /// The content of the part.
     pub value: MultipartValue,
+    /// The file name sent in the `Content-Disposition` header.
     pub file_name: Option<String>,
+    /// The `Content-Type` of the part.
     pub content_type: Option<String>,
 }
 
+/// The content of a multipart part.
 pub enum MultipartValue {
+    /// A text value.
     Text(String),
+    /// A binary value.
     Bytes(Vec<u8>),
+    /// The path of a file whose content is streamed.
     File(String),
 }
 
+/// The HTTP version(s) a client may use.
 #[derive(Clone, Copy)]
 pub enum HttpVersionPref {
+    /// Only HTTP/1.0.
     Http10,
+    /// Only HTTP/1.1.
     Http11,
+    /// Only HTTP/2, without negotiation.
     Http2,
+    /// Only HTTP/3, without negotiation.
     Http3,
+    /// Negotiates HTTP/1.1 or HTTP/2.
     All,
 }
 
+/// How the response body is returned when it is not streamed.
 #[derive(Clone, Copy)]
 pub enum HttpExpectBody {
+    /// Decoded as text.
     Text,
+    /// As raw bytes.
     Bytes,
 }
 
+/// The HTTP version of a response.
 pub enum HttpVersion {
+    /// HTTP/0.9.
     Http09,
+    /// HTTP/1.0.
     Http10,
+    /// HTTP/1.1.
     Http11,
+    /// HTTP/2.
     Http2,
+    /// HTTP/3.
     Http3,
+    /// A version unknown to this crate.
     Other,
 }
 
 impl HttpVersion {
+    /// Converts a reqwest version.
     fn from_version(version: Version) -> HttpVersion {
         match version {
             Version::HTTP_09 => HttpVersion::Http09,
@@ -91,40 +131,58 @@ impl HttpVersion {
     }
 }
 
+/// A received HTTP response.
 pub struct HttpResponse {
+    /// The IP address of the server, if known.
     pub remote_ip: Option<String>,
+    /// The headers in order; headers with non-text values are skipped.
     pub headers: Vec<(String, String)>,
+    /// The HTTP version of the response.
     pub version: HttpVersion,
+    /// The status code.
     pub status_code: u16,
+    /// The body, or `Stream` if it is delivered through a stream.
     pub body: HttpResponseBody,
 }
 
+/// The body of a response.
 #[derive(Clone, Debug)]
 pub enum HttpResponseBody {
+    /// A text body.
     Text(String),
+    /// A binary body.
     Bytes(Vec<u8>),
+    /// The body is delivered through a stream.
     Stream,
 }
 
+/// Creates a client from `settings`.
 // It must be async so that frb provides an async context.
 pub async fn register_client(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
     register_client_internal(settings)
 }
 
+/// Creates a client from `settings`, blocking the calling thread.
 #[frb(sync)]
 pub fn register_client_sync(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
     register_client_internal(settings)
 }
 
+/// Creates a client from `settings`.
 fn register_client_internal(settings: ClientSettings) -> Result<RequestClient, OxhttpError> {
     let client = RequestClient::new(settings)?;
     Ok(client)
 }
 
+/// Cancels all running requests of `client`; later requests are cancelled immediately.
 pub fn cancel_running_requests(client: &RequestClient) {
     client.cancel_token.cancel();
 }
 
+/// Sends a request and returns the response with its complete body.
+///
+/// Uses `client` if given, otherwise a new client from `settings`. If `cancelable`,
+/// `on_cancel_token` receives the token that cancels this request.
 pub async fn make_http_request(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
@@ -161,11 +219,15 @@ pub async fn make_http_request(
     }
 }
 
+/// The tokens that cancel one request.
 struct RequestCancelTokens {
+    /// Cancels only this request.
     request_cancel_token: CancellationToken,
+    /// Cancels all requests of the client.
     client_cancel_token: CancellationToken,
 }
 
+/// Creates the request token and takes the client token, or a new one without client.
 fn build_cancel_tokens(client: Option<RustAutoOpaque<RequestClient>>) -> RequestCancelTokens {
     let client_cancel_token = match client {
         Some(client) => Some(client.try_read().unwrap().cancel_token.clone()),
@@ -179,6 +241,7 @@ fn build_cancel_tokens(client: Option<RustAutoOpaque<RequestClient>>) -> Request
     }
 }
 
+/// Sends a request and reads the complete body as `expect_body`.
 async fn make_http_request_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
@@ -226,6 +289,10 @@ async fn make_http_request_inner(
     })
 }
 
+/// Sends a request and streams the response body into `stream_sink`.
+///
+/// The response head goes to `on_response`, a failure before it to `on_error`.
+/// Cancellation is reported to both `stream_sink` and `on_error`.
 pub async fn make_http_request_receive_stream(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
@@ -272,6 +339,7 @@ pub async fn make_http_request_receive_stream(
     }
 }
 
+/// Sends a request, reports its head and forwards the body chunks to `stream_sink`.
 async fn make_http_request_receive_stream_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
@@ -337,7 +405,10 @@ async fn make_http_request_receive_stream_inner(
     }
 }
 
-/// This function is used to make an HTTP request without any response handling.
+/// Builds and sends a request and returns the response with its body unread.
+///
+/// Returns `OxhttpStatusCodeError` for a 4xx or 5xx status if the client throws on
+/// status codes; its body is read as `expect_body`, or not at all if `None`.
 async fn make_http_request_helper(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
@@ -506,6 +577,7 @@ async fn make_http_request_helper(
     Ok(response)
 }
 
+/// Returns the headers as name-value pairs, skipping values that are not valid text.
 fn header_to_vec(headers: &reqwest::header::HeaderMap) -> Vec<(String, String)> {
     headers
         .iter()
@@ -516,10 +588,12 @@ fn header_to_vec(headers: &reqwest::header::HeaderMap) -> Vec<(String, String)> 
         .collect()
 }
 
+/// Cancels the request that `token` belongs to.
 pub fn cancel_request(token: &CancellationToken) {
     token.cancel();
 }
 
+/// Returns the IP address of the server that sent `response`.
 fn extract_ip(response: &Response) -> Option<String> {
     response.remote_addr().map(|addr| addr.ip().to_string())
 }

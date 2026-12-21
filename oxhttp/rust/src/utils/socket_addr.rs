@@ -1,14 +1,16 @@
-// According to reqwest documentation,
-// the port "0" will use the "conventional port for the given scheme"
-// e.g. 80 for HTTP, 443 for HTTPS.
+//! Normalization of IP addresses given without port.
+
+/// The port reqwest replaces with the default port of the scheme, e.g. 443 for HTTPS.
 const FALLBACK_PORT: &'static str = "0";
 
+/// Turns IP addresses into parseable socket addresses.
 pub(crate) trait SocketAddrDigester {
     /// Adds the `FALLBACK_PORT` to the end of the string if it doesn't have a port.
     fn digest_ip(self) -> String;
 }
 
 impl SocketAddrDigester for String {
+    /// Appends the fallback port to a bare IPv4 address or a bare, bracketed IPv6 address.
     fn digest_ip(self) -> String {
         let has_dot = self.contains(".");
 

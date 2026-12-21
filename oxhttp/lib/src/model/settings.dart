@@ -10,6 +10,7 @@ import 'package:oxhttp/src/rust/api/http.dart' as rust;
 
 export 'package:oxhttp/src/rust/api/client.dart' show TlsVersion;
 
+/// Sentinel defaults that let [ClientSettings.copyWith] tell "keep" from an explicit null.
 const _keepBaseUrl = '__oxhttp_keep__';
 const _keepCookieSettings = CookieSettings.none();
 const _keepProxySettings = ProxySettings.noProxy();
@@ -19,6 +20,7 @@ const _keepDnsSettings = DnsSettings.static();
 const _keepTimeoutSettings = TimeoutSettings();
 const _keepUserAgent = '__oxhttp_keep__';
 
+/// The configuration of a client.
 class ClientSettings {
   /// Base URL to be prefixed to all requests.
   final String? baseUrl;
@@ -53,6 +55,7 @@ class ClientSettings {
   /// By default, there is no User-Agent header.
   final String? userAgent;
 
+  /// Creates settings; omitted values use the defaults of the Rust client.
   const ClientSettings({
     this.baseUrl,
     this.cookieSettings,
@@ -66,6 +69,8 @@ class ClientSettings {
     this.userAgent,
   });
 
+  /// Returns a copy with the given fields replaced; nullable settings can be set
+  /// to null explicitly.
   ClientSettings copyWith({
     String? baseUrl = _keepBaseUrl,
     CookieSettings? cookieSettings = _keepCookieSettings,
@@ -124,16 +129,19 @@ class CookieSettings {
   ///
   /// Expired cookies are ignored. Only used if [storeCookies] is true.
   /// Creating the client throws an [ArgumentError] for a cookie with an
-  /// invalid domain or path.
+  /// invalid name, value, domain or path.
   final List<OxhttpCookie> cookies;
 
+  /// Creates cookie settings that store cookies by default.
   const CookieSettings({this.storeCookies = true, this.cookies = const []});
 
+  /// Creates settings that do not store cookies.
   const CookieSettings._none() : storeCookies = false, cookies = const [];
 
   /// Disables any Cookie store and completly ignores Cookies.
   const factory CookieSettings.none() = CookieSettings._none;
 
+  /// Returns a copy with the given fields replaced.
   CookieSettings copyWith({bool? storeCookies, List<OxhttpCookie>? cookies}) {
     return CookieSettings(
       storeCookies: storeCookies ?? this.storeCookies,
@@ -142,7 +150,9 @@ class CookieSettings {
   }
 }
 
+/// The proxy configuration of a client.
 sealed class ProxySettings {
+  /// Base constructor for the proxy variants.
   const ProxySettings();
 
   /// Disables any proxy settings including system settings.
@@ -168,14 +178,18 @@ sealed class ProxySettings {
   const factory ProxySettings.list(List<CustomProxy> proxies) = CustomProxyList;
 }
 
+/// Disables all proxies, including the system proxy.
 class NoProxy extends ProxySettings {
   const NoProxy._();
 }
 
+/// A single proxy, also usable as an entry of [ProxySettings.list].
 sealed class CustomProxy extends ProxySettings {
+  /// Base constructor for the custom proxy variants.
   const CustomProxy._();
 }
 
+/// A proxy for the requests matching [condition].
 class StaticProxy extends CustomProxy {
   /// The URL of the proxy server.
   final String url;
@@ -194,30 +208,37 @@ class StaticProxy extends CustomProxy {
   /// - `*` to bypass the proxy for all hosts.
   final List<String> noProxy;
 
+  /// Creates a proxy for the requests matching [condition].
   const StaticProxy({
     required this.url,
     required this.condition,
     this.noProxy = const [],
   }) : super._();
 
+  /// Creates a proxy for HTTP requests only.
   const StaticProxy.http(String url, {List<String> noProxy = const []})
     : this(url: url, condition: ProxyCondition.onlyHttp, noProxy: noProxy);
 
+  /// Creates a proxy for HTTPS requests only.
   const StaticProxy.https(String url, {List<String> noProxy = const []})
     : this(url: url, condition: ProxyCondition.onlyHttps, noProxy: noProxy);
 
+  /// Creates a proxy for all requests.
   const StaticProxy.all(String url, {List<String> noProxy = const []})
     : this(url: url, condition: ProxyCondition.all, noProxy: noProxy);
 }
 
+/// Uses the given proxies instead of the system proxy.
 class CustomProxyList extends ProxySettings {
   /// A list of custom proxies.
   /// The first proxy that matches the request will be used.
   final List<CustomProxy> proxies;
 
+  /// Creates settings using [proxies].
   const CustomProxyList(this.proxies);
 }
 
+/// Selects the requests a proxy is used for.
 enum ProxyCondition {
   /// Proxy only HTTP requests.
   onlyHttp,
@@ -229,7 +250,9 @@ enum ProxyCondition {
   all,
 }
 
+/// The redirect policy of a client.
 sealed class RedirectSettings {
+  /// Base constructor for the redirect variants.
   const RedirectSettings();
 
   /// Disables any redirects and exceptions related to redirects.
@@ -246,6 +269,7 @@ class NoRedirectSetting extends RedirectSettings {
 
 /// Limits the number of redirects.
 class LimitedRedirects extends RedirectSettings {
+  /// The maximum number of redirects to follow.
   final int maxRedirects;
 
   const LimitedRedirects._(this.maxRedirects);
@@ -283,6 +307,7 @@ class TlsSettings {
   /// Enable TLS Server Name Indication (SNI).
   final bool sni;
 
+  /// Creates TLS settings; by default the Mozilla roots are trusted.
   const TlsSettings({
     this.rootCertSource = RootCertSource.webpki,
     this.trustedRootCertificates = const [],
@@ -294,6 +319,7 @@ class TlsSettings {
   });
 }
 
+/// The source of the trusted root certificates.
 enum RootCertSource {
   /// Use the root certificates provided by the operating system.
   ///
@@ -320,6 +346,7 @@ class ClientCertificate {
   /// The private key in PEM format.
   final String privateKey;
 
+  /// Creates a client certificate from PEM strings.
   const ClientCertificate({
     required this.certificate,
     required this.privateKey,
@@ -342,6 +369,7 @@ class TimeoutSettings {
   /// Only valid if keepAliveTimeout is set and HTTP/2 is used.
   final Duration keepAlivePing;
 
+  /// Creates timeout settings; [timeout] and [connectTimeout] are unlimited if omitted.
   const TimeoutSettings({
     this.timeout,
     this.connectTimeout,
@@ -349,6 +377,7 @@ class TimeoutSettings {
     this.keepAlivePing = const Duration(seconds: 30),
   });
 
+  /// Returns a copy with the given fields replaced.
   TimeoutSettings copyWith({
     Duration? timeout,
     Duration? connectTimeout,
@@ -364,7 +393,9 @@ class TimeoutSettings {
   }
 }
 
+/// Custom DNS resolution of a client.
 sealed class DnsSettings {
+  /// Base constructor for the DNS variants.
   const DnsSettings();
 
   /// Static DNS settings and resolver overrides
@@ -401,8 +432,10 @@ class DynamicDnsSettings extends DnsSettings {
   const DynamicDnsSettings._({required this.resolver});
 }
 
+/// Conversion to the Rust type.
 @internal
 extension ClientSettingsExt on ClientSettings {
+  /// Returns the settings passed to Rust; [ClientSettings.baseUrl] stays in Dart.
   rust_client.ClientSettings toRustType() {
     return rust_client.ClientSettings(
       cookieSettings: cookieSettings?._toRustType(),
@@ -418,7 +451,9 @@ extension ClientSettingsExt on ClientSettings {
   }
 }
 
+/// Conversion to the Rust type.
 extension on CookieSettings {
+  /// Returns the Rust type; throws an [ArgumentError] for an invalid cookie.
   rust_client.CookieSettings _toRustType() {
     return rust_client.CookieSettings(
       storeCookies: storeCookies,
@@ -427,7 +462,9 @@ extension on CookieSettings {
   }
 }
 
+/// Conversion to the Rust type.
 extension on ProxySettings {
+  /// Returns the Rust type; a single proxy becomes a list of one.
   rust_client.ProxySettings _toRustType() {
     return switch (this) {
       NoProxy() => const rust_client.ProxySettings.noProxy(),
@@ -441,7 +478,9 @@ extension on ProxySettings {
   }
 }
 
+/// Conversion to the Rust type.
 extension on CustomProxy {
+  /// Returns the Rust type.
   rust_client.CustomProxy _toRustType() {
     return switch (this) {
       StaticProxy s => rust_client.CustomProxy(
@@ -457,7 +496,9 @@ extension on CustomProxy {
   }
 }
 
+/// Conversion to the Rust type.
 extension on RedirectSettings {
+  /// Returns the Rust type.
   rust_client.RedirectSettings _toRustType() {
     return switch (this) {
       NoRedirectSetting() => const rust_client.RedirectSettings.noRedirect(),
@@ -468,7 +509,9 @@ extension on RedirectSettings {
   }
 }
 
+/// Conversion to the Rust type.
 extension on TimeoutSettings {
+  /// Returns the Rust type.
   rust_client.TimeoutSettings _toRustType() {
     return rust_client.TimeoutSettings(
       timeout: timeout,
@@ -479,7 +522,9 @@ extension on TimeoutSettings {
   }
 }
 
+/// Conversion to the Rust type.
 extension on TlsSettings {
+  /// Returns the Rust type with the PEM certificates as bytes.
   rust_client.TlsSettings _toRustType() {
     return rust_client.TlsSettings(
       rootCertSource: rootCertSource._toRustType(),
@@ -495,7 +540,9 @@ extension on TlsSettings {
   }
 }
 
+/// Conversion to the Rust type.
 extension on RootCertSource {
+  /// Returns the Rust type.
   rust_client.RootCertSource _toRustType() {
     return switch (this) {
       RootCertSource.platform => rust_client.RootCertSource.platform,
@@ -505,7 +552,9 @@ extension on RootCertSource {
   }
 }
 
+/// Conversion to the Rust type.
 extension on HttpVersionPref {
+  /// Returns the Rust type.
   rust.HttpVersionPref _toRustType() {
     return switch (this) {
       HttpVersionPref.http1_0 => rust.HttpVersionPref.http10,
@@ -517,7 +566,9 @@ extension on HttpVersionPref {
   }
 }
 
+/// Conversion to the Rust type.
 extension on ClientCertificate {
+  /// Returns the Rust type with the PEM strings as bytes.
   rust_client.ClientCertificate _toRustType() {
     return rust_client.ClientCertificate(
       certificate: Uint8List.fromList(certificate.codeUnits),
@@ -526,7 +577,9 @@ extension on ClientCertificate {
   }
 }
 
+/// Conversion to the Rust type.
 extension on DnsSettings {
+  /// Returns the Rust type, created synchronously on the Rust side.
   rust_client.DnsSettings _toRustType() {
     return switch (this) {
       StaticDnsSettings s => rust_client.createStaticResolverSync(

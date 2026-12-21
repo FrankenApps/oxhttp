@@ -11,12 +11,15 @@ import 'package:http/http.dart';
 import 'package:http/io_client.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
+/// Initializes oxhttp and starts the benchmark app.
 void main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The benchmark app.
 class MyApp extends StatelessWidget {
+  /// Creates the app.
   const MyApp();
 
   @override
@@ -28,14 +31,18 @@ class MyApp extends StatelessWidget {
   }
 }
 
+/// Lists the benchmarks per library and configuration.
 class MyHomePage extends StatefulWidget {
+  /// Creates the page.
   const MyHomePage();
 
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
+/// The state of [MyHomePage].
 class _MyHomePageState extends State<MyHomePage> {
+  /// The state of each benchmark that was started.
   final benchmarks = <BenchmarkMetadata, BenchmarkState>{};
 
   @override
@@ -521,12 +528,14 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 }
 
+/// Creates an `http` client accepting the self-signed test certificate.
 Future<IOClient> _createHttpClient() async {
   return IOClient(
     HttpClient()..badCertificateCallback = (_, __, ___) => true,
   );
 }
 
+/// Creates a dio instance accepting the self-signed test certificate.
 Future<Dio> _createDioClient() async {
   final dio = Dio();
   dio.httpClientAdapter = IOHttpClientAdapter(
@@ -539,6 +548,7 @@ Future<Dio> _createDioClient() async {
   return dio;
 }
 
+/// Creates an oxhttp client accepting the self-signed test certificate.
 Future<OxhttpClient> _createOxhttpClient() async {
   return await OxhttpClient.create(
     settings: ClientSettings(
@@ -549,10 +559,13 @@ Future<OxhttpClient> _createOxhttpClient() async {
   );
 }
 
+/// One chunk of the upload body.
 final _oneKb = Uint8List(1024);
 
+/// A 10 MB buffer whose length defines the upload size.
 final _tenMb = Uint8List(1024 * 1024 * 10);
 
+/// Yields a 10 MB upload body in 1 KB chunks.
 Stream<List<int>> _generateStream() async* {
   for (var i = 0; i < _tenMb.length; i += _oneKb.length) {
     yield _oneKb;

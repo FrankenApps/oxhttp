@@ -1,9 +1,10 @@
 import 'dart:typed_data';
 
-const _bufferSize = 1024 * 1024; // 1 MB
+/// The number of bytes collected before passing them on (1 MiB).
+const _bufferSize = 1024 * 1024;
 
-/// Listens to a stream while handling backpressure.
-/// It should not read the stream faster than it can process the data.
+/// Passes the chunks of [stream] to [onData] in batches of about [_bufferSize]
+/// bytes, pausing the stream while [onData] runs, then calls [onDone].
 Future<void> listenToStreamWithBackpressure({
   required Stream<List<int>> stream,
   required Future<void> Function(Uint8List) onData,

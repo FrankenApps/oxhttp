@@ -5,10 +5,13 @@ import 'package:oxhttp/src/model/response.dart';
 
 /// An interceptor that queues other interceptors sequentially.
 class SequentialInterceptor extends Interceptor {
+  /// The interceptors, run in order.
   final List<Interceptor> interceptors;
 
+  /// Creates an interceptor running [interceptors] in order.
   SequentialInterceptor({required this.interceptors});
 
+  /// Runs [Interceptor.beforeRequest] of each interceptor until one stops or resolves.
   @override
   Future<InterceptorResult<HttpRequest>> beforeRequest(
     HttpRequest request,
@@ -28,6 +31,7 @@ class SequentialInterceptor extends Interceptor {
     return Interceptor.next(tempRequest);
   }
 
+  /// Runs [Interceptor.afterResponse] of each interceptor until one stops or resolves.
   @override
   Future<InterceptorResult<HttpResponse>> afterResponse(
     HttpResponse response,
@@ -47,6 +51,7 @@ class SequentialInterceptor extends Interceptor {
     return Interceptor.next(tempResponse);
   }
 
+  /// Runs [Interceptor.onError] of each interceptor until one stops or resolves.
   @override
   Future<InterceptorResult<OxhttpException>> onError(
     OxhttpException exception,

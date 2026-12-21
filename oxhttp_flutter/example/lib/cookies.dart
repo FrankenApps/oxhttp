@@ -6,30 +6,38 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
+/// Initializes oxhttp and starts the demo of storing, reading and restoring cookies.
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of storing, reading and restoring cookies.
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// Settings of a client that stores cookies.
   static const _settings = ClientSettings(
     cookieSettings: CookieSettings(storeCookies: true),
   );
 
+  /// The client; replaced to simulate an app restart.
   OxhttpClient client = OxhttpClient.createSync(settings: _settings);
+  /// The last response, shown below the buttons.
   HttpResponse? response;
 
   /// The cookies saved as JSON. Use secure storage such as
   /// flutter_secure_storage in a real app.
   String? saved;
 
+  /// Runs [action], prints a failure and rebuilds.
   Future<void> run(Future<void> Function() action) async {
     try {
       await action();

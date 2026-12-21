@@ -16,20 +16,33 @@ part 'error.freezed.dart';
 sealed class OxhttpError with _$OxhttpError implements FrbException {
   const OxhttpError._();
 
+  /// The request was cancelled.
   const factory OxhttpError.oxhttpCancelError() = OxhttpError_OxhttpCancelError;
+
+  /// The request timed out.
   const factory OxhttpError.oxhttpTimeoutError() =
       OxhttpError_OxhttpTimeoutError;
+
+  /// Following a redirect failed, e.g. the redirect limit was exceeded.
   const factory OxhttpError.oxhttpRedirectError() =
       OxhttpError_OxhttpRedirectError;
+
+  /// The server responded with a 4xx or 5xx status: status code, headers and body.
   const factory OxhttpError.oxhttpStatusCodeError(
     int field0,
     List<(String, String)> field1,
     HttpResponseBody field2,
   ) = OxhttpError_OxhttpStatusCodeError;
+
+  /// The server certificate was rejected.
   const factory OxhttpError.oxhttpInvalidCertificateError(String field0) =
       OxhttpError_OxhttpInvalidCertificateError;
+
+  /// The connection could not be established.
   const factory OxhttpError.oxhttpConnectionError(String field0) =
       OxhttpError_OxhttpConnectionError;
+
+  /// Any other error.
   const factory OxhttpError.oxhttpUnknownError(String field0) =
       OxhttpError_OxhttpUnknownError;
 }

@@ -5,20 +5,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
+/// The tokens of a logged-in user.
 class Auth {
+  /// The token used to get a new access token.
   final String refreshToken;
+  /// The token sent with authenticated requests.
   final String accessToken;
 
+  /// Creates the tokens.
   Auth({
     required this.refreshToken,
     required this.accessToken,
   });
 }
 
+/// The tokens of the logged-in user, or null.
 final authProvider = StateProvider<Auth?>((ref) {
   return null;
 });
 
+/// The client with the authentication and logging interceptors.
 final clientProvider = Provider<OxhttpClient>((ref) {
   return OxhttpClient.createSync(
     interceptors: [
@@ -31,10 +37,13 @@ final clientProvider = Provider<OxhttpClient>((ref) {
 
 /// This interceptor adds the Authorization header to the request.
 class AuthInterceptor extends Interceptor {
+  /// Reads the tokens.
   final Ref ref;
 
+  /// Creates the interceptor reading tokens from [ref].
   AuthInterceptor(this.ref);
 
+  /// Adds the access token as bearer token if logged in.
   @override
   Future<InterceptorResult<HttpRequest>> beforeRequest(
     HttpRequest request,
@@ -52,19 +61,24 @@ class AuthInterceptor extends Interceptor {
 
 /// This interceptor refreshes the token if the request fails with a 401 or 403.
 class RefreshTokenInterceptor extends RetryInterceptor {
+  /// Stores the refreshed tokens.
   final Ref ref;
 
+  /// Creates the interceptor storing tokens in [ref].
   RefreshTokenInterceptor(this.ref);
 
+  /// Retries once with the refreshed token.
   @override
   int get maxRetries => 1;
 
+  /// Retries on 401 and 403.
   @override
   bool shouldRetry(HttpResponse? response, OxhttpException? exception) {
     return exception is OxhttpStatusCodeException &&
         (exception.statusCode == 401 || exception.statusCode == 403);
   }
 
+  /// Refreshes the tokens before retrying.
   @override
   Future<HttpRequest?> beforeRetry(
     int attempt,
@@ -76,6 +90,7 @@ class RefreshTokenInterceptor extends RetryInterceptor {
     return null;
   }
 
+  /// Logs in again to get new tokens.
   Future<Auth?> refresh() async {
     print('Refreshing token...');
     final response = await Oxhttp.post(
@@ -96,7 +111,9 @@ class RefreshTokenInterceptor extends RetryInterceptor {
   }
 }
 
+/// Prints every request.
 class LoggingInterceptor extends SimpleInterceptor {
+  /// Prints the URL and headers of [request].
   @override
   Future<InterceptorResult<HttpRequest>> beforeRequest(
     HttpRequest request,
@@ -106,6 +123,7 @@ class LoggingInterceptor extends SimpleInterceptor {
   }
 }
 
+/// Initializes oxhttp and starts the demo of authentication interceptors backed by Riverpod.
 Future<void> main() async {
   await Oxhttp.init();
 
@@ -114,14 +132,18 @@ Future<void> main() async {
   ));
 }
 
+/// The demo screen of authentication interceptors backed by Riverpod.
 class MyApp extends ConsumerStatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   ConsumerState<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends ConsumerState<MyApp> {
+  /// The last response, shown below the button.
   HttpTextResponse? response;
 
   @override

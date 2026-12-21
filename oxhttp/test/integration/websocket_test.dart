@@ -5,11 +5,13 @@ import 'dart:typed_data';
 import 'package:oxhttp/oxhttp.dart' hide HttpRequest;
 import 'package:test/test.dart';
 
+/// Settings that bypass any system proxy for the local test servers.
 const localSettings = ClientSettings(proxySettings: ProxySettings.noProxy());
 
 void main() {
   setUpAll(Oxhttp.init);
 
+  /// Starts a local server, over TLS if [context] is given, closed after the test.
   Future<HttpServer> serve(
     void Function(HttpRequest) handler, {
     SecurityContext? context,
@@ -22,6 +24,7 @@ void main() {
     return server;
   }
 
+  /// Connects to [path] on [server].
   Future<OxhttpWebsocketConnection> connect(
     HttpServer server, {
     String path = '/',
@@ -397,5 +400,6 @@ void main() {
   });
 }
 
+/// Matches a WebSocket exception of [kind].
 TypeMatcher<OxhttpWebsocketException> wsError(WebsocketErrorKind kind) =>
     isA<OxhttpWebsocketException>().having((e) => e.kind, 'kind', kind);

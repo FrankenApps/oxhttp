@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
+/// Conversion of bytes to a stream.
 extension Uint8ListExt on Uint8List {
+  /// Yields views of [chunkSize] bytes without copying.
   Stream<Uint8List> toStream({required int chunkSize}) async* {
     final byteArray = this;
 
@@ -9,7 +11,6 @@ extension Uint8ListExt on Uint8List {
       int end = offset + chunkSize;
       if (end > byteArray.length) end = byteArray.length;
 
-      // Create a view of the data without copying
       var chunk = Uint8List.sublistView(byteArray, offset, end);
       yield chunk;
 
@@ -18,9 +19,10 @@ extension Uint8ListExt on Uint8List {
   }
 }
 
+/// Collection of a byte stream.
 extension ByteStreamExt on Stream<List<int>> {
+  /// Concatenates all chunks.
   Future<Uint8List> toUint8List() async {
-    // Using BytesBuilder to efficiently concatenate all bytes
     final bytesBuilder = BytesBuilder(copy: false);
     await for (final chunk in this) {
       bytesBuilder.add(chunk);

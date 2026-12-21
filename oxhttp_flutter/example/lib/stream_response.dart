@@ -5,20 +5,26 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
+/// Initializes oxhttp and starts the demo of streamed response bodies.
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of streamed response bodies.
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// The last response, shown below the button.
   HttpStreamResponse? response;
+  /// The body received so far.
   String text = '';
 
   @override

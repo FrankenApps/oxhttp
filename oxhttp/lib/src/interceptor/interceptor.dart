@@ -51,15 +51,21 @@ class Interceptor {
 /// An interceptor where you can specify the behavior
 /// in the constructor without creating a new class.
 class SimpleInterceptor extends Interceptor {
+  /// The callback of [beforeRequest].
   final Future<InterceptorResult<HttpRequest>> Function(HttpRequest request)?
   _beforeRequest;
+
+  /// The callback of [afterResponse].
   final Future<InterceptorResult<HttpResponse>> Function(HttpResponse response)?
   _afterResponse;
+
+  /// The callback of [onError].
   final Future<InterceptorResult<OxhttpException>> Function(
     OxhttpException exception,
   )?
   _onError;
 
+  /// Creates an interceptor from callbacks; omitted ones continue unchanged.
   SimpleInterceptor({
     Future<InterceptorResult<HttpRequest>> Function(HttpRequest request)?
     beforeRequest,
@@ -69,8 +75,7 @@ class SimpleInterceptor extends Interceptor {
       OxhttpException exception,
     )?
     onError,
-  }) // Private named parameters (`this._onError`) require Dart 3.14, but
-    // Dart 3.13 (Flutter 3.47) is still supported.
+  }) // `this._onError` parameters need Dart 3.14; Dart 3.13 is still supported.
     // ignore: prefer_initializing_formals
     : _beforeRequest = beforeRequest,
        // ignore: prefer_initializing_formals
@@ -113,29 +118,35 @@ Interceptor? parseInterceptorList(List<Interceptor>? interceptors) {
   };
 }
 
+/// The outcome of an interceptor step.
 sealed class InterceptorResult<T> {
   /// The actual return value of an interceptor step.
   /// If null, no changes are made.
   final T? value;
 
+  /// Base constructor for the result variants.
   const InterceptorResult(this.value);
 }
 
 /// Continues to the next interceptor.
 /// If no value is provided, the current value is returned (no changes).
 class InterceptorNextResult<T> extends InterceptorResult<T> {
+  /// Continues with [value], or the current value if null.
   InterceptorNextResult(super.value);
 }
 
 /// Stops the interceptor chain.
 /// If no value is provided, the current value is returned (no changes).
 class InterceptorStopResult<T> extends InterceptorResult<T> {
+  /// Stops with [value], or the current value if null.
   InterceptorStopResult(super.value);
 }
 
 /// Stops the interceptor chain and resolve the request with a response.
 class InterceptorResolveResult<T> extends InterceptorResult<T> {
+  /// The response returned to the caller.
   final HttpResponse response;
 
+  /// Resolves the request with [response].
   InterceptorResolveResult(this.response) : super(null);
 }

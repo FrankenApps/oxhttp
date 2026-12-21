@@ -82,7 +82,9 @@ enum HttpHeaderName {
   xFrameOptions('x-frame-options'),
   xXssProtection('x-xss-protection');
 
+  /// The lowercase header name as sent over the wire.
   final String httpName;
 
+  /// Creates a header name from its wire name.
   const HttpHeaderName(this.httpName);
 }

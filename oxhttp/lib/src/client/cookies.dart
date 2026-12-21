@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:oxhttp/src/model/cookie.dart';
 import 'package:oxhttp/src/rust/api/cookie.dart' as rust;
 
+/// Converts a cookie of the Rust cookie jar.
 @internal
 OxhttpCookie toOxhttpCookie(rust.StoredCookie stored) {
   final expires = stored.expires;
@@ -28,10 +29,11 @@ OxhttpCookie toOxhttpCookie(rust.StoredCookie stored) {
 /// Semicolons and control characters cannot be sent in a `Cookie` header.
 final _invalidChars = RegExp(r'[;\x00-\x1f\x7f]');
 
-/// Throws an [ArgumentError] for cookies that a server could not have set.
-/// The Rust side checks the same.
+/// Converts [cookie] for the Rust cookie jar; throws an [ArgumentError] for
+/// cookies that a server could not have set. The Rust side checks the same.
 @internal
 rust.StoredCookie toStoredCookie(OxhttpCookie cookie) {
+  /// Throws an [ArgumentError] with [message] unless [valid].
   void check(bool valid, String message) {
     if (!valid) {
       throw ArgumentError.value(cookie, 'cookie', message);

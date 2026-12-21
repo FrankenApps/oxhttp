@@ -11,18 +11,24 @@ import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 /// Typed access to the named arguments of a captured
 /// [RustLibApi.crateApiHttpMakeHttpRequest] invocation.
 extension RequestInvocation on Invocation {
+  /// The URL of the request.
   String get url => namedArguments[#url] as String;
 
+  /// The query parameters of the request.
   List<(String, String)>? get query =>
       namedArguments[#query] as List<(String, String)>?;
 
+  /// The headers of the request.
   rust_http.HttpHeaders? get headers =>
       namedArguments[#headers] as rust_http.HttpHeaders?;
 
+  /// The body of the request.
   rust_http.HttpBody? get body => namedArguments[#body] as rust_http.HttpBody?;
 }
 
+/// A mock of the generated Rust API, used with `RustLib.initMock`.
 class MockRustLibApi extends Mock implements RustLibApi {
+  /// Creates the mock and registers the fallback values for `any()` matchers.
   MockRustLibApi.createAndRegister() {
     registerFallbackValue(rust_http.HttpMethod(method: "GET"));
     registerFallbackValue(rust_http.HttpExpectBody.text);
@@ -38,6 +44,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     registerFallbackValue(const rust_http.HttpBody.text(''));
   }
 
+  /// Answers every request with the given response; [onAnswer] sees the invocation.
   void mockCustomResponse({
     List<(String, String)>? headers,
     HttpVersion? version,
@@ -82,10 +89,12 @@ class MockRustLibApi extends Mock implements RustLibApi {
     });
   }
 
+  /// Answers every request with a 200 text response.
   void mockDefaultResponse({void Function(Invocation)? onAnswer}) {
     mockCustomResponse(onAnswer: onAnswer);
   }
 
+  /// Answers every request by throwing [exception], or a string if null.
   void mockErrorResponse({
     Object? exception,
     void Function(Invocation)? onAnswer,
@@ -109,6 +118,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     });
   }
 
+  /// Answers client creation with a [FakeRequestClient].
   void mockCreateClient() {
     when<Future<rust_client.RequestClient>>(
       () => crateApiHttpRegisterClient(settings: any(named: 'settings')),
@@ -118,14 +128,17 @@ class MockRustLibApi extends Mock implements RustLibApi {
   }
 }
 
+/// A Rust client that is never disposed.
 class FakeRequestClient extends Fake implements rust_client.RequestClient {
   @override
   bool get isDisposed => false;
 }
 
+/// A Rust cancellation token without behaviour.
 class FakeCancellationToken extends Fake
     implements rust_lib.CancellationToken {}
 
+/// Returns an unknown Rust error with [message].
 rust_error.OxhttpError fakeOxhttpError(String message) {
   return rust_error.OxhttpError.oxhttpUnknownError(message);
 }

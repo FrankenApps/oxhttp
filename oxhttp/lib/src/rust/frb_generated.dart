@@ -5175,9 +5175,11 @@ class Dart2RustStreamSinkImpl extends RustOpaque
         .rust_arc_decrement_strong_count_Dart2RustStreamSinkPtr,
   );
 
+  /// Sends `data`, waiting while the receiver is not ready.
   Future<void> add({required List<int> data}) => RustLib.instance.api
       .crateApiStreamDart2RustStreamSinkAdd(that: this, data: data);
 
+  /// Ends the stream.
   Future<void> close() =>
       RustLib.instance.api.crateApiStreamDart2RustStreamSinkClose(that: this);
 }

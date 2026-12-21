@@ -26,7 +26,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 )
 external int _frbLoadNativeAsset();
 
+/// Initialization and static one-off requests, each with a new client.
 class Oxhttp {
+  /// Not instantiable.
   const Oxhttp._();
 
   /// Initializes the Rust library.
@@ -35,19 +37,13 @@ class Oxhttp {
     _frbLoadNativeAsset();
 
     await RustLib.init(
-      // The Rust code is bundled as a Dart code asset by the build hook
-      // (see `hook/build.dart`). On Apple platforms the asset is linked into
-      // the process, so its symbols are reachable via `process()`. On
-      // Android/Linux/Windows the asset ships as a stand-alone dynamic library
-      // that is NOT loaded into the global symbol scope, so `process()` would
-      // fail with "undefined symbol"; passing `null` lets frb's default loader
-      // `dlopen` the bundled library by name (liboxhttp.so / oxhttp.dll)
-      // and look symbols up on that handle directly.
+      // Apple platforms link the asset into the process. Elsewhere it is a
+      // separate library outside the global symbol scope, which frb must
+      // dlopen by name (liboxhttp.so / oxhttp.dll).
       externalLibrary: Platform.isIOS || Platform.isMacOS
           ? ExternalLibrary.process(iKnowHowToUseIt: true)
           : null,
-      // Reduce the probably of dependency hell.
-      // Projects using oxhttp may use frb for other purposes as well.
+      // Apps may use another frb version for their own bindings.
       forceSameCodegenVersion: false,
     );
   }

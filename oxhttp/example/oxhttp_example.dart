@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:oxhttp/oxhttp.dart';
 
+/// Sends a GET request over HTTP/3 and prints the response.
 Future<void> main() async {
   await Oxhttp.init();
 

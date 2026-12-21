@@ -14,11 +14,24 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 List<StoredCookie> getCookies({required RequestClient client}) =>
     RustLib.instance.api.crateApiCookieGetCookies(client: client);
 
-enum CookieSameSite { strict, lax, none }
+/// The `SameSite` attribute of a cookie.
+enum CookieSameSite {
+  /// `SameSite=Strict`.
+  strict,
+
+  /// `SameSite=Lax`.
+  lax,
+
+  /// `SameSite=None`.
+  none,
+}
 
 /// A cookie as stored by a client.
 class StoredCookie {
+  /// The cookie name.
   final String name;
+
+  /// The cookie value.
   final String value;
 
   /// The host (if `host_only`) or the domain the cookie belongs to.
@@ -26,9 +39,17 @@ class StoredCookie {
 
   /// Whether the cookie is only sent to `domain` itself and not to its subdomains.
   final bool hostOnly;
+
+  /// The path the cookie is sent to, including its subpaths.
   final String path;
+
+  /// Whether the cookie is only sent over secure connections.
   final bool secure;
+
+  /// Whether the cookie is hidden from scripts; stored for completeness.
   final bool httpOnly;
+
+  /// The `SameSite` attribute.
   final CookieSameSite? sameSite;
 
   /// The expiry in milliseconds since the Unix epoch, or `None` for a session cookie.

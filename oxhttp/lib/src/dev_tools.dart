@@ -7,6 +7,8 @@ import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/util/http_header.dart';
 
+/// Starts a DevTools network profile for [request] with its headers and body,
+/// or returns null when profiling is disabled.
 HttpClientRequestProfile? createDevToolsProfile({
   required HttpRequest request,
   required String url,
@@ -57,7 +59,9 @@ HttpClientRequestProfile? createDevToolsProfile({
   return profile;
 }
 
+/// Reports the outcome of a request to DevTools.
 extension HttpClientRequestProfileExt on HttpClientRequestProfile {
+  /// Reports a response with a complete body.
   void trackResponse(HttpResponse response) {
     assert(response is! HttpStreamResponse);
 
@@ -72,6 +76,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
     );
   }
 
+  /// Reports a streamed response once [streamBody] is fully received.
   void trackStreamResponse({
     required HttpStreamResponse response,
     required Uint8List streamBody,
@@ -83,6 +88,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
     );
   }
 
+  /// Reports a response with the given status, headers and text or binary body.
   void trackCustomResponse({
     required int statusCode,
     required List<(String, String)> headers,
@@ -110,6 +116,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
     profile.responseData.close();
   }
 
+  /// Reports a failed request.
   void trackError({required String error}) {
     final profile = this;
 

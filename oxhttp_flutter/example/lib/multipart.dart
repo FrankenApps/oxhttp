@@ -5,19 +5,24 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 
+/// Initializes oxhttp and starts the demo of multipart uploads.
 Future<void> main() async {
   await Oxhttp.init();
   runApp(const MyApp());
 }
 
+/// The demo screen of multipart uploads.
 class MyApp extends StatefulWidget {
+  /// Creates the demo screen.
   const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
+/// The state of [MyApp].
 class _MyAppState extends State<MyApp> {
+  /// The last response, shown below the button.
   HttpTextResponse? response;
 
   @override
@@ -63,7 +68,6 @@ class _MyAppState extends State<MyApp> {
               if (response != null) Text(response!.statusCode.toString()),
               if (response != null)
                 Text(response!.body.codeUnits.take(100).toString()),
-              // if (response != null) Text(response!.headers.toString()),
             ],
           ),
         ),

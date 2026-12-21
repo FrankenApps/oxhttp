@@ -13,6 +13,7 @@ import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/util/collection.dart';
 import 'package:oxhttp/src/util/http_header.dart';
 
+/// Sentinel defaults that let [HttpRequest.copyWith] tell "keep" from an explicit null.
 const Map<String, String> _keepQuery = {'__oxhttp_keep__': '__oxhttp_keep__'};
 const List<(String, String)> _keepQueryRaw = [
   ('__oxhttp_keep__', '__oxhttp_keep__'),
@@ -71,6 +72,7 @@ class BaseHttpRequest {
   /// This is not const to allow for modifications.
   final Map<String, dynamic> additionalData = {};
 
+  /// Creates a request; throws an [ArgumentError] if both [query] and [queryRaw] are given.
   BaseHttpRequest({
     this.method = HttpMethod.get,
     required this.url,
@@ -101,6 +103,7 @@ class HttpRequest extends BaseHttpRequest {
   /// This can be a [SequentialInterceptor] if there are multiple interceptors.
   final Interceptor? interceptor;
 
+  /// Creates a request sent with [client], or with a new client from [settings].
   HttpRequest({
     this.client,
     this.settings,
@@ -117,6 +120,7 @@ class HttpRequest extends BaseHttpRequest {
     super.onReceiveProgress,
   });
 
+  /// Creates a request from [request], sent with [client] or [settings].
   factory HttpRequest.from({
     required BaseHttpRequest request,
     OxhttpClient? client,
@@ -142,6 +146,8 @@ class HttpRequest extends BaseHttpRequest {
   /// and returns the response.
   Future<HttpResponse> send() => requestInternalGeneric(this);
 
+  /// Returns a copy with the given fields replaced; [query], [queryRaw], [headers]
+  /// and [body] can be set to null explicitly. Copies [additionalData].
   HttpRequest copyWith({
     OxhttpClient? client,
     ClientSettings? settings,
@@ -187,6 +193,7 @@ class HttpRequest extends BaseHttpRequest {
   }
 }
 
+/// How the response body is returned.
 enum HttpExpectBody {
   /// The response body is parsed as text.
   text,
@@ -200,29 +207,41 @@ enum HttpExpectBody {
 
 /// The HTTP method to use.
 class HttpMethod {
+  /// The method name, e.g. `GET`.
   final String value;
 
+  /// Creates a method from its name, e.g. for custom methods.
   const HttpMethod(this.value);
 
+  /// The `OPTIONS` method.
   static const options = HttpMethod('OPTIONS');
 
+  /// The `GET` method.
   static const get = HttpMethod('GET');
 
+  /// The `POST` method.
   static const post = HttpMethod('POST');
 
+  /// The `PUT` method.
   static const put = HttpMethod('PUT');
 
+  /// The `DELETE` method.
   static const delete = HttpMethod('DELETE');
 
+  /// The `HEAD` method.
   static const head = HttpMethod('HEAD');
 
+  /// The `TRACE` method.
   static const trace = HttpMethod('TRACE');
 
+  /// The `CONNECT` method.
   static const connect = HttpMethod('CONNECT');
 
+  /// The `PATCH` method.
   static const patch = HttpMethod('PATCH');
 }
 
+/// The HTTP version(s) a client may use.
 enum HttpVersionPref {
   /// Only use HTTP/1.0.
   http1_0,
@@ -240,7 +259,9 @@ enum HttpVersionPref {
   all,
 }
 
+/// The headers of a request.
 sealed class HttpHeaders {
+  /// Base constructor for the header variants.
   const HttpHeaders();
 
   /// A typed header map with a set of predefined keys.
@@ -379,6 +400,7 @@ sealed class HttpHeaders {
 
 /// A typed header map with a set of predefined keys.
 class HttpHeaderMap extends HttpHeaders {
+  /// The headers by typed name.
   final Map<HttpHeaderName, String> map;
 
   const HttpHeaderMap._(this.map);
@@ -391,6 +413,7 @@ class HttpHeaderMap extends HttpHeaders {
 
 /// A raw header map where the keys are strings.
 class HttpHeaderRawMap extends HttpHeaders {
+  /// The headers by name.
   final Map<String, String> map;
 
   const HttpHeaderRawMap._(this.map);
@@ -404,6 +427,7 @@ class HttpHeaderRawMap extends HttpHeaders {
 /// A raw header list.
 /// This allows for multiple headers with the same name.
 class HttpHeaderList extends HttpHeaders {
+  /// The headers as name-value pairs.
   final List<(String, String)> list;
 
   const HttpHeaderList._(this.list);
@@ -414,7 +438,9 @@ class HttpHeaderList extends HttpHeaders {
   }
 }
 
+/// The body of a request.
 sealed class HttpBody {
+  /// Base constructor for the body variants.
   const HttpBody();
 
   /// A plain text body.
@@ -447,6 +473,7 @@ sealed class HttpBody {
 
 /// A plain text body.
 class HttpBodyText extends HttpBody {
+  /// The text.
   final String text;
 
   const HttpBodyText._(this.text);
@@ -455,6 +482,7 @@ class HttpBodyText extends HttpBody {
 /// A JSON body.
 /// The Content-Type header will be set to `application/json` if not provided.
 class HttpBodyJson extends HttpBody {
+  /// The value encoded as JSON.
   final Object? json;
 
   const HttpBodyJson._(this.json);
@@ -462,6 +490,7 @@ class HttpBodyJson extends HttpBody {
 
 /// A body of raw bytes.
 class HttpBodyBytes extends HttpBody {
+  /// The bytes.
   final Uint8List bytes;
 
   const HttpBodyBytes._(this.bytes);
@@ -471,7 +500,10 @@ class HttpBodyBytes extends HttpBody {
 /// This is useful to avoid loading the entire body into memory.
 /// The Content-Length header will be set if [length] is provided.
 class HttpBodyBytesStream extends HttpBody {
+  /// The total length in bytes, sent as Content-Length if known.
   final int? length;
+
+  /// The chunks of the body.
   final Stream<List<int>> stream;
 
   const HttpBodyBytesStream._(this.stream, {this.length});
@@ -481,6 +513,7 @@ class HttpBodyBytesStream extends HttpBody {
 /// The Content-Type header will be set to `application/x-www-form-urlencoded`
 /// if not provided.
 class HttpBodyForm extends HttpBody {
+  /// The form fields.
   final Map<String, String> form;
 
   const HttpBodyForm._(this.form);
@@ -490,10 +523,12 @@ class HttpBodyForm extends HttpBody {
 /// The Content-Type header will be overridden to `multipart/form-data`
 /// with a random boundary.
 class HttpBodyMultipart extends HttpBody {
+  /// The parts in order, each with its field name.
   final List<(String, MultipartItem)> parts;
 
   const HttpBodyMultipart._(this.parts);
 
+  /// Creates a body with one part per entry of [map].
   factory HttpBodyMultipart.map(Map<String, MultipartItem> map) {
     return HttpBodyMultipart._([
       for (final entry in map.entries) (entry.key, entry.value),
@@ -505,10 +540,15 @@ class HttpBodyMultipart extends HttpBody {
       HttpBodyMultipart._;
 }
 
+/// One part of a multipart body.
 sealed class MultipartItem {
+  /// The file name sent in the Content-Disposition header.
   final String? fileName;
+
+  /// The Content-Type of the part.
   final String? contentType;
 
+  /// Base constructor for the part variants.
   const MultipartItem({this.fileName, this.contentType});
 
   /// A plain text value.
@@ -535,6 +575,7 @@ sealed class MultipartItem {
 
 /// A plain text value.
 class MultiPartText extends MultipartItem {
+  /// The text.
   final String text;
 
   const MultiPartText._({
@@ -546,6 +587,7 @@ class MultiPartText extends MultipartItem {
 
 /// A value of raw bytes.
 class MultiPartBytes extends MultipartItem {
+  /// The bytes.
   final Uint8List bytes;
 
   const MultiPartBytes._({
@@ -557,6 +599,7 @@ class MultiPartBytes extends MultipartItem {
 
 /// A file path.
 class MultiPartFile extends MultipartItem {
+  /// The path of the file, which is streamed when sending.
   final String file;
 
   const MultiPartFile._({
@@ -566,8 +609,10 @@ class MultiPartFile extends MultipartItem {
   });
 }
 
+/// Conversion to the Rust type.
 @internal
 extension HttpExpectBodyExt on HttpExpectBody {
+  /// Returns the Rust type; [HttpExpectBody.stream] has none and throws.
   rust.HttpExpectBody toRustType() {
     return switch (this) {
       HttpExpectBody.text => rust.HttpExpectBody.text,

@@ -62,6 +62,7 @@ class OxhttpCompatibleClient with BaseClient {
     return OxhttpCompatibleClient.of(client);
   }
 
+  /// Sends [request], streaming the response body; errors become [ClientException]s.
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
     final CancelToken? cancelToken;
@@ -130,11 +131,8 @@ class OxhttpCompatibleClient with BaseClient {
         request: request,
         headers: responseHeaderMap,
         isRedirect: false,
-
-        // TODO
+        // Unknown: the connection pool is not exposed.
         persistentConnection: true,
-
-        // TODO: Is this even relevant nowadays?
         reasonPhrase: null,
       );
     } on OxhttpException catch (e, st) {
@@ -153,6 +151,7 @@ class OxhttpCompatibleClient with BaseClient {
     }
   }
 
+  /// Disposes the client and cancels its running requests.
   @override
   void close() {
     client.dispose(cancelRunningRequests: true);
@@ -165,6 +164,7 @@ class OxhttpWrappedClientException extends ClientException {
   /// The original exception that was thrown by oxhttp.
   final OxhttpException oxhttpException;
 
+  /// Wraps [oxhttpException] for [uri].
   OxhttpWrappedClientException(super.message, super.uri, this.oxhttpException);
 
   @override
@@ -176,14 +176,17 @@ class OxhttpWrappedRequestAbortedException extends RequestAbortedException {
   /// The original exception that was thrown by oxhttp.
   final OxhttpException oxhttpException;
 
+  /// Wraps the cancellation [oxhttpException] for [uri].
   OxhttpWrappedRequestAbortedException(super.uri, this.oxhttpException);
 
   @override
   String toString() => oxhttpException.toString();
 }
 
+/// Adjustments for the `http` package.
 extension on ClientSettings {
-  /// Makes sure that the settings conform to the requirements of [BaseClient].
+  /// Returns settings that return 4xx and 5xx responses instead of throwing,
+  /// as [BaseClient] requires.
   ClientSettings digest() {
     ClientSettings settings = this;
     if (throwOnStatusCode) {
