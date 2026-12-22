@@ -59,25 +59,26 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     }
   }
 
+  // The body as sent. [request] keeps the original, which a retry can send again.
+  HttpBody? body = request.body;
+
   final ProgressNotifier? sendNotifier;
   if (request.onSendProgress != null) {
-    switch (request.body) {
+    switch (body) {
       case HttpBodyBytesStream():
         sendNotifier = ProgressNotifier(request.onSendProgress!);
         break;
-      case HttpBodyBytes body:
-        request = request.copyWith(
-          body: HttpBody.stream(
-            body.bytes.toStream(chunkSize: 1024),
-            length: body.bytes.length,
-          ),
+      case HttpBodyBytes(:final bytes):
+        body = HttpBody.stream(
+          bytes.toStream(chunkSize: 1024),
+          length: bytes.length,
         );
         sendNotifier = ProgressNotifier(request.onSendProgress!);
         break;
       default:
         sendNotifier = null;
         logger?.warning(
-          'Progress callback is not supported for ${request.body.runtimeType}',
+          'Progress callback is not supported for ${body.runtimeType}',
         );
     }
   } else {
@@ -85,12 +86,12 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   }
 
   HttpHeaders? headers = request.headers;
-  headers = _digestHeaders(headers: headers, body: request.body);
+  headers = _digestHeaders(headers: headers, body: body);
 
   /// The error of the request body stream, if it failed.
   Object? bodyStreamError;
 
-  final requestBodyStream = switch (request.body) {
+  final requestBodyStream = switch (body) {
     HttpBodyBytesStream body => await _createDart2RustStream(
       body: body,
       headers: headers,
@@ -155,7 +156,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
           request.queryRaw ??
           request.query?.entries.map((e) => (e.key, e.value)).toList(),
       headers: headers?._toRustType(),
-      body: request.body?._toRustType(),
+      body: body?._toRustType(),
       bodyStream: requestBodyStream,
     );
 
