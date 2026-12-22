@@ -287,19 +287,12 @@ async fn make_http_request_inner(
         version: HttpVersion::from_version(response.version()),
         status_code: response.status().as_u16(),
         body: match expect_body {
-            HttpExpectBody::Text => HttpResponseBody::Text(
-                response
-                    .text()
-                    .await
-                    .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
-            ),
-            HttpExpectBody::Bytes => HttpResponseBody::Bytes(
-                response
-                    .bytes()
-                    .await
-                    .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?
-                    .to_vec(),
-            ),
+            HttpExpectBody::Text => {
+                HttpResponseBody::Text(response.text().await.map_err(body_error)?)
+            }
+            HttpExpectBody::Bytes => {
+                HttpResponseBody::Bytes(response.bytes().await.map_err(body_error)?.to_vec())
+            }
         },
     })
 }
@@ -384,16 +377,19 @@ async fn make_http_request_receive_stream_inner(
     let mut stream = response.bytes_stream();
 
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk.inspect_err(|e| {
-            log::debug!("Reading the response body failed: {e:?}");
-            let _ = stream_sink.add_error(anyhow::anyhow!(e.to_string()));
-        });
+        let chunk = match chunk.map_err(body_error) {
+            Ok(chunk) => chunk,
+            Err(e) => {
+                let message = match e {
+                    OxHttpError::OxHttpTimeoutError => error::STREAM_TIMEOUT_ERROR.to_string(),
+                    e => e.to_string(),
+                };
+                let _ = stream_sink.add_error(anyhow::anyhow!(message));
+                return;
+            }
+        };
 
-        if chunk.is_err() {
-            return;
-        }
-
-        let result = stream_sink.add(chunk.unwrap().to_vec()).inspect_err(|e| {
+        let result = stream_sink.add(chunk.to_vec()).inspect_err(|e| {
             let _ = stream_sink.add_error(anyhow::anyhow!(e.to_string()));
         });
 
@@ -563,18 +559,11 @@ async fn make_http_request_helper(
                 response.status().as_u16(),
                 header_to_vec(response.headers()),
                 match expect_body {
-                    Some(HttpExpectBody::Text) => HttpResponseBody::Text(
-                        response
-                            .text()
-                            .await
-                            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
-                    ),
+                    Some(HttpExpectBody::Text) => {
+                        HttpResponseBody::Text(response.text().await.map_err(body_error)?)
+                    }
                     Some(HttpExpectBody::Bytes) => HttpResponseBody::Bytes(
-                        response
-                            .bytes()
-                            .await
-                            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?
-                            .to_vec(),
+                        response.bytes().await.map_err(body_error)?.to_vec(),
                     ),
                     _ => HttpResponseBody::Stream,
                 },
@@ -583,6 +572,16 @@ async fn make_http_request_helper(
     }
 
     Ok(response)
+}
+
+/// Logs and converts an error that occurred while reading the response body.
+fn body_error(error: reqwest::Error) -> OxHttpError {
+    log::debug!("Reading the response body failed: {error:?}");
+    if error.is_timeout() {
+        OxHttpError::OxHttpTimeoutError
+    } else {
+        OxHttpError::OxHttpUnknownError(error.to_string())
+    }
 }
 
 /// Returns the headers as name-value pairs, skipping values that are not valid text.

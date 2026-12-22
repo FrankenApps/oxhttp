@@ -38,6 +38,17 @@ void main() {
           await socket.flush();
           socket.destroy();
           return;
+        } else if (request.uri.path == '/stalled') {
+          // Sends a part of the body and then nothing until the client gives up.
+          response.statusCode = int.parse(
+            request.uri.queryParameters['status'] ?? '200',
+          );
+          response.contentLength = 100;
+          final socket = await response.detachSocket();
+          socket.add([1, 2, 3]);
+          await socket.drain<void>();
+          socket.destroy();
+          return;
         } else {
           response.add(body);
         }
@@ -50,9 +61,15 @@ void main() {
   });
 
   /// Creates a client that bypasses any proxy.
-  Future<OxHttpClient> createClient({List<Interceptor>? interceptors}) async {
+  Future<OxHttpClient> createClient({
+    List<Interceptor>? interceptors,
+    Duration? timeout,
+  }) async {
     final client = await OxHttpClient.create(
-      settings: const ClientSettings(proxySettings: ProxySettings.noProxy()),
+      settings: ClientSettings(
+        proxySettings: const ProxySettings.noProxy(),
+        timeoutSettings: TimeoutSettings(timeout: timeout),
+      ),
       interceptors: interceptors,
     );
     addTearDown(client.dispose);
@@ -80,6 +97,32 @@ void main() {
           ),
         ),
       );
+    }
+  });
+
+  group('timeout while reading the body', () {
+    for (final (name, send) in <(String, Future<void> Function(OxHttpClient))>[
+      ('text', (client) => client.getText(url('/stalled'))),
+      ('bytes', (client) => client.getBytes(url('/stalled'))),
+      (
+        'bytes with receive progress',
+        (client) =>
+            client.getBytes(url('/stalled'), onReceiveProgress: (_, _) {}),
+      ),
+      (
+        'stream',
+        (client) async =>
+            (await client.getStream(url('/stalled'))).body.drain<void>(),
+      ),
+      ('error status', (client) => client.getText(url('/stalled?status=500'))),
+    ]) {
+      test('Should throw an OxHttpTimeoutException for $name', () async {
+        final client = await createClient(
+          timeout: const Duration(milliseconds: 500),
+        );
+
+        await expectLater(send(client), throwsA(isA<OxHttpTimeoutException>()));
+      });
     }
   });
 

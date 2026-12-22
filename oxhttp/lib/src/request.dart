@@ -548,6 +548,8 @@ StreamTransformer<Uint8List, Uint8List> _createStreamTransformer({
         AnyhowException _ => switch (error.message) {
           _ when error.message.contains('STREAM_CANCEL_ERROR') =>
             OxHttpCancelException(request),
+          _ when error.message.contains('STREAM_TIMEOUT_ERROR') =>
+            OxHttpTimeoutException(request),
           _ => OxHttpUnknownException(request, error.message),
         },
         rust_error.OxHttpError e => parseError(request, e),

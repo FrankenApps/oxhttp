@@ -411,7 +411,8 @@ class ClientCertificate {
 
 /// General timeout settings for the client.
 class TimeoutSettings {
-  /// The timeout for the request including time to establish a connection.
+  /// The timeout for the request including the time to establish a connection
+  /// and to read the response body.
   final Duration? timeout;
 
   /// The timeout for establishing a connection.

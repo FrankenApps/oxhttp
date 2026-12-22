@@ -25,6 +25,9 @@ pub enum OxHttpError {
 // Stream errors can only be `anyhow` errors, so the Dart side matches this message.
 pub(crate) const STREAM_CANCEL_ERROR: &str = "STREAM_CANCEL_ERROR";
 
+/// The error sent through a response stream when the request times out.
+pub(crate) const STREAM_TIMEOUT_ERROR: &str = "STREAM_TIMEOUT_ERROR";
+
 impl Display for OxHttpError {
     /// Writes the variant name and its detail.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
