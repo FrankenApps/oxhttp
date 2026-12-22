@@ -37,6 +37,7 @@
 - Add `RedirectSettings.unlimited()` to follow every redirect.
 - Fix a malformed URL throwing a `FormatException` instead of an `OxHttpUnknownException` if the request has a `query`.
 - Android: reduce the size of the native library by packing its relocations.
+- Remove unused dependencies from the native library, which reduces its size and build time.
 
 ## 0.1.0
 

@@ -9,13 +9,22 @@ crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
 chrono = "0.4.45"
-flutter_rust_bridge = { version = "=2.13.0", features = ["chrono"] }
+# The default features without `user-utils` and `wasm-start`, which add unused crates.
+flutter_rust_bridge = { version = "=2.13.0", default-features = false, features = [
+    "anyhow",
+    "chrono",
+    "dart-opaque",
+    "log",
+    "portable-atomic",
+    "rust-async",
+    "thread-pool",
+] }
 futures-util = "0.3.32"
 log = "0.4.32"
 # Only for its `log` feature: h2, h3 and quinn log through `tracing`.
 tracing = { version = "0.1.44", default-features = false, features = ["std", "log"] }
 webpki-root-certs = "1.0"
-tokio = { version = "1.52", features = ["full"] }
+tokio = { version = "1.52", features = ["fs", "macros", "rt", "sync", "time"] }
 tokio-util = "0.7.18"
 # Same version as reqwest's: a preconfigured `rustls::ClientConfig` must be its type.
 rustls = { version = "0.23.40", default-features = false, features = ["aws_lc_rs", "std"] }

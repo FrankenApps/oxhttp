@@ -5,7 +5,16 @@
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
     crate::utils::logger::install();
-    flutter_rust_bridge::setup_backtrace();
+    setup_backtrace();
+}
+
+/// Records the backtraces of panics and errors, unless `RUST_BACKTRACE` is already set.
+// The same function of frb requires its `user-utils` feature, which adds unused crates.
+fn setup_backtrace() {
+    if std::env::var_os("RUST_BACKTRACE").is_none() {
+        std::env::set_var("RUST_BACKTRACE", "1");
+    }
+    flutter_rust_bridge::PanicBacktrace::setup();
 }
 
 /// JNI entry points that initialize the Android context for `rustls-platform-verifier`.
