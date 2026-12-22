@@ -163,6 +163,20 @@ pub struct HttpResponse {
     pub status_code: u16,
     /// The body, or `Stream` if it is delivered through a stream.
     pub body: HttpResponseBody,
+    /// The complete body if it is large; `body` is `Stream` then.
+    pub large_body: Option<RustAutoOpaque<LargeBody>>,
+}
+
+/// A complete response body kept in Rust until `take_large_body`; text is UTF-8.
+#[frb(opaque)]
+pub struct LargeBody(Vec<u8>);
+
+/// Sends `body` to `sink` as one chunk and closes it.
+// Return values are copied byte by byte, chunks sent with `DcoCodec` are not copied.
+#[frb(sync)]
+pub fn take_large_body(body: LargeBody, sink: StreamSink<Vec<u8>, DcoCodec>) {
+    // Fails only if the isolate has exited.
+    let _ = sink.add(body.0);
 }
 
 /// The body of a response.
@@ -272,6 +286,10 @@ async fn build_cancel_tokens(
     }
 }
 
+/// The size in bytes above which a complete body is returned as `LargeBody`.
+// Below, copying the body is at least as fast as the second call.
+const LARGE_BODY: usize = 64 * 1024;
+
 /// Sends a request and reads the complete body as `expect_body`.
 async fn make_http_request_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
@@ -281,19 +299,37 @@ async fn make_http_request_inner(
 ) -> Result<HttpResponse, OxHttpError> {
     let response = make_http_request_helper(client, settings, request, Some(expect_body)).await?;
 
+    let remote_ip = extract_ip(&response);
+    let headers = header_to_vec(response.headers());
+    let version = HttpVersion::from_version(response.version());
+    let status_code = response.status().as_u16();
+
+    let (body, large_body) = match expect_body {
+        HttpExpectBody::Text => {
+            let text = response.text().await.map_err(body_error)?;
+            if text.len() > LARGE_BODY {
+                (HttpResponseBody::Stream, Some(text.into_bytes()))
+            } else {
+                (HttpResponseBody::Text(text), None)
+            }
+        }
+        HttpExpectBody::Bytes => {
+            let bytes = Vec::from(response.bytes().await.map_err(body_error)?);
+            if bytes.len() > LARGE_BODY {
+                (HttpResponseBody::Stream, Some(bytes))
+            } else {
+                (HttpResponseBody::Bytes(bytes), None)
+            }
+        }
+    };
+
     Ok(HttpResponse {
-        remote_ip: extract_ip(&response),
-        headers: header_to_vec(response.headers()),
-        version: HttpVersion::from_version(response.version()),
-        status_code: response.status().as_u16(),
-        body: match expect_body {
-            HttpExpectBody::Text => {
-                HttpResponseBody::Text(response.text().await.map_err(body_error)?)
-            }
-            HttpExpectBody::Bytes => {
-                HttpResponseBody::Bytes(response.bytes().await.map_err(body_error)?.to_vec())
-            }
-        },
+        remote_ip,
+        headers,
+        version,
+        status_code,
+        body,
+        large_body: large_body.map(|bytes| RustAutoOpaque::new(LargeBody(bytes))),
     })
 }
 
@@ -371,6 +407,7 @@ async fn make_http_request_receive_stream_inner(
         version: HttpVersion::from_version(response.version()),
         status_code: response.status().as_u16(),
         body: HttpResponseBody::Stream,
+        large_body: None,
     };
 
     on_response(http_response).await;
