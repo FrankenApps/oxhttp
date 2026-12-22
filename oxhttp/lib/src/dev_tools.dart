@@ -18,7 +18,10 @@ HttpClientRequestProfile? createDevToolsProfile({
     requestStartTime: DateTime.now(),
     requestMethod: request.method.value,
     requestUri: switch (request.query?.isNotEmpty ?? false) {
-      true => Uri.parse(url).replace(queryParameters: request.query).toString(),
+      // Rust reports a malformed URL once the request is sent.
+      true =>
+        Uri.tryParse(url)?.replace(queryParameters: request.query).toString() ??
+            url,
       false => url,
     },
   );

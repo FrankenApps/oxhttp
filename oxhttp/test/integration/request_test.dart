@@ -106,6 +106,20 @@ void main() {
     }
   });
 
+  test('Should throw an OxHttpException on a malformed URL', () async {
+    final client = await createClient();
+
+    for (final query in [
+      null,
+      {'a': 'b'},
+    ]) {
+      await expectLater(
+        client.get('http://[malformed', query: query),
+        throwsA(isA<OxHttpUnknownException>()),
+      );
+    }
+  });
+
   group('redirects', () {
     test('Should follow up to the limit', () async {
       final client = await createClient(
