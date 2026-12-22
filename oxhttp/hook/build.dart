@@ -34,8 +34,19 @@ void main(List<String> args) async {
       buildMode: _isDebugBuild(input) ? BuildMode.debug : BuildMode.release,
       extraCargoEnvironmentVariables: cargoEnvironmentVariables,
     ).run(input: input, output: output);
+
+    output.dependencies.addAll(_cargoFiles(input));
   });
 }
+
+/// The files besides the sources whose changes must rebuild the library.
+///
+/// [RustBuilder] only tracks the source files, so changed dependencies, build
+/// profiles or toolchains would keep the previous library.
+List<Uri> _cargoFiles(BuildInput input) => [
+  for (final name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'])
+    input.packageRoot.resolve('rust/$name'),
+];
 
 /// Reads `hooks.user_defines.oxhttp.debug` from the app's pubspec.yaml.
 bool _isDebugBuild(BuildInput input) {
