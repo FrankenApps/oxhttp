@@ -385,7 +385,16 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
         client = match settings.http_version_pref {
             HttpVersionPref::Http10 | HttpVersionPref::Http11 => client.http1_only(),
             HttpVersionPref::Http2 => client.http2_prior_knowledge(),
+            #[cfg(feature = "http3")]
             HttpVersionPref::Http3 => client.http3_prior_knowledge(),
+            #[cfg(not(feature = "http3"))]
+            HttpVersionPref::Http3 => {
+                return Err(OxHttpError::OxHttpUnknownError(
+                    "HTTP/3 is not available: the native library was built with \
+                     hooks.user_defines.oxhttp.http3 set to false"
+                        .to_string(),
+                ))
+            }
             HttpVersionPref::All => client,
         };
 

@@ -59,6 +59,11 @@ jobs:
         run: cargo test --locked
         working-directory: oxhttp/rust
 
+      # Apps can disable it with `hooks.user_defines.oxhttp.http3: false`.
+      - name: Test Rust without HTTP/3
+        run: cargo test --locked --no-default-features
+        working-directory: oxhttp/rust
+
       - name: Test oxhttp
         run: dart test
         working-directory: oxhttp

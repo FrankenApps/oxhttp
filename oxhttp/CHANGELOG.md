@@ -42,6 +42,7 @@
 - Receive streamed response bodies, and bytes with `onReceiveProgress`, faster: the chunks are no longer copied byte by byte.
 - Receive large response bodies faster, e.g. with `getBytes` or `getText`: bodies above 64 KiB are no longer copied byte by byte.
 - Reduce the size of the native library: Rust `trace` records (`Level.FINEST`) are only logged if it is built in debug mode (`hooks.user_defines.oxhttp.debug`).
+- Add `hooks.user_defines.oxhttp.http3`: set it to `false` to build the native library without HTTP/3, which makes it about 0.7 MB smaller on Android arm64 (see "Build Environment" in the README).
 
 ## 0.1.0
 

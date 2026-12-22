@@ -654,12 +654,25 @@ fn extract_ip(response: &Response) -> Option<String> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn registers_http3_client_synchronously() {
-        let settings = ClientSettings {
+    /// Creates a client that only uses HTTP/3.
+    fn register_http3_client() -> Result<RequestClient, OxHttpError> {
+        register_client_sync(ClientSettings {
             http_version_pref: HttpVersionPref::Http3,
             ..ClientSettings::default()
-        };
-        assert!(register_client_sync(settings).is_ok());
+        })
+    }
+
+    #[cfg(feature = "http3")]
+    #[test]
+    fn registers_http3_client_synchronously() {
+        assert!(register_http3_client().is_ok());
+    }
+
+    #[cfg(not(feature = "http3"))]
+    #[test]
+    fn rejects_http3_client_without_the_feature() {
+        let error = register_http3_client().err().unwrap().to_string();
+        assert!(error.contains("HTTP/3 is not available"), "{error}");
+        assert!(register_client_sync(ClientSettings::default()).is_ok());
     }
 }
