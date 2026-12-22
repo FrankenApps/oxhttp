@@ -24,6 +24,7 @@
 - Fix `OxHttp.init()` never completing if the last other isolate using the library exits at the same time.
 - Fix a deadlock in Rust, which could block every later call, after an isolate that used `ClientSettings.logger` exits.
 - Rebuild the native library after changes to its `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, e.g. when a new version only updates Rust dependencies.
+- Fix a crash of the whole app on a request with an invalid `HttpMethod`, e.g. one containing a space. It now throws an `OxHttpUnknownException`.
 
 ## 0.1.0
 
