@@ -306,7 +306,8 @@ async fn make_http_request_inner(
 
 /// Sends a request and streams the response body into `stream_sink`.
 ///
-/// The response head goes to `on_response`, a failure before it to `on_error`.
+/// The response head goes to `on_response`, a failure before it to `on_error`. The
+/// body of an error status is read as `expect_error_body`, or not at all if `None`.
 /// Cancelling `cancel_token` (from `create_cancel_token`), even before the call,
 /// cancels it; cancellation is reported to both `stream_sink` and `on_error`.
 // frb cannot pass the sink and the Dart callbacks inside a struct.
@@ -315,6 +316,7 @@ pub async fn make_http_request_receive_stream(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
     request: OxHttpRequest,
+    expect_error_body: Option<HttpExpectBody>,
     stream_sink: StreamSink<Vec<u8>>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: impl Fn(OxHttpError) -> DartFnFuture<()>,
@@ -339,6 +341,7 @@ pub async fn make_http_request_receive_stream(
                 client,
                 settings,
                 request,
+                expect_error_body,
                 stream_sink.clone(),
                 on_response,
                 &on_error,
@@ -353,11 +356,12 @@ async fn make_http_request_receive_stream_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
     request: OxHttpRequest,
+    expect_error_body: Option<HttpExpectBody>,
     stream_sink: StreamSink<Vec<u8>>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: &impl Fn(OxHttpError) -> DartFnFuture<()>,
 ) {
-    let response = make_http_request_helper(client, settings, request, None).await;
+    let response = make_http_request_helper(client, settings, request, expect_error_body).await;
 
     let response: Response = match response {
         Ok(res) => res,

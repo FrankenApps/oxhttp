@@ -141,6 +141,7 @@ abstract class RustLibApi extends BaseApi {
     RequestClient? client,
     ClientSettings? settings,
     required OxHttpRequest request,
+    HttpExpectBody? expectErrorBody,
     required FutureOr<void> Function(HttpResponse) onResponse,
     required FutureOr<void> Function(OxHttpError) onError,
     CancellationToken? cancelToken,
@@ -706,6 +707,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     RequestClient? client,
     ClientSettings? settings,
     required OxHttpRequest request,
+    HttpExpectBody? expectErrorBody,
     required FutureOr<void> Function(HttpResponse) onResponse,
     required FutureOr<void> Function(OxHttpError) onError,
     CancellationToken? cancelToken,
@@ -722,6 +724,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             );
             sse_encode_opt_box_autoadd_client_settings(settings, serializer);
             sse_encode_box_autoadd_ox_http_request(request, serializer);
+            sse_encode_opt_box_autoadd_http_expect_body(
+              expectErrorBody,
+              serializer,
+            );
             sse_encode_StreamSink_list_prim_u_8_strict_Sse(
               streamSink,
               serializer,
@@ -754,6 +760,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             client,
             settings,
             request,
+            expectErrorBody,
             streamSink,
             onResponse,
             onError,
@@ -773,6 +780,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "client",
           "settings",
           "request",
+          "expectErrorBody",
           "streamSink",
           "onResponse",
           "onError",
@@ -1616,6 +1624,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HttpExpectBody dco_decode_box_autoadd_http_expect_body(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_http_expect_body(raw);
+  }
+
+  @protected
   HttpHeaders dco_decode_box_autoadd_http_headers(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_http_headers(raw);
@@ -2094,6 +2108,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HttpBody? dco_decode_opt_box_autoadd_http_body(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_http_body(raw);
+  }
+
+  @protected
+  HttpExpectBody? dco_decode_opt_box_autoadd_http_expect_body(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_http_expect_body(raw);
   }
 
   @protected
@@ -2812,6 +2832,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HttpExpectBody sse_decode_box_autoadd_http_expect_body(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_http_expect_body(deserializer));
+  }
+
+  @protected
   HttpHeaders sse_decode_box_autoadd_http_headers(
     SseDeserializer deserializer,
   ) {
@@ -3440,6 +3468,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_http_body(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  HttpExpectBody? sse_decode_opt_box_autoadd_http_expect_body(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_http_expect_body(deserializer));
     } else {
       return null;
     }
@@ -4382,6 +4423,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_http_expect_body(
+    HttpExpectBody self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_http_expect_body(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_http_headers(
     HttpHeaders self,
     SseSerializer serializer,
@@ -4990,6 +5040,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_http_body(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_http_expect_body(
+    HttpExpectBody? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_http_expect_body(self, serializer);
     }
   }
 

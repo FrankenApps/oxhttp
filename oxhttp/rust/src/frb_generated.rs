@@ -682,6 +682,8 @@ fn wire__crate__api__http__make_http_request_receive_stream_impl(
             let api_settings =
                 <Option<crate::api::client::ClientSettings>>::sse_decode(&mut deserializer);
             let api_request = <crate::api::http::OxHttpRequest>::sse_decode(&mut deserializer);
+            let api_expect_error_body =
+                <Option<crate::api::http::HttpExpectBody>>::sse_decode(&mut deserializer);
             let api_stream_sink =
                 <StreamSink<Vec<u8>, flutter_rust_bridge::for_generated::SseCodec>>::sse_decode(
                     &mut deserializer,
@@ -703,6 +705,7 @@ fn wire__crate__api__http__make_http_request_receive_stream_impl(
                                 api_client,
                                 api_settings,
                                 api_request,
+                                api_expect_error_body,
                                 api_stream_sink,
                                 api_on_response,
                                 api_on_error,
@@ -2099,6 +2102,17 @@ impl SseDecode for Option<crate::api::http::HttpBody> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::http::HttpBody>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::http::HttpExpectBody> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::http::HttpExpectBody>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4265,6 +4279,16 @@ impl SseEncode for Option<crate::api::http::HttpBody> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::http::HttpBody>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::http::HttpExpectBody> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::http::HttpExpectBody>::sse_encode(value, serializer);
         }
     }
 }
