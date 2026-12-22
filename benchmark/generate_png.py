@@ -6,8 +6,8 @@ COLORS = ['orange', 'darkblue', 'darkblue']
 
 # Times in ms for oxhttp, http and dio, as printed by the benchmark app.
 RESULTS = {
-    'result-small.png': ('1 KB x 10000 Downloads\n(lower is better)', [4611, 7139, 8549]),
-    'result-large.png': ('10 MB x 100 Downloads\n(lower is better)', [5222, 27329, 25565]),
+    'result-small.png': ('1 KB x 10000 Downloads\n(lower is better)', [3227, 5478, 6986]),
+    'result-large.png': ('10 MB x 100 Downloads\n(lower is better)', [2115, 24620, 23874]),
 }
 
 
