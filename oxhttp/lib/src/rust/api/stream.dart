@@ -23,4 +23,7 @@ abstract class Dart2RustStreamSink implements RustOpaqueInterface {
 
   /// Ends the stream.
   Future<void> close();
+
+  /// Fails the stream with `message`, which aborts the request instead of ending its body.
+  Future<void> fail({required String message});
 }
