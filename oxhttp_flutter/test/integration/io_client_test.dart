@@ -239,9 +239,7 @@ void main() {
       );
 
       request.write('hello');
-      final response = await request.close().timeout(
-        const Duration(seconds: 1),
-      );
+      final response = await request.close();
 
       expect(response.statusCode, 200);
     });

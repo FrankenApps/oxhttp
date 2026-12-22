@@ -557,6 +557,9 @@ mod tests {
         Message as FrameMessage,
     };
 
+    /// Fails a test that hangs; long enough for a busy CI runner.
+    const HANG_TIMEOUT: Duration = Duration::from_secs(10);
+
     /// Connects to a blocking test server that runs `handler` on the accepted socket.
     async fn server(
         handler: impl FnOnce(tungstenite::WebSocket<TcpStream>) + Send + 'static,
@@ -565,9 +568,7 @@ mod tests {
         let url = format!("ws://{}", listener.local_addr().unwrap());
         let task = tokio::task::spawn_blocking(move || {
             let (stream, _) = listener.accept().unwrap();
-            stream
-                .set_read_timeout(Some(Duration::from_secs(3)))
-                .unwrap();
+            stream.set_read_timeout(Some(HANG_TIMEOUT)).unwrap();
             handler(tungstenite::accept(stream).unwrap());
         });
         let settings = ClientSettings {
@@ -659,7 +660,7 @@ mod tests {
         let (handle, server) = server(move |mut socket| {
             assert!(matches!(socket.read().unwrap(), FrameMessage::Close(Some(frame)) if u16::from(frame.code) == 4001 && frame.reason == "done"));
             // Reading queues the automatic reply, but deliberately do not flush it.
-            released.recv_timeout(Duration::from_secs(3)).unwrap();
+            released.recv_timeout(HANG_TIMEOUT).unwrap();
         }).await;
         let (mut events, task) = listen(&handle);
         web_socket_close(&handle, 4001, "done".into())
@@ -730,7 +731,7 @@ mod tests {
         .await;
         let (mut events, task) = listen(&handle);
         drop(handle);
-        tokio::time::timeout(Duration::from_secs(1), task)
+        tokio::time::timeout(HANG_TIMEOUT, task)
             .await
             .unwrap()
             .unwrap();

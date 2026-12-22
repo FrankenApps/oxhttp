@@ -24,10 +24,11 @@ void main() {
     );
 
     int called = 0;
+    final requests = PendingRequests();
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      delay: const Duration(milliseconds: 100),
+      waitFor: requests.add,
       onAnswer: (_) {
         called++;
         if (called == 1) {
@@ -54,27 +55,20 @@ void main() {
       ],
     );
 
-    await Future.delayed(const Duration(milliseconds: 50));
-
+    final first = await requests.next();
     expect(retryCount, 0);
+    first.complete();
 
-    await Future.delayed(const Duration(milliseconds: 150));
-
+    final retry = await requests.next();
     expect(called, 1);
     expect(retryCount, 1);
 
     abort.complete();
     await Future<void>.delayed(Duration.zero);
     expect(receivedCancelRequest, true);
+    retry.complete();
 
-    Object? exception;
-    try {
-      await responseFuture;
-    } catch (e) {
-      exception = e;
-    }
-
-    expect(exception, isA<OxHttpCancelException>());
+    await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
   });
 
   test('Should cancel request with same abort trigger before retry', () async {
@@ -86,10 +80,11 @@ void main() {
     );
 
     int called = 0;
+    final requests = PendingRequests();
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      delay: const Duration(milliseconds: 100),
+      waitFor: requests.add,
       onAnswer: (_) {
         called++;
         if (called == 1) {
@@ -116,23 +111,18 @@ void main() {
       ],
     );
 
-    await Future.delayed(const Duration(milliseconds: 50));
-
+    final first = await requests.next();
     expect(retryCount, 0);
     expect(called, 0);
 
     abort.complete();
     await Future<void>.delayed(Duration.zero);
     expect(receivedCancelRequest, true);
+    first.complete();
+    // The mock fails with another error first, so only the retry is cancelled.
+    (await requests.next()).complete();
 
-    Object? exception;
-    try {
-      await responseFuture;
-    } catch (e) {
-      exception = e;
-    }
-
-    expect(exception, isA<OxHttpCancelException>());
+    await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
   });
 
   test('Should do nothing with same abort trigger after retry', () async {
@@ -144,10 +134,11 @@ void main() {
     );
 
     int called = 0;
+    final requests = PendingRequests();
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      delay: const Duration(milliseconds: 100),
+      waitFor: requests.add,
       onAnswer: (_) {
         called++;
         if (called == 1) {
@@ -174,44 +165,31 @@ void main() {
       ],
     );
 
-    await Future.delayed(const Duration(milliseconds: 50));
-
+    final first = await requests.next();
     expect(retryCount, 0);
+    first.complete();
 
-    await Future.delayed(const Duration(milliseconds: 150));
-
+    final retry = await requests.next();
     expect(called, 1);
     expect(retryCount, 1);
+    retry.complete();
 
-    await Future.delayed(const Duration(milliseconds: 250));
-
+    final response = await responseFuture;
     expect(called, 2);
     expect(retryCount, 1);
 
     abort.complete();
     await Future<void>.delayed(Duration.zero);
     expect(receivedCancelRequest, true);
-
-    HttpTextResponse? response;
-    Object? exception;
-    try {
-      response = await responseFuture;
-    } catch (e) {
-      exception = e;
-    }
-
-    expect(
-      response,
-      isA<HttpTextResponse>().having((r) => r.body, 'body', 'Hello, world!'),
-    );
-    expect(exception, null);
+    expect(response.body, 'Hello, world!');
   });
   test('Should cancel retry during its delay', () async {
     int called = 0;
+    final requests = PendingRequests();
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      delay: const Duration(milliseconds: 100),
+      waitFor: requests.add,
       onAnswer: (_) {
         called++;
         throw fakeOxHttpError('Error 123');
@@ -219,13 +197,18 @@ void main() {
     );
 
     final abort = Completer<void>();
+    final delayStarted = Completer<void>();
     int retryCount = 0;
     final responseFuture = OxHttp.post(
       'https://example.com',
       abortTrigger: abort.future,
       interceptors: [
         RetryInterceptor(
-          delay: (_) => const Duration(seconds: 30),
+          delay: (_) {
+            delayStarted.complete();
+            // Longer than the test timeout: only the abort can end it.
+            return const Duration(hours: 1);
+          },
           beforeRetry: (attempt, request, response, exception) async {
             retryCount++;
             return null;
@@ -234,14 +217,12 @@ void main() {
       ],
     );
 
-    await Future<void>.delayed(const Duration(milliseconds: 150));
+    (await requests.next()).complete();
+    await delayStarted.future;
     expect(called, 1);
     abort.complete();
 
-    await expectLater(
-      responseFuture.timeout(const Duration(seconds: 1)),
-      throwsA(isA<OxHttpCancelException>()),
-    );
+    await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
     expect(called, 1);
     expect(retryCount, 0);
   });

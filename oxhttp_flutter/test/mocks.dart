@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:oxhttp/src/client/ox_http_client.dart';
@@ -33,14 +35,14 @@ class MockRustLibApi extends Mock implements RustLibApi {
     );
   }
 
-  /// Answers every request with the given response after [delay]; [onAnswer]
-  /// sees the URL.
+  /// Answers every request with the given response once the future returned by
+  /// [waitFor] for its cancellation token completes; [onAnswer] sees the URL.
   void mockCustomResponse({
     List<(String, String)>? headers,
     HttpVersion? version,
     int? statusCode,
     Object? body,
-    Duration? delay,
+    Future<void>? Function(FakeCancellationToken?)? waitFor,
     void Function(String)? onAnswer,
   }) {
     when<Future<rust_http.HttpResponse>>(
@@ -50,9 +52,9 @@ class MockRustLibApi extends Mock implements RustLibApi {
         cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer((invocation) async {
-      if (delay != null) {
-        await Future.delayed(delay);
-      }
+      await waitFor?.call(
+        invocation.namedArguments[#cancelToken] as FakeCancellationToken?,
+      );
       onAnswer?.call(_url(invocation));
       return Future.value(
         rust_http.HttpResponse(
@@ -211,6 +213,26 @@ class FakeRequestClient extends Fake implements rust_client.RequestClient {
 /// A Rust cancellation token without behaviour.
 class FakeCancellationToken extends Fake
     implements rust_lib.CancellationToken {}
+
+/// Requests held back by a test, which decides when each one is answered.
+class PendingRequests {
+  final _arrivals = StreamController<Completer<void>>();
+  late final _queue = StreamIterator(_arrivals.stream);
+
+  /// Adds a request and returns the future that completes when the test answers
+  /// it; pass this as `waitFor` of [MockRustLibApi.mockCustomResponse].
+  Future<void> add(FakeCancellationToken? token) {
+    final answer = Completer<void>();
+    _arrivals.add(answer);
+    return answer.future;
+  }
+
+  /// Waits for the next request and returns the completer that answers it.
+  Future<Completer<void>> next() async {
+    await _queue.moveNext();
+    return _queue.current;
+  }
+}
 
 /// Returns an unknown Rust error with [message].
 rust_error.OxHttpError fakeOxHttpError(String message) {
