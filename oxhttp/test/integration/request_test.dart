@@ -120,6 +120,22 @@ void main() {
     }
   });
 
+  test('Should stream a large binary body unchanged', () async {
+    final client = await createClient();
+    final body = Uint8List.fromList(List.generate(3000000, (i) => i * 7 % 251));
+
+    final response = await client.requestStream(
+      method: HttpMethod.post,
+      url: url(),
+      body: HttpBody.bytes(body),
+    );
+    final chunks = await response.body.toList();
+
+    expect(chunks.expand((chunk) => chunk), body);
+    // The chunks belong to the caller, who may modify them.
+    expect(() => chunks.first[0] = 1, returnsNormally);
+  });
+
   group('redirects', () {
     test('Should follow up to the limit', () async {
       final client = await createClient(
