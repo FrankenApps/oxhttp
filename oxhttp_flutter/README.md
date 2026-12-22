@@ -19,7 +19,8 @@ Furthermore, HTTP/2 and HTTP/3 are either missing or not supported by default.
 Compared to [cronet_http](https://pub.dev/packages/cronet_http) and [cupertino_http](https://pub.dev/packages/cupertino_http), this package offers a unified, feature-rich API
 that also works on Windows and Linux.
 
-The APK size will increase by about 6.5 MB on arm64 (3.2 MB compressed for the download) and 19 MB if compiled for all architectures (x64, arm32, arm64).
+The APK size will increase by about 6.2 MB on arm64 (3.1 MB compressed for the download) and 18 MB if compiled for all architectures (x64, arm32, arm64).
+[Disabling HTTP/3](#-disable-http3) reduces this to 5.5 MB on arm64 (2.8 MB compressed).
 
 Web is currently not supported.
 
