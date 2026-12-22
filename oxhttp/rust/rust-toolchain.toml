@@ -2,7 +2,7 @@
 [toolchain]
 # WARNING: *do not* use `stable`, `beta`, or `nightly` (alone) for the channel!
 # You must specify a version number/date in order to ensure reproducible builds.
-channel = "1.95.0"
+channel = "1.100.0"
 
 targets = [
   # Android

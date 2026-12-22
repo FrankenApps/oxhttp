@@ -7,7 +7,8 @@ plugins {
 android {
     namespace = "de.frankenapps.oxhttp_flutter_e2e"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // CI passes an NDK preinstalled on the runner, so Gradle need not download one.
+    ndkVersion = providers.gradleProperty("oxhttpE2eNdkVersion").getOrElse(flutter.ndkVersion)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

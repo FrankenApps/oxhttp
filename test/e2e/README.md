@@ -3,7 +3,10 @@
 These tests run oxhttp against a real server over real sockets: no mocks. They
 cover cookies, custom CAs, WebSockets, HTTP/2, HTTP/3, request cancellation,
 headers, and query encoding. The same suite runs on desktop (Linux, macOS,
-Windows; in CI) and with `oxhttp_flutter` on Android and iOS (locally, scripted).
+Windows) and with `oxhttp_flutter` on Android and iOS. CI runs all five: the
+mobile jobs call `run_mobile.sh` on an Android emulator (started by
+`reactivecircus/android-emulator-runner` on Linux) and an iOS simulator (booted
+by the script on macOS).
 
 | Path | Purpose |
 |---|---|

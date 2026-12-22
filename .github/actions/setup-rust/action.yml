@@ -1,0 +1,36 @@
+name: Set up Rust
+description: >-
+  Installs the toolchain pinned in oxhttp/rust/rust-toolchain.toml with the
+  minimal profile and only the given targets, and makes it override the
+  rust-toolchain.toml files, through which rustup would otherwise install all
+  targets the files list (11 for oxhttp) in the default profile.
+
+inputs:
+  targets:
+    description: Comma-separated target triples to install besides the host's.
+    required: false
+    default: ''
+  components:
+    description: Comma-separated components to install, e.g. rustfmt.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned toolchain
+      id: channel
+      shell: bash
+      run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' oxhttp/rust/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
+    - uses: dtolnay/rust-toolchain@master
+      with:
+        toolchain: ${{ steps.channel.outputs.channel }}
+        targets: ${{ inputs.targets }}
+        components: ${{ inputs.components }}
+
+    # RUSTUP_TOOLCHAIN takes precedence over rust-toolchain.toml, also in the
+    # native-assets build hook, which forwards RUSTUP_* variables.
+    - name: Override rust-toolchain.toml
+      shell: bash
+      run: echo "RUSTUP_TOOLCHAIN=${{ steps.channel.outputs.channel }}" >> "$GITHUB_ENV"

@@ -25,9 +25,9 @@ void main() {
       : '127.0.0.1';
 
   defineE2eTests(
-    const TestHarness(
+    TestHarness(
       group: group,
-      test: test,
+      test: _test,
       setUpAll: setUpAll,
       tearDownAll: tearDownAll,
       addTearDown: addTearDown,
@@ -35,3 +35,8 @@ void main() {
     () => E2eServer.fetch(host, _port),
   );
 }
+
+/// Declares a test with twice the default timeout, like `dart_test.yaml` of
+/// the desktop runner: emulators, especially in CI, are slow.
+void _test(String description, dynamic Function() body) =>
+    test(description, body, timeout: const Timeout.factor(2));

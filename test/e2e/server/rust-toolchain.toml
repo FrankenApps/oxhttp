@@ -1,4 +1,4 @@
 [toolchain]
 # Same version as oxhttp/rust/rust-toolchain.toml, without the cross targets.
-channel = "1.95.0"
+channel = "1.100.0"
 components = ["rustfmt", "clippy"]
