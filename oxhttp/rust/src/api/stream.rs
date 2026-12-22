@@ -5,14 +5,14 @@ use futures_util::SinkExt;
 
 /// The Dart-facing end of a byte stream.
 pub struct Dart2RustStreamSink {
-    /// Sends chunks to the receiver.
-    sender: mpsc::Sender<Vec<u8>>,
+    /// Sends chunks, or the error that ends the stream, to the receiver.
+    sender: mpsc::Sender<Result<Vec<u8>, OxHttpError>>,
 }
 
 /// The Rust-facing end of a byte stream, passed to a request as its body.
 pub struct Dart2RustStreamReceiver {
-    /// Receives the chunks added by Dart.
-    pub(crate) receiver: mpsc::Receiver<Vec<u8>>,
+    /// Receives the chunks added by Dart, or the error that ends the stream.
+    pub(crate) receiver: mpsc::Receiver<Result<Vec<u8>, OxHttpError>>,
 }
 
 /// Creates a connected sink and receiver.
@@ -29,9 +29,17 @@ impl Dart2RustStreamSink {
     /// Sends `data`, waiting while the receiver is not ready.
     pub async fn add(&mut self, data: Vec<u8>) -> Result<(), OxHttpError> {
         self.sender
-            .send(data)
+            .send(Ok(data))
             .await
             .map_err(|_| OxHttpError::OxHttpUnknownError("Failed to send data".to_string()))
+    }
+
+    /// Fails the stream with `message`, which aborts the request instead of ending its body.
+    pub async fn fail(&mut self, message: String) -> Result<(), OxHttpError> {
+        self.sender
+            .send(Err(OxHttpError::OxHttpUnknownError(message)))
+            .await
+            .map_err(|_| OxHttpError::OxHttpUnknownError("Failed to send error".to_string()))
     }
 
     /// Ends the stream.

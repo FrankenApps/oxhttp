@@ -81,4 +81,39 @@ void main() {
       );
     }
   });
+
+  group('failing body stream', () {
+    /// Emits [size] bytes and then an error.
+    Stream<List<int>> failingBody(int size) async* {
+      yield List.filled(size, 1);
+      throw StateError('disk read failed');
+    }
+
+    // Bodies above 1 MiB are partly sent before the stream fails.
+    for (final (name, size) in [('small', 10), ('large', 2000000)]) {
+      for (final length in [null, 2 * size]) {
+        test('Should abort a $name body '
+            '${length == null ? 'without' : 'with'} a length', () async {
+          final client = await createClient();
+
+          await expectLater(
+            client.post(
+              url(),
+              body: HttpBody.stream(failingBody(size), length: length),
+            ),
+            throwsA(
+              isA<OxHttpUnknownException>().having(
+                (e) => e.message,
+                'message',
+                'The request body stream failed: '
+                    'Bad state: disk read failed',
+              ),
+            ),
+          );
+
+          expect(received, isEmpty);
+        });
+      }
+    }
+  });
 }

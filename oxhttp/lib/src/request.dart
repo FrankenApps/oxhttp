@@ -87,11 +87,15 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   HttpHeaders? headers = request.headers;
   headers = _digestHeaders(headers: headers, body: request.body);
 
+  /// The error of the request body stream, if it failed.
+  Object? bodyStreamError;
+
   final requestBodyStream = switch (request.body) {
     HttpBodyBytesStream body => await _createDart2RustStream(
       body: body,
       headers: headers,
       sendNotifier: sendNotifier,
+      onError: (e) => bodyStreamError = e,
     ),
     _ => null,
   };
@@ -314,6 +318,13 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     }
     if (e is rust_error.OxHttpError) {
       OxHttpException exception = parseError(request, e);
+      if (bodyStreamError != null && exception is OxHttpUnknownException) {
+        // Rust does not know the cause with HTTP/2, only that the stream was reset.
+        exception = OxHttpUnknownException(
+          request,
+          'The request body stream failed: $bodyStreamError',
+        );
+      }
       final elapsed = '${stopwatch?.elapsedMilliseconds} ms';
       switch (exception) {
         case OxHttpCancelException():
@@ -413,11 +424,13 @@ HttpHeaders? _addHeaderIfNotExists({
 }
 
 /// Pipes the body stream into a new Rust stream with backpressure, reporting
-/// progress to [sendNotifier], and returns the Rust end.
+/// progress to [sendNotifier], and returns the Rust end. An error of the body
+/// stream is passed to [onError] and fails the request.
 Future<rust_stream.Dart2RustStreamReceiver> _createDart2RustStream({
   required HttpBodyBytesStream body,
   required HttpHeaders? headers,
   required ProgressNotifier? sendNotifier,
+  required void Function(Object error) onError,
 }) async {
   final bodyLength =
       body.length ?? headers?[HttpHeaderName.contentLength]?.toInt() ?? -1;
@@ -436,9 +449,15 @@ Future<rust_stream.Dart2RustStreamReceiver> _createDart2RustStream({
       sendNotifier?.notifyDone(bodyLength);
       await sender.close();
     },
-  ).catchError((e) {
-    // Sending errors are caught later anyways.
-  });
+  ).catchError((Object e) async {
+    if (e is rust_error.OxHttpError) {
+      // Not the stream: the request has ended, which it reports itself.
+      return;
+    }
+    onError(e);
+    // Ending the body instead would make the server accept a truncated one.
+    await sender.fail(message: '$e');
+  }).ignore();
 
   return receiver;
 }

@@ -63,6 +63,30 @@ void defineMultiplexingTests(E2eContext e2e, Transport transport) {
     expect(echo.body, [for (var i = 0; i < 20; i++) 'part $i;'].join());
   });
 
+  e2e.test('Should abort a request whose body stream fails', () async {
+    final client = await e2e.client(transport);
+
+    /// Emits more than the batch size, so a part is sent before the failure.
+    Stream<List<int>> failingBody() async* {
+      yield Uint8List(2 * 1024 * 1024);
+      throw StateError('disk read failed');
+    }
+
+    await expectLater(
+      client.post(
+        e2e.url(transport, '/echo'),
+        body: HttpBody.stream(failingBody()),
+      ),
+      throwsA(
+        isA<OxHttpUnknownException>().having(
+          (e) => e.message,
+          'message',
+          'The request body stream failed: Bad state: disk read failed',
+        ),
+      ),
+    );
+  });
+
   e2e.test('Should stream a response body chunk by chunk', () async {
     final client = await e2e.client(transport);
     final response = await client.getStream(

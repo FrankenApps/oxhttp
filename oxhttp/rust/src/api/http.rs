@@ -473,8 +473,7 @@ async fn make_http_request_helper(
             Some(HttpBody::BytesStream) => {
                 let stream = body_stream
                     .expect("body_stream should exist for HttpBody::BytesStream")
-                    .receiver
-                    .map(Ok::<Vec<u8>, OxHttpError>);
+                    .receiver;
 
                 let body = reqwest::Body::wrap_stream(stream);
                 request.body(body)
