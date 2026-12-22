@@ -244,6 +244,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HttpBody dco_decode_box_autoadd_http_body(dynamic raw);
 
   @protected
+  HttpExpectBody dco_decode_box_autoadd_http_expect_body(dynamic raw);
+
+  @protected
   HttpHeaders dco_decode_box_autoadd_http_headers(dynamic raw);
 
   @protected
@@ -426,6 +429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   HttpBody? dco_decode_opt_box_autoadd_http_body(dynamic raw);
+
+  @protected
+  HttpExpectBody? dco_decode_opt_box_autoadd_http_expect_body(dynamic raw);
 
   @protected
   HttpHeaders? dco_decode_opt_box_autoadd_http_headers(dynamic raw);
@@ -718,6 +724,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HttpBody sse_decode_box_autoadd_http_body(SseDeserializer deserializer);
 
   @protected
+  HttpExpectBody sse_decode_box_autoadd_http_expect_body(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   HttpHeaders sse_decode_box_autoadd_http_headers(SseDeserializer deserializer);
 
   @protected
@@ -934,6 +945,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   HttpBody? sse_decode_opt_box_autoadd_http_body(SseDeserializer deserializer);
+
+  @protected
+  HttpExpectBody? sse_decode_opt_box_autoadd_http_expect_body(
+    SseDeserializer deserializer,
+  );
 
   @protected
   HttpHeaders? sse_decode_opt_box_autoadd_http_headers(
@@ -1309,6 +1325,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_http_expect_body(
+    HttpExpectBody self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_http_headers(
     HttpHeaders self,
     SseSerializer serializer,
@@ -1594,6 +1616,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_http_body(
     HttpBody? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_http_expect_body(
+    HttpExpectBody? self,
     SseSerializer serializer,
   );
 

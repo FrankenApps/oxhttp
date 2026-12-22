@@ -101,25 +101,26 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     _ => null,
   };
 
+  // The kind of body requested from Rust. [request] keeps the original for retries.
+  HttpExpectBody expectBody = request.expectBody;
+
   final ProgressNotifier? receiveNotifier;
   final bool convertBackToBytes;
   if (request.onReceiveProgress != null) {
-    switch (request.expectBody) {
+    switch (expectBody) {
       case HttpExpectBody.stream:
         receiveNotifier = ProgressNotifier(request.onReceiveProgress!);
         convertBackToBytes = false;
         break;
       case HttpExpectBody.bytes:
-        request = request.copyWith(expectBody: HttpExpectBody.stream);
+        expectBody = HttpExpectBody.stream;
         receiveNotifier = ProgressNotifier(request.onReceiveProgress!);
         convertBackToBytes = true;
         break;
       default:
         receiveNotifier = null;
         convertBackToBytes = false;
-        logger?.warning(
-          'Progress callback is not supported for ${request.expectBody}',
-        );
+        logger?.warning('Progress callback is not supported for $expectBody');
     }
   } else {
     receiveNotifier = null;
@@ -162,12 +163,13 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
     final cancelToken = _createCancelToken(request.abortTrigger);
 
-    if (request.expectBody == HttpExpectBody.stream) {
+    if (expectBody == HttpExpectBody.stream) {
       final responseCompleter = Completer<rust.HttpResponse>();
       Stream<Uint8List> stream = rust.makeHttpRequestReceiveStream(
         client: request.client?.ref,
         settings: request.settings?.toRustType(),
         request: rustRequest,
+        expectErrorBody: convertBackToBytes ? rust.HttpExpectBody.bytes : null,
         onResponse: (r) {
           if (!responseCompleter.isCompleted) {
             responseCompleter.complete(r);
@@ -279,7 +281,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         client: request.client?.ref,
         settings: request.settings?.toRustType(),
         request: rustRequest,
-        expectBody: request.expectBody.toRustType(),
+        expectBody: expectBody.toRustType(),
         cancelToken: cancelToken,
       );
 
@@ -317,8 +319,11 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     if (exceptionByInterceptor) {
       rethrow;
     }
-    if (e is rust_error.OxHttpError) {
-      OxHttpException exception = parseError(request, e);
+    // Reading the body of a bytes response with progress throws the latter.
+    if (e is rust_error.OxHttpError || e is OxHttpException) {
+      OxHttpException exception = e is rust_error.OxHttpError
+          ? parseError(request, e)
+          : e as OxHttpException;
       if (bodyStreamError != null && exception is OxHttpUnknownException) {
         // Rust does not know the cause with HTTP/2, only that the stream was reset.
         exception = OxHttpUnknownException(

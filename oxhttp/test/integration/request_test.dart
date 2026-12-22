@@ -135,4 +135,63 @@ void main() {
     expect(progress.last, (5000, 5000));
     expect(response.request.body, isA<HttpBodyBytes>());
   });
+
+  group('bytes response with receive progress', () {
+    /// Requests bytes from [path] with receive progress.
+    Future<HttpBytesResponse> getBytes(
+      OxHttpClient client, [
+      String path = '/',
+    ]) => client.requestBytes(
+      method: HttpMethod.post,
+      url: url(path),
+      body: const HttpBody.text('hello'),
+      onReceiveProgress: (_, _) {},
+    );
+
+    test('Should be returned by a retry', () async {
+      final client = await createClient(interceptors: [RetryInterceptor()]);
+      failures = 1;
+
+      final response = await getBytes(client);
+
+      expect(response.body, 'hello'.codeUnits);
+      expect(response.request.expectBody, HttpExpectBody.bytes);
+      expect(received, hasLength(2));
+    });
+
+    test('Should include the body of an error status', () async {
+      final client = await createClient();
+      failures = 1;
+
+      await expectLater(
+        getBytes(client),
+        throwsA(
+          isA<OxHttpStatusCodeException>()
+              .having((e) => e.statusCode, 'statusCode', 500)
+              .having((e) => e.body, 'body', 'failed'.codeUnits),
+        ),
+      );
+    });
+
+    test('Should pass a failure while reading the body to onError', () async {
+      final errors = <OxHttpException>[];
+      final client = await createClient(
+        interceptors: [
+          SimpleInterceptor(
+            onError: (exception) async {
+              errors.add(exception);
+              return Interceptor.next();
+            },
+          ),
+        ],
+      );
+
+      await expectLater(
+        getBytes(client, '/truncated'),
+        throwsA(isA<OxHttpUnknownException>()),
+      );
+
+      expect(errors, hasLength(1));
+    });
+  });
 }

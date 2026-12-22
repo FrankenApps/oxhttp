@@ -27,6 +27,7 @@
 - Fix a crash of the whole app on a request with an invalid `HttpMethod`, e.g. one containing a space. It now throws an `OxHttpUnknownException`.
 - Fix a truncated upload if the stream of `HttpBody.stream` emits an error: the server received the bytes so far as a complete body, or the request never completed. The request is now aborted and throws an `OxHttpUnknownException` with the error.
 - Fix `RetryInterceptor` never completing the retry of a request with a bytes body and `onSendProgress`.
+- Fix requests for bytes with `onReceiveProgress`: a retry by `RetryInterceptor` threw a `TypeError`, `OxHttpStatusCodeException.body` was null, and interceptors did not see failures while reading the body in `onError`.
 
 ## 0.1.0
 
