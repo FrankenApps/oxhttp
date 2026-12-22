@@ -1,5 +1,5 @@
 //! HTTP requests: the request entry points and the request and response types.
-use flutter_rust_bridge::for_generated::anyhow;
+use flutter_rust_bridge::for_generated::{anyhow, DcoCodec};
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
 use reqwest::header::{HeaderName, HeaderValue};
@@ -304,13 +304,14 @@ async fn make_http_request_inner(
 /// Cancelling `cancel_token` (from `create_cancel_token`), even before the call,
 /// cancels it; cancellation is reported to both `stream_sink` and `on_error`.
 // frb cannot pass the sink and the Dart callbacks inside a struct.
+// The default codec of the sink copies the chunks byte by byte, `DcoCodec` at once.
 #[allow(clippy::too_many_arguments)]
 pub async fn make_http_request_receive_stream(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
     request: OxHttpRequest,
     expect_error_body: Option<HttpExpectBody>,
-    stream_sink: StreamSink<Vec<u8>>,
+    stream_sink: StreamSink<Vec<u8>, DcoCodec>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: impl Fn(OxHttpError) -> DartFnFuture<()>,
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
@@ -350,7 +351,7 @@ async fn make_http_request_receive_stream_inner(
     settings: Option<ClientSettings>,
     request: OxHttpRequest,
     expect_error_body: Option<HttpExpectBody>,
-    stream_sink: StreamSink<Vec<u8>>,
+    stream_sink: StreamSink<Vec<u8>, DcoCodec>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: &impl Fn(OxHttpError) -> DartFnFuture<()>,
 ) {
