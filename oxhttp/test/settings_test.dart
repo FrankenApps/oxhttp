@@ -7,7 +7,7 @@ void main() {
     cookieSettings: const CookieSettings(storeCookies: true),
     timeoutSettings: const TimeoutSettings(timeout: Duration(seconds: 3)),
     proxySettings: const ProxySettings.proxy('http://proxy.test:8080'),
-    redirectSettings: const RedirectSettings.none(),
+    redirectSettings: RedirectSettings.limited(5),
     tlsSettings: const TlsSettings(rootCertSource: RootCertSource.none),
     dnsSettings: DnsSettings.static(fallback: '127.0.0.1'),
     userAgent: 'agent',
@@ -29,7 +29,7 @@ void main() {
     const cookies = CookieSettings.none();
     const timeouts = TimeoutSettings();
     const proxy = ProxySettings.noProxy();
-    const redirects = RedirectSettings.limited(5);
+    const redirects = RedirectSettings.none();
     const tls = TlsSettings();
     const dns = DnsSettings.static();
     final copy = custom.copyWith(
@@ -46,6 +46,12 @@ void main() {
     expect(copy.redirectSettings, same(redirects));
     expect(copy.tlsSettings, same(tls));
     expect(copy.dnsSettings, same(dns));
+  });
+
+  test('Should throw on an invalid number of redirects', () {
+    for (final maxRedirects in [-1, 1 << 32]) {
+      expect(() => RedirectSettings.limited(maxRedirects), throwsArgumentError);
+    }
   });
 
   test('Should replace settings with null', () {

@@ -2454,8 +2454,11 @@ impl SseDecode for crate::api::client::RedirectSettings {
                 return crate::api::client::RedirectSettings::NoRedirect;
             }
             1 => {
-                let mut var_field0 = <i32>::sse_decode(deserializer);
+                let mut var_field0 = <u32>::sse_decode(deserializer);
                 return crate::api::client::RedirectSettings::LimitedRedirects(var_field0);
+            }
+            2 => {
+                return crate::api::client::RedirectSettings::UnlimitedRedirects;
             }
             _ => {
                 unimplemented!("");
@@ -3424,6 +3427,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::client::RedirectSettings {
             crate::api::client::RedirectSettings::LimitedRedirects(field0) => {
                 [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
+            crate::api::client::RedirectSettings::UnlimitedRedirects => [2.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -4591,7 +4595,10 @@ impl SseEncode for crate::api::client::RedirectSettings {
             }
             crate::api::client::RedirectSettings::LimitedRedirects(field0) => {
                 <i32>::sse_encode(1, serializer);
-                <i32>::sse_encode(field0, serializer);
+                <u32>::sse_encode(field0, serializer);
+            }
+            crate::api::client::RedirectSettings::UnlimitedRedirects => {
+                <i32>::sse_encode(2, serializer);
             }
             _ => {
                 unimplemented!("");

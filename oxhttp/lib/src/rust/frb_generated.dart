@@ -2360,7 +2360,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return RedirectSettings_NoRedirect();
       case 1:
-        return RedirectSettings_LimitedRedirects(dco_decode_i_32(raw[1]));
+        return RedirectSettings_LimitedRedirects(dco_decode_u_32(raw[1]));
+      case 2:
+        return RedirectSettings_UnlimitedRedirects();
       default:
         throw Exception("unreachable");
     }
@@ -3818,8 +3820,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 0:
         return RedirectSettings_NoRedirect();
       case 1:
-        var var_field0 = sse_decode_i_32(deserializer);
+        var var_field0 = sse_decode_u_32(deserializer);
         return RedirectSettings_LimitedRedirects(var_field0);
+      case 2:
+        return RedirectSettings_UnlimitedRedirects();
       default:
         throw UnimplementedError('');
     }
@@ -5363,7 +5367,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(0, serializer);
       case RedirectSettings_LimitedRedirects(field0: final field0):
         sse_encode_i_32(1, serializer);
-        sse_encode_i_32(field0, serializer);
+        sse_encode_u_32(field0, serializer);
+      case RedirectSettings_UnlimitedRedirects():
+        sse_encode_i_32(2, serializer);
     }
   }
 
