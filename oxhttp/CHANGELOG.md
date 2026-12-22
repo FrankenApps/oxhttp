@@ -23,6 +23,7 @@
 - Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
 - Fix `OxHttp.init()` never completing if the last other isolate using the library exits at the same time.
 - Fix a deadlock in Rust, which could block every later call, after an isolate that used `ClientSettings.logger` exits.
+- Rebuild the native library after changes to its `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, e.g. when a new version only updates Rust dependencies.
 
 ## 0.1.0
 

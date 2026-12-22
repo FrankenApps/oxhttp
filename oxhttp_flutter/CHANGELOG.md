@@ -32,6 +32,7 @@
 - Android: `RootCertSource.platform` with `trustedRootCertificates` now trusts the platform roots plus the custom roots instead of failing to create the client.
 - Fix `OxHttp.init()` never completing if the last other isolate using the library exits at the same time, e.g. a background isolate.
 - Fix a deadlock in Rust, which could block every later call, after an isolate that used `ClientSettings.logger` exits.
+- Rebuild the native library after changes to its `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, e.g. when a new version only updates Rust dependencies.
 
 ## 0.18.0
 
