@@ -32,6 +32,7 @@
 - `IoCompatibleClient`: fix requests that fail or are answered before the body is complete. `close()` never completed after `addStream`, writing threw a `StateError`, and the failure was also reported as an unhandled error.
 - `IoCompatibleClient`: send the request headers set through typed properties such as `headers.contentType`, which were ignored. Send each element of a list value as its own header and format dates as HTTP dates.
 - **BREAKING**: `IoCompatibleClient` returns 4xx and 5xx responses like the `HttpClient` of `dart:io` instead of throwing an `OxHttpStatusCodeException`. Check `response.statusCode` instead.
+- Fix a timeout while reading the response body throwing an `OxHttpUnknownException` instead of an `OxHttpTimeoutException`.
 
 ## 0.1.0
 
