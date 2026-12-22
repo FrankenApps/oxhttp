@@ -20,6 +20,8 @@
 - `ClientSettings.copyWith` no longer ignores explicit default constants such as `const TlsSettings()`, `const CookieSettings.none()` or `const ProxySettings.noProxy()`.
 - `OxHttpClient.create` and `createSync` throw an `OxHttpClientCreationException` with the cause for settings that cannot be applied (e.g. an invalid proxy URL, certificate or DNS override) instead of the internal Rust error type.
 - Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
+- Fix `OxHttp.init()` never completing if the last other isolate using the library exits at the same time.
+- Fix a deadlock in Rust, which could block every later call, after an isolate that used `ClientSettings.logger` exits.
 
 ## 0.1.0
 

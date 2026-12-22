@@ -25,6 +25,29 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 )
 external int _frbLoadNativeAsset();
 
+/// Counts this isolate as a user of the Rust library and returns the callback
+/// that undoes it.
+///
+/// flutter_rust_bridge drops every message to Dart once its last user is gone.
+@Native<Pointer<NativeFinalizerFunction> Function()>(
+  assetId: 'package:oxhttp/src/rust/frb_generated.dart',
+  symbol: 'frb_create_shutdown_callback',
+)
+external Pointer<NativeFinalizerFunction> _frbCreateShutdownCallback();
+
+/// Keeps this isolate counted as a user of the Rust library until it exits.
+final class _IsolateGuard implements Finalizable {
+  /// Runs the shutdown callback when the isolate exits.
+  final _finalizer = NativeFinalizer(_frbCreateShutdownCallback());
+
+  _IsolateGuard() {
+    _finalizer.attach(this, nullptr);
+  }
+}
+
+/// The guard of this isolate, created by the first [OxHttp.init].
+_IsolateGuard? _isolateGuard;
+
 /// Initialization and static one-off requests, each with a new client.
 class OxHttp {
   /// Not instantiable.
@@ -34,6 +57,10 @@ class OxHttp {
   static Future<void> init() async {
     // Trigger lazy loading of the native asset before frb looks up symbols.
     _frbLoadNativeAsset();
+
+    // frb counts this isolate only after enabling messages to Dart. If the last
+    // other isolate exits in between, it disables them and init never completes.
+    _isolateGuard ??= _IsolateGuard();
 
     await RustLib.init(
       // Apple platforms link the asset into the process. Elsewhere it is a
