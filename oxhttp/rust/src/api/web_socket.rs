@@ -108,7 +108,7 @@ pub enum OxWebSocketEvent {
     Message(OxWebSocketMessage),
     /// The peer closed the connection with this code and reason.
     Closed {
-        /// The close code; 1000 if the close frame had none.
+        /// The close code; 1005 if the close frame had none.
         code: u16,
         /// The close reason, possibly empty.
         reason: String,
@@ -445,9 +445,9 @@ async fn run_session(
                             // Flush the automatic close reply before dropping the transport.
                             tokio::time::timeout(close_timeout, session.socket.flush()).await
                                 .map_err(|_| error(OxWebSocketErrorKind::Timeout, "WebSocket close reply timed out"))?.map_err(map_error)?;
-                            // A close frame without a status code is reported as a normal closure.
+                            // RFC 6455, section 7.1.5: 1005 stands for a close frame without a status code.
                             let (code, reason) = frame
-                                .map_or((1000, String::new()), |f| (f.code.into(), f.reason.as_str().to_owned()));
+                                .map_or((1005, String::new()), |f| (f.code.into(), f.reason.as_str().to_owned()));
                             emit(OxWebSocketEvent::Closed { code, reason });
                             return Ok(());
                         }
@@ -513,25 +513,25 @@ pub async fn web_socket_send(
 }
 
 /// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.
+///
+/// Without a `code`, the frame is empty and `reason` must be empty too.
 pub async fn web_socket_close(
     handle: &OxWebSocketHandle,
-    code: u16,
+    code: Option<u16>,
     reason: String,
 ) -> Result<(), OxWebSocketError> {
-    if !valid_close_code(code) || reason.len() > 123 {
+    let valid = code.map_or(reason.is_empty(), valid_close_code);
+    if !valid || reason.len() > 123 {
         return Err(error(
             OxWebSocketErrorKind::Configuration,
-            "Invalid close code or reason exceeds 123 UTF-8 bytes",
+            "Invalid close code, reason without a code or reason exceeds 123 UTF-8 bytes",
         ));
     }
-    command(
-        handle,
-        Message::Close(Some(CloseFrame {
-            code: code.into(),
-            reason: reason.into(),
-        })),
-    )
-    .await
+    let frame = code.map(|code| CloseFrame {
+        code: code.into(),
+        reason: reason.into(),
+    });
+    command(handle, Message::Close(frame)).await
 }
 
 /// Whether an application may send `code` (RFC 6455, section 7.4).
@@ -648,7 +648,7 @@ mod tests {
         );
         assert!(matches!(
             events.recv().await,
-            Some(OxWebSocketEvent::Closed { code: 1000, .. })
+            Some(OxWebSocketEvent::Closed { code: 1005, .. })
         ));
         task.await.unwrap();
         server.await.unwrap();
@@ -663,7 +663,7 @@ mod tests {
             released.recv_timeout(HANG_TIMEOUT).unwrap();
         }).await;
         let (mut events, task) = listen(&handle);
-        web_socket_close(&handle, 4001, "done".into())
+        web_socket_close(&handle, Some(4001), "done".into())
             .await
             .unwrap();
         assert!(matches!(

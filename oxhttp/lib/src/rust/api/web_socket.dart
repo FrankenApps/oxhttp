@@ -56,9 +56,11 @@ Future<void> webSocketSend({
 );
 
 /// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.
+///
+/// Without a `code`, the frame is empty and `reason` must be empty too.
 Future<void> webSocketClose({
   required OxWebSocketHandle handle,
-  required int code,
+  int? code,
   required String reason,
 }) => RustLib.instance.api.crateApiWebSocketWebSocketClose(
   handle: handle,
@@ -134,7 +136,7 @@ sealed class OxWebSocketEvent with _$OxWebSocketEvent {
 
   /// The peer closed the connection with this code and reason.
   const factory OxWebSocketEvent.closed({
-    /// The close code; 1000 if the close frame had none.
+    /// The close code; 1005 if the close frame had none.
     required int code,
 
     /// The close reason, possibly empty.

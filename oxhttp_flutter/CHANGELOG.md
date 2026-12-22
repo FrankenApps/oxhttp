@@ -16,6 +16,7 @@
 - Add `noProxy` to `ProxySettings.proxy` and `StaticProxy` to bypass a custom proxy for some hosts.
 - Add `OxWebSocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
 - Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.
+- Add `OxCompatibleWebSocketChannel` and `OxCompatibleWebSocket`, which implement the `WebSocketChannel` of `web_socket_channel` and the `WebSocket` of `web_socket` (see "Compatibility Layer" in the README).
 - `IoCompatibleClient`: end the request body on `close()`.
 - Add `OxHttpClient.getCookies` to read the stored cookies as `OxHttpCookie`s, and `CookieSettings.cookies` to supply cookies to a new client, e.g. to persist them as JSON ([rhttp#93](https://codeberg.org/Tienisto/rhttp/issues/93)).
 - Add `ClientSettings.logger` to log the records of a client, from Dart and from Rust (reqwest, hyper, rustls, ...), to a `Logger` of the `logging` package (see "Logging" in the README).

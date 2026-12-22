@@ -869,7 +869,7 @@ fn wire__crate__api__web_socket__web_socket_close_impl(
             let api_handle = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OxWebSocketHandle>,
             >>::sse_decode(&mut deserializer);
-            let api_code = <u16>::sse_decode(&mut deserializer);
+            let api_code = <Option<u16>>::sse_decode(&mut deserializer);
             let api_reason = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {

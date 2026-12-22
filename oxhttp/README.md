@@ -32,7 +32,7 @@ Web is currently not supported.
 - ✅ Cookies
 - ✅ Strong type safety
 - ✅ DevTools support ([Network tab](https://docs.flutter.dev/tools/devtools/network))
-- ✅ Compatible with [dart:io](https://api.dart.dev/stable/dart-io/HttpClient-class.html), [http](https://pub.dev/packages/http), and [dio](https://pub.dev/packages/dio)
+- ✅ Compatible with [dart:io](https://api.dart.dev/stable/dart-io/HttpClient-class.html), [http](https://pub.dev/packages/http), [dio](https://pub.dev/packages/dio), and [web_socket_channel](https://pub.dev/packages/web_socket_channel)
 
 ## Table of Contents
 
@@ -73,6 +73,7 @@ Web is currently not supported.
   - [Exceptions](#-exceptions)
   - [Throw on Status Code](#-throw-on-status-code)
 - [Compatibility Layer](#compatibility-layer)
+  - [WebSocketChannel](#-websocketchannel)
 
 ## Getting Started
 
@@ -414,9 +415,10 @@ listener. Inspect `closeCode`, `closeReason`, and `error` afterward. Transport,
 protocol, timeout, and handshake failures use `OxWebSocketException`; failed
 upgrades retain the HTTP `statusCode`. Stream failures are followed by completion.
 A failed graceful close also throws from `close()`; `done` itself never throws.
-The underlying WebSocket library normalizes close frames without a status code
-to 1000. Abnormal termination uses 1006. Outgoing codes may be 1000–1003,
-1007–1013, or 3000–4999; reasons are limited to 123 UTF-8 bytes.
+A received close frame without a status code is reported as 1005. Abnormal
+termination uses 1006. Outgoing codes may be 1000–1003, 1007–1013, or 3000–4999;
+reasons are limited to 123 UTF-8 bytes. Pass `code: null` to send a close frame
+without a code and reason.
 
 Secure WebSockets support **both CA sources**, using the same `TlsSettings` as HTTP:
 
@@ -447,6 +449,8 @@ Use `ClientSettings.timeoutSettings` to limit the opening handshake, `sendTimeou
 (default 30 seconds) for writes, and `maxMessageSize` (default 16 MiB) to bound
 incoming frames and assembled messages. URLs must use `ws` or `wss` without URL
 credentials or fragments. Authentication belongs in headers.
+
+If your code or a package expects a `WebSocketChannel`, see [WebSocketChannel](#-websocketchannel).
 
 ## Client Settings
 
@@ -1072,6 +1076,61 @@ void main() async {
   print(await response.transform(utf8.decoder).join());
 }
 ```
+
+### ➤ WebSocketChannel
+
+`OxCompatibleWebSocketChannel` implements the `WebSocketChannel` of the
+[web_socket_channel](https://pub.dev/packages/web_socket_channel) package. Replace `WebSocketChannel.connect`
+and keep the rest of your code:
+
+```dart
+import 'package:oxhttp/oxhttp.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+void main() async {
+  await OxHttp.init();
+
+  final WebSocketChannel channel = OxCompatibleWebSocketChannel.connect(
+    Uri.parse('wss://example.com/socket'),
+    // Optional, the same as for OxWebSocketConnection.connect
+    headers: const HttpHeaders.rawMap({'Authorization': 'Bearer token'}),
+    settings: const ClientSettings(
+      tlsSettings: TlsSettings(rootCertSource: RootCertSource.platform),
+    ),
+  );
+
+  try {
+    await channel.ready;
+  } on WebSocketChannelException catch (e) {
+    print(e); // e.inner is an OxWrappedWebSocketException
+    return;
+  }
+
+  channel.stream.listen((message) {
+    print(message); // String or Uint8List
+    channel.sink.close();
+  });
+  channel.sink.add('Hello');
+}
+```
+
+Use `ClientSettings.timeoutSettings` to limit the opening handshake. If it times out, the exception is both a
+`WebSocketChannelException` and a `TimeoutException`.
+
+Libraries that expect a `WebSocket` of the [web_socket](https://pub.dev/packages/web_socket) package can use
+`OxCompatibleWebSocket.connect`. To adapt an existing `OxWebSocketConnection`, use the `.of` constructor of either class.
+
+Compared to [`OxWebSocketConnection`](#websockets), these APIs have some downsides:
+
+- messages are untyped (`WebSocketChannel` only)
+- sending neither reports failures nor applies backpressure
+- a lost connection is not an error: the stream just ends, with the close code 1006
+- canceling the stream subscription does not close the connection; close the `sink` instead
+
+Compared to the default `WebSocketChannel`, there are a few differences:
+
+- the server must select one of the requested `protocols`
+- received binary messages are unmodifiable
 
 ## License
 
