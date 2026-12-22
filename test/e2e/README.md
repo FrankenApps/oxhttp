@@ -36,6 +36,10 @@ The script uses a running emulator or simulator. If none is running, it boots
 one (`ANDROID_AVD`, `IOS_SIMULATOR`) and shuts it down afterwards. The Android
 emulator reaches the server at `10.0.2.2`, and the iOS simulator at `127.0.0.1`.
 
+If the tests fail on Android, the script prints the relevant part of the device
+log. It retries only if flutter loses the connection to the app before any test
+ran.
+
 For a physical device, set `OXHTTP_E2E_HOST` to this machine's LAN IP address.
 The server then listens on all interfaces, and its certificate covers that
 address. The device must be able to reach the address over TCP and UDP (UDP for

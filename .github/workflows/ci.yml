@@ -20,6 +20,7 @@ jobs:
   test:
     name: Test (newest Flutter version)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
@@ -73,6 +74,7 @@ jobs:
       matrix:
         os: [ ubuntu-latest, macos-latest, windows-latest ]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v7
@@ -153,6 +155,12 @@ jobs:
       - name: Build the test server
         run: cargo build --locked
         working-directory: test/e2e/server
+
+      # Gradle and rustc need several minutes and most of the runner, which
+      # starves a running emulator. flutter test then only rebuilds the Dart code.
+      - name: Build the app
+        run: flutter build apk --debug --target-platform android-x64 --target integration_test/e2e_test.dart
+        working-directory: test/e2e/oxhttp_flutter_e2e
 
       # The emulator needs hardware acceleration, which requires access to /dev/kvm.
       - name: Enable KVM
@@ -242,6 +250,7 @@ jobs:
   test_legacy:
     name: Test (oldest Flutter version)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@v7
