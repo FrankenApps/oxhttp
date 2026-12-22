@@ -39,9 +39,11 @@ pub struct HttpMethod {
 }
 
 impl HttpMethod {
-    /// Converts the method name into a reqwest method.
-    fn to_method(&self) -> Method {
-        Method::from_bytes(self.method.as_bytes()).unwrap()
+    /// Converts the method name into a reqwest method; fails if it is not an HTTP token.
+    fn to_method(&self) -> Result<Method, OxHttpError> {
+        Method::from_bytes(self.method.as_bytes()).map_err(|_| {
+            OxHttpError::OxHttpUnknownError(format!("Invalid HTTP method: {:?}", self.method))
+        })
     }
 }
 
@@ -427,7 +429,7 @@ async fn make_http_request_helper(
 
     let request = {
         let mut request = client.client.request(
-            method.to_method(),
+            method.to_method()?,
             Url::parse(&url).map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
         );
 
