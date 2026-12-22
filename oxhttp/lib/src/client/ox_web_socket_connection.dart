@@ -39,7 +39,7 @@ class OxWebSocketConnection {
 
   /// The peer's close code, or 1006 for an abnormal termination.
   ///
-  /// A peer close frame without a status code is reported as 1000.
+  /// A peer close frame without a status code is reported as 1005.
   int? get closeCode => _closeCode;
 
   /// Backing field of [closeCode].
@@ -188,12 +188,14 @@ class OxWebSocketConnection {
   /// Sends a close frame after pending sends and waits for the peer's reply.
   /// Repeated calls return the same future. Throws on a failed close handshake.
   /// The reason must fit in 123 UTF-8 bytes. Reserved wire codes are rejected.
-  Future<void> close({int code = 1000, String reason = ''}) {
+  /// If [code] is null, the close frame has no code and [reason] must be empty.
+  Future<void> close({int? code = 1000, String reason = ''}) {
     if (_closeFuture != null) return _closeFuture!;
     if (_closed) return done;
-    if (!_validCloseCode(code) || utf8.encode(reason).length > 123) {
+    final valid = code == null ? reason.isEmpty : _validCloseCode(code);
+    if (!valid || utf8.encode(reason).length > 123) {
       throw ArgumentError(
-        'Invalid close code or reason exceeds 123 UTF-8 bytes',
+        'Invalid close code, reason without a code or reason exceeds 123 UTF-8 bytes',
       );
     }
     _closing = true;

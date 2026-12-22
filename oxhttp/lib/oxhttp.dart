@@ -2,6 +2,12 @@ library;
 
 export 'src/client/compatible_client.dart'
     show OxHttpCompatibleClient, OxHttpWrappedClientException;
+export 'src/client/compatible_web_socket.dart'
+    show
+        OxCompatibleWebSocketChannel,
+        OxCompatibleWebSocket,
+        OxWrappedWebSocketException,
+        OxWrappedWebSocketTimeoutException;
 export 'src/client/io/io_client.dart' show IoCompatibleClient;
 export 'src/client/ox_http_client.dart' show OxHttpClient;
 export 'src/client/ox_web_socket_connection.dart' show OxWebSocketConnection;

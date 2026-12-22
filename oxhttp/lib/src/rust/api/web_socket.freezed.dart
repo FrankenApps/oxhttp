@@ -262,7 +262,7 @@ class OxWebSocketEvent_Closed extends OxWebSocketEvent {
   const OxWebSocketEvent_Closed({required this.code, required this.reason}): super._();
   
 
-/// The close code; 1000 if the close frame had none.
+/// The close code; 1005 if the close frame had none.
  final  int code;
 /// The close reason, possibly empty.
  final  String reason;

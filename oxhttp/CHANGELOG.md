@@ -6,6 +6,7 @@
 - Add `hooks.user_defines.oxhttp.debug` to build the native library in debug mode (see "Build Environment" in the README).
 - Add `OxWebSocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
 - Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.
+- Add `OxCompatibleWebSocketChannel` and `OxCompatibleWebSocket`, which implement the `WebSocketChannel` of `web_socket_channel` and the `WebSocket` of `web_socket` (see "Compatibility Layer" in the README).
 - `IoCompatibleClient`: end the request body on `close()`.
 - `createSync` of `OxHttpClient`, `OxHttpCompatibleClient` and `IoCompatibleClient` now works with HTTP/3 ([rhttp#10](https://codeberg.org/Tienisto/rhttp/issues/10)).
 - `IoCompatibleClient`: treat header names case-insensitively and send them in lowercase unless added with `preserveHeaderCase`, which previously did the opposite.

@@ -9,7 +9,7 @@ An HTTP client for Dart and Flutter backed by Rust ([reqwest](https://crates.io/
 [rhttp](https://codeberg.org/Tienisto/rhttp) by Tienisto, renamed to `oxhttp` / `oxhttp_flutter`
 (`Rhttp*` classes became `OxHttp*`). Features: HTTP/1–3, WebSockets, interceptors and retry,
 cancellation, cookies, TLS options and certificate pinning, proxies, custom DNS, DevTools
-profiling, and adapters for `package:http`, `dart:io` and dio. Web is not supported.
+profiling, and adapters for `package:http`, `dart:io`, dio and `package:web_socket_channel`. Web is not supported.
 
 ## Repository layout
 
@@ -86,6 +86,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `src/client/compatible_client.dart` (`package:http` `BaseClient`) and `src/client/io/`
   (`dart:io` `HttpClient`): adapters on top of `OxHttpClient`.
 - `src/client/ox_web_socket_connection.dart`: Dart side of WebSockets.
+- `src/client/compatible_web_socket.dart`: adapters on top of `OxWebSocketConnection` for `package:web_socket`
+  (`WebSocket`) and, through its `AdapterWebSocketChannel`, `package:web_socket_channel`.
 - `src/logging.dart`: registers each `ClientSettings.logger` with Rust once per isolate, keeps its
   Rust level in sync and maps Rust records to `Level`s.
 - `src/dev_tools.dart`: `http_profile` integration for the DevTools Network tab.

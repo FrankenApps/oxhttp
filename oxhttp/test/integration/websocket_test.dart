@@ -255,6 +255,10 @@ void main() {
         expect(() => connection.close(code: code), throwsArgumentError);
       }
       expect(() => connection.close(reason: 'é' * 62), throwsArgumentError);
+      expect(
+        () => connection.close(code: null, reason: 'x'),
+        throwsArgumentError,
+      );
       await connection.close(reason: 'é' * 61);
       expect(connection.closeReason, 'é' * 61);
     },

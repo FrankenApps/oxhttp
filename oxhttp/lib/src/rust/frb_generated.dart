@@ -160,7 +160,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiWebSocketWebSocketClose({
     required OxWebSocketHandle handle,
-    required int code,
+    int? code,
     required String reason,
   });
 
@@ -884,7 +884,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @override
   Future<void> crateApiWebSocketWebSocketClose({
     required OxWebSocketHandle handle,
-    required int code,
+    int? code,
     required String reason,
   }) {
     return handler.executeNormal(
@@ -895,7 +895,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             handle,
             serializer,
           );
-          sse_encode_u_16(code, serializer);
+          sse_encode_opt_box_autoadd_u_16(code, serializer);
           sse_encode_String(reason, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
