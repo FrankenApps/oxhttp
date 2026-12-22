@@ -4,6 +4,7 @@
 - **BREAKING**: Renamed all `Rhttp*` classes to `OxHttp*` (e.g. `Rhttp` to `OxHttp`, `RhttpClient` to `OxHttpClient`, `RhttpException` to `OxHttpException`).
 - **BREAKING**: Changed the Android namespace from `com.flutter_rust_bridge.rhttp` to `de.frankenapps.oxhttp_flutter`.
 - **BREAKING**: Require Flutter 3.47.
+- **BREAKING**: iOS, macOS: removed CocoaPods support. Apps must use Swift Package Manager, which Flutter enables by default.
 - Add `hooks.user_defines.oxhttp.debug` to build the native library in debug mode (see "Build Environment" in the README).
 - Android: apply the Kotlin Android plugin only if AGP's built-in Kotlin is off, which fixes builds with AGP 9.
 - `OxHttpCompatibleClient` streams the bodies of `StreamedRequest`s and `MultipartRequest`s instead of buffering them.
