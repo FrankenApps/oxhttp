@@ -967,7 +967,9 @@ which are passed over the bridge:
 | `SEVERE` to `FINEST` | Rust records, mapped from `error`, `warn`, `info`, `debug` and `trace` |
 
 Rust records carry their Rust module in brackets, e.g. `[reqwest::connect] starting new connection`.
-They are only forwarded up to the effective level of the logger, so `FINEST` (e.g. TLS handshakes or HTTP/2 frames) costs nothing unless enabled.
+They are only forwarded up to the effective level of the logger, so `FINE` costs nothing unless enabled.
+Rust `trace` records (`FINEST`, e.g. TLS handshakes or HTTP/2 frames) are not compiled into the native library by default, which makes it smaller.
+To get them, [build it in debug mode](#-debug-build-of-the-native-library).
 
 Log records can contain URLs including their query parameters. Keep this in mind before you send them elsewhere.
 

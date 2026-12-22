@@ -50,6 +50,7 @@
 - Send requests of an `OxHttpClient` faster: its settings are no longer passed to Rust again with every request.
 - Receive streamed response bodies, and bytes with `onReceiveProgress`, faster: the chunks are no longer copied byte by byte.
 - Receive large response bodies faster, e.g. with `getBytes` or `getText`: bodies above 64 KiB are no longer copied byte by byte.
+- Reduce the size of the native library: Rust `trace` records (`Level.FINEST`) are only logged if it is built in debug mode (`hooks.user_defines.oxhttp.debug`).
 
 ## 0.18.0
 
