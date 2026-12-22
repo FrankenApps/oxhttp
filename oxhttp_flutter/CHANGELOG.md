@@ -47,6 +47,7 @@
 - Fix a malformed URL throwing a `FormatException` instead of an `OxHttpUnknownException` if the request has a `query`.
 - Android: reduce the size of the native library by packing its relocations.
 - Remove unused dependencies from the native library, which reduces its size and build time.
+- Send requests of an `OxHttpClient` faster: its settings are no longer passed to Rust again with every request.
 
 ## 0.18.0
 

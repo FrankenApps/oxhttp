@@ -103,6 +103,22 @@ void main() {
     await waitFor(records, '[reqwest::');
   });
 
+  test('Should follow level changes of a parent logger', () async {
+    hierarchicalLoggingEnabled = true;
+    addTearDown(() => hierarchicalLoggingEnabled = false);
+    final parent = Logger('parent')..level = Level.OFF;
+    final logger = Logger('parent.child');
+    final records = <LogRecord>[];
+    logger.onRecord.listen(records.add);
+    final client = await createClient(logger);
+    addTearDown(client.dispose);
+
+    parent.level = Level.ALL;
+    await client.get('http://127.0.0.1:${server.port}/');
+
+    await waitFor(records, '[reqwest::');
+  });
+
   test('Should send the records of a client only to its logger', () async {
     final (loggerA, recordsA) = createLogger('a', Level.ALL);
     final (loggerB, recordsB) = createLogger('b', Level.ALL);

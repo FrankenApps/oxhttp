@@ -15,6 +15,10 @@ extension RequestInvocation on Invocation {
   rust_http.OxHttpRequest get request =>
       namedArguments[#request] as rust_http.OxHttpRequest;
 
+  /// The settings passed to Rust.
+  rust_client.ClientSettings? get settings =>
+      namedArguments[#settings] as rust_client.ClientSettings?;
+
   /// The URL of the request.
   String get url => request.url;
 
