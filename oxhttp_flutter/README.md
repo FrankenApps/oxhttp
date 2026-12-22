@@ -113,7 +113,9 @@ support for the oldest one may be dropped in the next release of this package.
    - The fitting Rust version will be downloaded by the [native_toolchain_rust](https://pub.dev/packages/native_toolchain_rust) build tool
 2. For Android: Install [Command-line tools](https://stackoverflow.com/questions/68236007/i-am-getting-error-cmdline-tools-component-is-missing-after-installing-flutter)
    - Make sure to have the latest NDK installed. [rhttp#44](https://github.com/Tienisto/rhttp/issues/44)
-3. Add `oxhttp_flutter` to `pubspec.yaml`:
+3. For iOS and macOS: Use [Swift Package Manager](https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers), which Flutter enables by default. CocoaPods is not supported.
+   - If you disabled it, run `flutter config --enable-swift-package-manager`
+4. Add `oxhttp_flutter` to `pubspec.yaml`:
 
 ```yaml
 dependencies:

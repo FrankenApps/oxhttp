@@ -20,7 +20,7 @@ A Dart pub workspace (root `pubspec.yaml`, SDK `^3.13.0`) with these members:
 | `oxhttp/` | Pure Dart package. All Dart logic and the Rust crate live here. |
 | `oxhttp/rust/` | Rust crate `oxhttp` (`cdylib` + `staticlib`), toolchain pinned in `rust-toolchain.toml`. |
 | `oxhttp/hook/build.dart` | Native-assets build hook: compiles the crate with `native_toolchain_rust`. |
-| `oxhttp_flutter/` | Thin Flutter plugin: re-exports `package:oxhttp` and adds platform glue (Android Kotlin plugin, podspecs, CMake). |
+| `oxhttp_flutter/` | Thin Flutter plugin: re-exports `package:oxhttp` and adds platform glue (Android Kotlin plugin, Swift packages for iOS and macOS, CMake). |
 | `oxhttp_flutter/example/` | Flutter example app, one file per feature in `lib/`. |
 | `benchmark/` | Flutter benchmark app plus a Node.js server (`benchmark/nodejs/server.js`). |
 | `test/e2e/` | End-to-end tests against a Rust test server (`server/`): the suite and desktop runner (`oxhttp_e2e/`), and a Flutter app running the same suite on Android and iOS (`oxhttp_flutter_e2e/`). See its README. |
