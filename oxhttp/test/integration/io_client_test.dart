@@ -13,12 +13,16 @@ void main() {
   /// `/status/<code>` with that status.
   late HttpServer server;
 
+  /// The headers of the last request.
+  late HttpHeaders received;
+
   /// The client under test.
   late IoCompatibleClient client;
 
   setUp(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
+      received = request.headers;
       final response = request.response;
       final segments = request.uri.pathSegments;
       try {
@@ -131,6 +135,66 @@ void main() {
       await request.flush();
 
       expect((await request.close()).statusCode, 202);
+    });
+  });
+
+  group('headers', () {
+    test('Should send the typed headers', () async {
+      final date = DateTime.utc(2026, 12, 22, 10, 30);
+      final request = await client.postUrl(url());
+
+      request.headers
+        ..contentType = ContentType.json
+        ..date = date
+        ..expires = date
+        ..ifModifiedSince = date
+        ..host = 'example.test'
+        ..port = 1234;
+      request.contentLength = 2;
+      expect(request.headers.contentLength, 2);
+      request.write('{}');
+      final response = await request.close();
+
+      expect(await utf8.decodeStream(response), '{}');
+      expect(received.contentType?.value, ContentType.json.value);
+      expect(received.date, date);
+      expect(received.expires, date);
+      expect(received.ifModifiedSince, date);
+      expect(received['host'], ['example.test:1234']);
+      expect(received['content-length'], ['2']);
+    });
+
+    test('Should send every value of a list and format dates', () async {
+      final request = await client.getUrl(url());
+
+      request.headers.add('x-list', ['a', 'b']);
+      request.headers.set('x-date', DateTime.utc(2026, 12, 22));
+      request.headers.add('x-removed', ['a', 'b']);
+      request.headers.remove('x-removed', ['a', 'b']);
+      await request.close();
+
+      expect(received['x-list']!.join(','), 'a,b');
+      expect(received['x-date'], ['Tue, 22 Dec 2026 00:00:00 GMT']);
+      expect(received['x-removed'], isNull);
+    });
+
+    test('Should reflect typed and named headers in each other', () async {
+      final headers = (await client.getUrl(url())).headers;
+
+      headers.contentType = ContentType.html;
+      expect(headers.value('content-type'), ContentType.html.toString());
+      headers.set('content-type', 'text/plain');
+      expect(headers.contentType?.mimeType, 'text/plain');
+      headers.contentType = null;
+      expect(headers['content-type'], isNull);
+
+      headers.contentLength = 5;
+      expect(headers.value('content-length'), '5');
+      headers.contentLength = -1;
+      expect(headers['content-length'], isNull);
+
+      headers.set('expires', '0');
+      expect(headers.expires, isNull);
     });
   });
 }

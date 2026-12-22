@@ -22,12 +22,6 @@ class OxHttpIoHeaders implements HttpHeaders {
     for (final (name, value) in headers) {
       add(name, value);
     }
-    contentLength =
-        int.tryParse(value(HttpHeaders.contentLengthHeader) ?? '') ?? -1;
-    final type = value(HttpHeaders.contentTypeHeader);
-    if (type != null) {
-      contentType = ContentType.parse(type);
-    }
   }
 
   /// The headers as name-value pairs, with the names as they are sent.
@@ -44,28 +38,105 @@ class OxHttpIoHeaders implements HttpHeaders {
   bool chunkedTransferEncoding = false;
 
   @override
-  int contentLength = -1;
+  int get contentLength =>
+      int.tryParse(value(HttpHeaders.contentLengthHeader) ?? '') ?? -1;
 
   @override
-  ContentType? contentType;
+  set contentLength(int length) =>
+      _setOrRemove(HttpHeaders.contentLengthHeader, length < 0 ? null : length);
 
   @override
-  DateTime? date;
+  ContentType? get contentType =>
+      switch (value(HttpHeaders.contentTypeHeader)) {
+        final type? => ContentType.parse(type),
+        null => null,
+      };
 
   @override
-  DateTime? expires;
+  set contentType(ContentType? type) =>
+      _setOrRemove(HttpHeaders.contentTypeHeader, type);
 
   @override
-  String? host;
+  DateTime? get date => _dateValue(HttpHeaders.dateHeader);
 
   @override
-  DateTime? ifModifiedSince;
+  set date(DateTime? date) => _setOrRemove(HttpHeaders.dateHeader, date);
 
+  @override
+  DateTime? get expires => _dateValue(HttpHeaders.expiresHeader);
+
+  @override
+  set expires(DateTime? expires) =>
+      _setOrRemove(HttpHeaders.expiresHeader, expires);
+
+  @override
+  DateTime? get ifModifiedSince =>
+      _dateValue(HttpHeaders.ifModifiedSinceHeader);
+
+  @override
+  set ifModifiedSince(DateTime? date) =>
+      _setOrRemove(HttpHeaders.ifModifiedSinceHeader, date);
+
+  @override
+  String? get host => _host;
+
+  /// Backing field of [host].
+  String? _host;
+
+  /// Overrides the host of the URL in the `host` header, together with [port].
+  @override
+  set host(String? host) {
+    _host = host;
+    _updateHost();
+  }
+
+  @override
+  int? get port => _port;
+
+  /// Backing field of [port].
+  int? _port;
+
+  /// The port in the `host` header; ignored without a [host].
+  @override
+  set port(int? port) {
+    _port = port;
+    _updateHost();
+  }
+
+  /// Ignored: connections are pooled by the Rust client.
   @override
   bool persistentConnection = true;
 
-  @override
-  int? port;
+  /// Sets the `host` header from [host] and [port].
+  void _updateHost() => _setOrRemove(
+    HttpHeaders.hostHeader,
+    _host == null || _port == null ? _host : '$_host:$_port',
+  );
+
+  /// Sets the header [name] to [value], or removes it if [value] is null.
+  void _setOrRemove(String name, Object? value) =>
+      value == null ? removeAll(name) : set(name, value);
+
+  /// Returns the date in the header [name], or null if missing or invalid.
+  DateTime? _dateValue(String name) {
+    final date = value(name);
+    if (date == null) return null;
+    try {
+      return HttpDate.parse(date);
+    } on HttpException {
+      return null;
+    }
+  }
+
+  /// Returns the header values for [value]: one per element of an [Iterable],
+  /// with dates in the HTTP format.
+  static List<String> _format(Object value) => switch (value) {
+    Iterable<Object?>() => [
+      for (final element in value) ..._format(element ?? ''),
+    ],
+    DateTime() => [HttpDate.format(value)],
+    _ => [value.toString()],
+  };
 
   @override
   List<String>? operator [](String name) => _values[name.toLowerCase()];
@@ -73,7 +144,7 @@ class OxHttpIoHeaders implements HttpHeaders {
   @override
   void add(String name, Object value, {bool preserveHeaderCase = false}) {
     final key = name.toLowerCase();
-    _values.putIfAbsent(key, () => []).add(value.toString());
+    _values.putIfAbsent(key, () => []).addAll(_format(value));
     if (preserveHeaderCase || !_names.containsKey(key)) {
       _names[key] = preserveHeaderCase ? name : key;
     }
@@ -81,6 +152,8 @@ class OxHttpIoHeaders implements HttpHeaders {
 
   @override
   void clear() {
+    _host = null;
+    _port = null;
     _values.clear();
     _names.clear();
   }
@@ -99,7 +172,7 @@ class OxHttpIoHeaders implements HttpHeaders {
   void remove(String name, Object value) {
     final key = name.toLowerCase();
     final values = _values[key];
-    values?.remove(value.toString());
+    _format(value).forEach((element) => values?.remove(element));
     if (values?.isEmpty ?? false) {
       removeAll(key);
     }
@@ -115,7 +188,7 @@ class OxHttpIoHeaders implements HttpHeaders {
   @override
   void set(String name, Object value, {bool preserveHeaderCase = false}) {
     final key = name.toLowerCase();
-    _values[key] = [value.toString()];
+    _values[key] = _format(value);
     _names[key] = preserveHeaderCase ? name : key;
   }
 
