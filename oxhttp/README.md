@@ -736,11 +736,13 @@ You can change the maximum number of redirects and whether to follow redirects:
 
 ```dart
 final client = await OxHttpClient.create(
-  settings: const ClientSettings(
-    redirectSettings: RedirectSettings.limited(5), // or RedirectSettings.none()
+  settings: ClientSettings(
+    redirectSettings: RedirectSettings.limited(5), // or .none() or .unlimited()
   ),
 );
 ```
+
+With `RedirectSettings.unlimited()`, a redirect loop only ends with the timeout or by cancelling the request.
 
 ### ➤ DNS resolution
 

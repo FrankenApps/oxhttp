@@ -224,6 +224,10 @@ sealed class RedirectSettings with _$RedirectSettings {
   /// Follows at most the given number of redirects.
   const factory RedirectSettings.limitedRedirects(int field0) =
       RedirectSettings_LimitedRedirects;
+
+  /// Follows every redirect.
+  const factory RedirectSettings.unlimitedRedirects() =
+      RedirectSettings_UnlimitedRedirects;
 }
 
 /// The source of the trusted root certificates.

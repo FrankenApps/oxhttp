@@ -38,6 +38,10 @@ void main() {
           await socket.flush();
           socket.destroy();
           return;
+        } else if (request.uri.pathSegments case ['redirect', final left]
+            when left != '0') {
+          response.statusCode = HttpStatus.found;
+          response.headers.set('location', '/redirect/${int.parse(left) - 1}');
         } else if (request.uri.path == '/stalled') {
           // Sends a part of the body and then nothing until the client gives up.
           response.statusCode = int.parse(
@@ -64,11 +68,13 @@ void main() {
   Future<OxHttpClient> createClient({
     List<Interceptor>? interceptors,
     Duration? timeout,
+    RedirectSettings? redirectSettings,
   }) async {
     final client = await OxHttpClient.create(
       settings: ClientSettings(
         proxySettings: const ProxySettings.noProxy(),
         timeoutSettings: TimeoutSettings(timeout: timeout),
+        redirectSettings: redirectSettings,
       ),
       interceptors: interceptors,
     );
@@ -98,6 +104,39 @@ void main() {
         ),
       );
     }
+  });
+
+  group('redirects', () {
+    test('Should follow up to the limit', () async {
+      final client = await createClient(
+        redirectSettings: RedirectSettings.limited(2),
+      );
+
+      expect((await client.get(url('/redirect/2'))).statusCode, 200);
+      await expectLater(
+        client.get(url('/redirect/3')),
+        throwsA(isA<OxHttpRedirectException>()),
+      );
+    });
+
+    test('Should follow no redirect with a limit of 0', () async {
+      final client = await createClient(
+        redirectSettings: RedirectSettings.limited(0),
+      );
+
+      await expectLater(
+        client.get(url('/redirect/1')),
+        throwsA(isA<OxHttpRedirectException>()),
+      );
+    });
+
+    test('Should follow every redirect if unlimited', () async {
+      final client = await createClient(
+        redirectSettings: const RedirectSettings.unlimited(),
+      );
+
+      expect((await client.get(url('/redirect/50'))).statusCode, 200);
+    });
   });
 
   group('timeout while reading the body', () {

@@ -315,7 +315,23 @@ sealed class RedirectSettings {
   const factory RedirectSettings.none() = NoRedirectSetting._;
 
   /// Limits the number of redirects.
-  const factory RedirectSettings.limited(int maxRedirects) = LimitedRedirects._;
+  ///
+  /// Throws an [ArgumentError] if [maxRedirects] is negative or does not fit
+  /// into 32 bits. Use [RedirectSettings.unlimited] to follow every redirect.
+  factory RedirectSettings.limited(int maxRedirects) => LimitedRedirects._(
+    RangeError.checkValueInInterval(
+      maxRedirects,
+      0,
+      0xFFFFFFFF,
+      'maxRedirects',
+    ),
+  );
+
+  /// Follows every redirect.
+  ///
+  /// A redirect loop only ends with [TimeoutSettings.timeout] or by cancelling
+  /// the request.
+  const factory RedirectSettings.unlimited() = UnlimitedRedirects._;
 }
 
 /// Disables any redirects.
@@ -329,6 +345,11 @@ class LimitedRedirects extends RedirectSettings {
   final int maxRedirects;
 
   const LimitedRedirects._(this.maxRedirects);
+}
+
+/// Follows every redirect.
+class UnlimitedRedirects extends RedirectSettings {
+  const UnlimitedRedirects._();
 }
 
 /// TLS settings for the client.
@@ -564,6 +585,8 @@ extension on RedirectSettings {
   rust_client.RedirectSettings _toRustType() {
     return switch (this) {
       NoRedirectSetting() => const rust_client.RedirectSettings.noRedirect(),
+      UnlimitedRedirects() =>
+        const rust_client.RedirectSettings.unlimitedRedirects(),
       LimitedRedirects r => rust_client.RedirectSettings.limitedRedirects(
         r.maxRedirects,
       ),

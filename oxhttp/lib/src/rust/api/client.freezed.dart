@@ -322,12 +322,13 @@ extension RedirectSettingsPatterns on RedirectSettings {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RedirectSettings_NoRedirect value)?  noRedirect,TResult Function( RedirectSettings_LimitedRedirects value)?  limitedRedirects,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( RedirectSettings_NoRedirect value)?  noRedirect,TResult Function( RedirectSettings_LimitedRedirects value)?  limitedRedirects,TResult Function( RedirectSettings_UnlimitedRedirects value)?  unlimitedRedirects,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case RedirectSettings_NoRedirect() when noRedirect != null:
 return noRedirect(_that);case RedirectSettings_LimitedRedirects() when limitedRedirects != null:
-return limitedRedirects(_that);case _:
+return limitedRedirects(_that);case RedirectSettings_UnlimitedRedirects() when unlimitedRedirects != null:
+return unlimitedRedirects(_that);case _:
   return orElse();
 
 }
@@ -345,12 +346,13 @@ return limitedRedirects(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RedirectSettings_NoRedirect value)  noRedirect,required TResult Function( RedirectSettings_LimitedRedirects value)  limitedRedirects,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( RedirectSettings_NoRedirect value)  noRedirect,required TResult Function( RedirectSettings_LimitedRedirects value)  limitedRedirects,required TResult Function( RedirectSettings_UnlimitedRedirects value)  unlimitedRedirects,}){
 final _that = this;
 switch (_that) {
 case RedirectSettings_NoRedirect():
 return noRedirect(_that);case RedirectSettings_LimitedRedirects():
-return limitedRedirects(_that);}
+return limitedRedirects(_that);case RedirectSettings_UnlimitedRedirects():
+return unlimitedRedirects(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -364,12 +366,13 @@ return limitedRedirects(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RedirectSettings_NoRedirect value)?  noRedirect,TResult? Function( RedirectSettings_LimitedRedirects value)?  limitedRedirects,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( RedirectSettings_NoRedirect value)?  noRedirect,TResult? Function( RedirectSettings_LimitedRedirects value)?  limitedRedirects,TResult? Function( RedirectSettings_UnlimitedRedirects value)?  unlimitedRedirects,}){
 final _that = this;
 switch (_that) {
 case RedirectSettings_NoRedirect() when noRedirect != null:
 return noRedirect(_that);case RedirectSettings_LimitedRedirects() when limitedRedirects != null:
-return limitedRedirects(_that);case _:
+return limitedRedirects(_that);case RedirectSettings_UnlimitedRedirects() when unlimitedRedirects != null:
+return unlimitedRedirects(_that);case _:
   return null;
 
 }
@@ -386,11 +389,12 @@ return limitedRedirects(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  noRedirect,TResult Function( int field0)?  limitedRedirects,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  noRedirect,TResult Function( int field0)?  limitedRedirects,TResult Function()?  unlimitedRedirects,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case RedirectSettings_NoRedirect() when noRedirect != null:
 return noRedirect();case RedirectSettings_LimitedRedirects() when limitedRedirects != null:
-return limitedRedirects(_that.field0);case _:
+return limitedRedirects(_that.field0);case RedirectSettings_UnlimitedRedirects() when unlimitedRedirects != null:
+return unlimitedRedirects();case _:
   return orElse();
 
 }
@@ -408,11 +412,12 @@ return limitedRedirects(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  noRedirect,required TResult Function( int field0)  limitedRedirects,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  noRedirect,required TResult Function( int field0)  limitedRedirects,required TResult Function()  unlimitedRedirects,}) {final _that = this;
 switch (_that) {
 case RedirectSettings_NoRedirect():
 return noRedirect();case RedirectSettings_LimitedRedirects():
-return limitedRedirects(_that.field0);}
+return limitedRedirects(_that.field0);case RedirectSettings_UnlimitedRedirects():
+return unlimitedRedirects();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -426,11 +431,12 @@ return limitedRedirects(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  noRedirect,TResult? Function( int field0)?  limitedRedirects,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  noRedirect,TResult? Function( int field0)?  limitedRedirects,TResult? Function()?  unlimitedRedirects,}) {final _that = this;
 switch (_that) {
 case RedirectSettings_NoRedirect() when noRedirect != null:
 return noRedirect();case RedirectSettings_LimitedRedirects() when limitedRedirects != null:
-return limitedRedirects(_that.field0);case _:
+return limitedRedirects(_that.field0);case RedirectSettings_UnlimitedRedirects() when unlimitedRedirects != null:
+return unlimitedRedirects();case _:
   return null;
 
 }
@@ -537,5 +543,37 @@ as int,
 
 
 }
+
+/// @nodoc
+
+
+class RedirectSettings_UnlimitedRedirects extends RedirectSettings {
+  const RedirectSettings_UnlimitedRedirects(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is RedirectSettings_UnlimitedRedirects);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'RedirectSettings.unlimitedRedirects()';
+}
+
+
+}
+
+
+
 
 // dart format on

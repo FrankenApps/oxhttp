@@ -80,7 +80,9 @@ pub enum RedirectSettings {
     /// Redirects are not followed, the redirect response is returned.
     NoRedirect,
     /// Follows at most the given number of redirects.
-    LimitedRedirects(i32),
+    LimitedRedirects(u32),
+    /// Follows every redirect.
+    UnlimitedRedirects,
 }
 
 /// Timeouts of a client. `None` means no timeout.
@@ -252,6 +254,9 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
                 RedirectSettings::NoRedirect => client.redirect(reqwest::redirect::Policy::none()),
                 RedirectSettings::LimitedRedirects(max_redirects) => {
                     client.redirect(reqwest::redirect::Policy::limited(max_redirects as usize))
+                }
+                RedirectSettings::UnlimitedRedirects => {
+                    client.redirect(reqwest::redirect::Policy::limited(usize::MAX))
                 }
             };
         }
