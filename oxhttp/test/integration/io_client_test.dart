@@ -197,4 +197,15 @@ void main() {
       expect(headers.expires, isNull);
     });
   });
+
+  test('Should return 4xx and 5xx responses', () async {
+    for (final status in [404, 500]) {
+      final request = await client.postUrl(url('/status/$status'));
+      request.write('details');
+      final response = await request.close();
+
+      expect(response.statusCode, status);
+      expect(await utf8.decodeStream(response), 'details');
+    }
+  });
 }
