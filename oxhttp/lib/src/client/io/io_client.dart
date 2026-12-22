@@ -9,6 +9,9 @@ import 'package:oxhttp/src/model/settings.dart';
 /// An HTTP client that is compatible with dart:io package.
 /// This minimizes the changes needed to switch from dart:io to `oxhttp`
 /// and also avoids vendor lock-in.
+///
+/// Like [HttpClient], it returns 4xx and 5xx responses instead of throwing,
+/// whatever the value of [ClientSettings.throwOnStatusCode].
 class IoCompatibleClient implements HttpClient {
   /// The actual client that is used to make requests.
   final OxHttpClient client;
@@ -23,7 +26,7 @@ class IoCompatibleClient implements HttpClient {
     List<Interceptor>? interceptors,
   }) async {
     final oxHttpClient = await OxHttpClient.create(
-      settings: (settings ?? const ClientSettings()),
+      settings: _digest(settings),
       interceptors: interceptors,
     );
     return IoCompatibleClient._(oxHttpClient);
@@ -37,11 +40,15 @@ class IoCompatibleClient implements HttpClient {
     List<Interceptor>? interceptors,
   }) {
     final oxHttpClient = OxHttpClient.createSync(
-      settings: (settings ?? const ClientSettings()),
+      settings: _digest(settings),
       interceptors: interceptors,
     );
     return IoCompatibleClient._(oxHttpClient);
   }
+
+  /// Returns [settings] with 4xx and 5xx responses returned instead of thrown.
+  static ClientSettings _digest(ClientSettings? settings) =>
+      (settings ?? const ClientSettings()).copyWith(throwOnStatusCode: false);
 
   /// Creates a new request.
   ///

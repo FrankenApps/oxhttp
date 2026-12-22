@@ -1165,6 +1165,8 @@ void main() async {
 }
 ```
 
+Like `HttpClient`, it returns 4xx and 5xx responses instead of throwing.
+
 ### ➤ WebSocketChannel
 
 `OxCompatibleWebSocketChannel` implements the `WebSocketChannel` of the
