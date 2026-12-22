@@ -20,3 +20,5 @@ Windows (Powershell):
 ```shell
 $env:RUSTFLAGS='--cfg reqwest_unstable'; flutter_rust_bridge_codegen generate
 ```
+
+Commit the generated files together with the Rust change.
