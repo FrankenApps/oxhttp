@@ -39,6 +39,7 @@ Web is currently not supported.
 - [Getting Started](#getting-started)
 - [Build Environment](#build-environment)
   - [Debug build of the native library](#-debug-build-of-the-native-library)
+  - [Disable HTTP/3](#-disable-http3)
 - [Request Basics](#request-basics)
   - [HTTP methods](#-http-methods)
   - [Request query parameters](#-request-query-parameters)
@@ -168,6 +169,22 @@ Changing the value re-runs the build hook automatically.
 
 Note: `--dart-define` values and environment variables are **not** passed to build hooks,
 so `hooks.user_defines` is the only way to change this setting.
+
+### ➤ Disable HTTP/3
+
+If you do not need HTTP/3, you can leave it out of the native library, which makes it about 0.7 MB smaller on Android arm64
+(0.4 MB compressed):
+
+```yaml
+hooks:
+  user_defines:
+    oxhttp:
+      http3: false
+```
+
+Creating a client with `HttpVersionPref.http3` then throws an `OxHttpClientCreationException`,
+and a one-off request (e.g. `OxHttp.get`) with it an `OxHttpUnknownException`.
+All other HTTP versions, including the default `HttpVersionPref.all`, are not affected.
 
 ## Request Basics
 
@@ -532,6 +549,7 @@ final client = await OxHttpClient.create(
 
 You can specify the HTTP version to use for the request.
 HTTP/1, HTTP/1.1, HTTP/2, and HTTP/3 are currently supported.
+HTTP/3 can be [left out of the native library](#-disable-http3) to reduce its size.
 
 ```dart
 await OxHttp.get(

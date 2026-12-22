@@ -7,6 +7,11 @@ edition = "2021"
 name = "oxhttp"
 crate-type = ["cdylib", "staticlib"]
 
+[features]
+default = ["http3"]
+# HTTP/3 support, about 0.7 MB. The build hook disables it with `http3: false`.
+http3 = ["reqwest/http3"]
+
 [dependencies]
 chrono = "0.4.45"
 # The default features without `user-utils` and `wasm-start`, which add unused crates.
@@ -50,7 +55,6 @@ features = [
     "cookies",
     "form",
     "http2",
-    "http3",
     "query",
     "rustls",
     "stream",

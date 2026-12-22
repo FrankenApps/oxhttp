@@ -35,7 +35,11 @@ void main(List<String> args) async {
 
     await RustBuilder(
       assetName: 'src/rust/frb_generated.dart',
-      buildMode: _isDebugBuild(input) ? BuildMode.debug : BuildMode.release,
+      buildMode: _userDefine(input, 'debug', defaultValue: false)
+          ? BuildMode.debug
+          : BuildMode.release,
+      enableDefaultFeatures: false,
+      features: [if (_userDefine(input, 'http3', defaultValue: true)) 'http3'],
       extraCargoEnvironmentVariables: cargoEnvironmentVariables,
     ).run(input: input, output: output);
 
@@ -52,14 +56,15 @@ List<Uri> _cargoFiles(BuildInput input) => [
     input.packageRoot.resolve('rust/$name'),
 ];
 
-/// Reads `hooks.user_defines.oxhttp.debug` from the app's pubspec.yaml.
-bool _isDebugBuild(BuildInput input) {
-  final debug = input.userDefines['debug'];
-  return switch (debug) {
-    null || false || 'false' => false,
+/// Reads the boolean `hooks.user_defines.oxhttp.<name>` from the app's pubspec.yaml.
+bool _userDefine(BuildInput input, String name, {required bool defaultValue}) {
+  final value = input.userDefines[name];
+  return switch (value) {
+    null => defaultValue,
+    false || 'false' => false,
     true || 'true' => true,
     _ => throw FormatException(
-      'hooks.user_defines.oxhttp.debug must be true or false, but was: $debug',
+      'hooks.user_defines.oxhttp.$name must be true or false, but was: $value',
     ),
   };
 }

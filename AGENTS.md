@@ -101,7 +101,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 `package:oxhttp/src/rust/frb_generated.dart`. It always sets `RUSTFLAGS='--cfg reqwest_unstable'`
 (required for HTTP/3), plus deployment targets on Apple platforms and a SONAME on Linux.
 Release mode is the default; an app opts into a debug build with
-`hooks.user_defines.oxhttp.debug: true` in its pubspec. On iOS/macOS the library is resolved via
+`hooks.user_defines.oxhttp.debug: true` in its pubspec, and out of HTTP/3 (cargo feature `http3`)
+with `hooks.user_defines.oxhttp.http3: false`. On iOS/macOS the library is resolved via
 `ExternalLibrary.process`, elsewhere frb dlopens it by name (see `OxHttp.init`).
 
 ## Commands
@@ -114,6 +115,7 @@ flutter pub get                                                   # workspace de
 dart format --set-exit-if-changed oxhttp_flutter/lib oxhttp_flutter/test oxhttp
 flutter analyze oxhttp_flutter oxhttp
 (cd oxhttp/rust && RUSTFLAGS='--cfg reqwest_unstable' cargo test --locked)
+(cd oxhttp/rust && RUSTFLAGS='--cfg reqwest_unstable' cargo test --locked --no-default-features)   # without HTTP/3
 (cd oxhttp && dart test)                                          # builds the crate via the hook
 (cd oxhttp_flutter && flutter test)
 (cd test/e2e/oxhttp_e2e && dart test)                             # end-to-end, builds and starts the test server
@@ -172,7 +174,7 @@ dependency lower bounds honest.
 - Private constructors that only assign fields need no doc comment.
 - Check Rust coverage with `RUSTFLAGS='--cfg reqwest_unstable -W missing_docs' cargo test`.
 - Good examples: `oxhttp/rust/src/api/cookie.rs`, `OxHttpClient.getCookies`,
-  `_isDebugBuild` in `oxhttp/hook/build.dart`.
+  `_userDefine` in `oxhttp/hook/build.dart`.
 
 ### Source comments (sparse)
 

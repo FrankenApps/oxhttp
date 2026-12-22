@@ -256,7 +256,8 @@ enum HttpVersionPref {
   /// Only use HTTP/2.
   http2,
 
-  /// Only use HTTP/3.
+  /// Only use HTTP/3. Creating a client fails if the native library was built
+  /// with `hooks.user_defines.oxhttp.http3: false`.
   http3,
 
   /// Default behavior: Let the server decide.
