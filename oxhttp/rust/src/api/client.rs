@@ -25,7 +25,7 @@ pub struct ClientSettings {
     pub timeout_settings: Option<TimeoutSettings>,
     /// Whether a 4xx or 5xx status code is returned as `OxHttpStatusCodeError`.
     pub throw_on_status_code: bool,
-    /// The proxies to use; `None` uses the system proxy.
+    /// The proxies to use; `None` uses those of the environment variables.
     pub proxy_settings: Option<ProxySettings>,
     /// How redirects are followed.
     pub redirect_settings: Option<RedirectSettings>,
@@ -49,9 +49,9 @@ pub struct CookieSettings {
 
 /// The proxy configuration of a client.
 pub enum ProxySettings {
-    /// Disables all proxies, including the system proxy.
+    /// Disables all proxies, including those of the environment variables.
     NoProxy,
-    /// Uses the given proxies instead of the system proxy.
+    /// Uses the given proxies instead of those of the environment variables.
     CustomProxyList(Vec<CustomProxy>),
 }
 

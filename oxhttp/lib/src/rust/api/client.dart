@@ -73,7 +73,7 @@ class ClientSettings {
   /// Whether a 4xx or 5xx status code is returned as `OxHttpStatusCodeError`.
   final bool throwOnStatusCode;
 
-  /// The proxies to use; `None` uses the system proxy.
+  /// The proxies to use; `None` uses those of the environment variables.
   final ProxySettings? proxySettings;
 
   /// How redirects are followed.
@@ -206,10 +206,10 @@ enum ProxyCondition {
 sealed class ProxySettings with _$ProxySettings {
   const ProxySettings._();
 
-  /// Disables all proxies, including the system proxy.
+  /// Disables all proxies, including those of the environment variables.
   const factory ProxySettings.noProxy() = ProxySettings_NoProxy;
 
-  /// Uses the given proxies instead of the system proxy.
+  /// Uses the given proxies instead of those of the environment variables.
   const factory ProxySettings.customProxyList(List<CustomProxy> field0) =
       ProxySettings_CustomProxyList;
 }
