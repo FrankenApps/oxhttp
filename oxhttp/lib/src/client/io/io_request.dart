@@ -74,14 +74,17 @@ class OxHttpIoRequest implements HttpClientRequest {
       abortTrigger: _abort.future,
     );
 
+    // [close] reports a failure, which must not surface as unhandled before.
+    _responseCompleter.future.ignore();
+
+    // Keep the controller open: the caller may still write, and closing it while
+    // a stream is added throws.
     response
-        .then((value) async {
-          _controller.close();
+        .then((value) {
           _responseCompleter.complete(value);
           _completeFlush();
         })
         .catchError((error, stackTrace) {
-          _controller.close();
           _responseCompleter.completeError(error, stackTrace);
           _completeFlush();
         });
