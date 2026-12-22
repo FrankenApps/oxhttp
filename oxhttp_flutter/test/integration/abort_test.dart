@@ -18,15 +18,27 @@ void main() {
     RustLib.initMock(api: mockApi);
   });
 
-  /// Mocks a response after 100 ms that fails if a cancellation arrived before,
-  /// and returns the number of cancellations received so far.
-  int Function() mockCancellableResponse() {
+  /// Mocks a response that arrives at once without a token, but fails as soon as
+  /// its token is cancelled with one; [onRequest] runs for each request. Returns
+  /// the number of cancellations received so far.
+  int Function() mockCancellableResponse({void Function()? onRequest}) {
     var cancelRequests = 0;
-    mockApi.mockCancelRequest(onAnswer: (cancelRef) => cancelRequests++);
+    final cancelled = <FakeCancellationToken, Completer<void>>{};
+    Completer<void> cancellation(FakeCancellationToken token) =>
+        cancelled.putIfAbsent(token, Completer<void>.new);
+    mockApi.mockCancelRequest(
+      onAnswer: (token) {
+        cancelRequests++;
+        cancellation(token).complete();
+      },
+    );
     mockApi.mockCustomResponse(
       statusCode: 200,
       body: 'Hello, world!',
-      delay: const Duration(milliseconds: 100),
+      waitFor: (token) {
+        onRequest?.call();
+        return token == null ? null : cancellation(token).future;
+      },
       onAnswer: (_) {
         if (cancelRequests > 0) {
           throw fakeCancelError();
@@ -37,7 +49,8 @@ void main() {
   }
 
   test('Should cancel request', () async {
-    final cancelRequests = mockCancellableResponse();
+    final started = Completer<void>();
+    final cancelRequests = mockCancellableResponse(onRequest: started.complete);
 
     final abort = Completer<void>();
     final responseFuture = OxHttp.get(
@@ -45,7 +58,7 @@ void main() {
       abortTrigger: abort.future,
     );
 
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await started.future;
     abort.complete();
 
     await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
@@ -82,7 +95,13 @@ void main() {
   });
 
   test('Should cancel every request sharing a trigger', () async {
-    final cancelRequests = mockCancellableResponse();
+    final started = Completer<void>();
+    var requests = 0;
+    final cancelRequests = mockCancellableResponse(
+      onRequest: () {
+        if (++requests == 2) started.complete();
+      },
+    );
 
     final abort = Completer<void>();
     final first = OxHttp.get(
@@ -94,18 +113,24 @@ void main() {
       abortTrigger: abort.future,
     );
 
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await started.future;
     abort.complete();
 
-    await expectLater(first, throwsA(isA<OxHttpCancelException>()));
-    await expectLater(second, throwsA(isA<OxHttpCancelException>()));
+    // Expect both at once, else the second failure may be unhandled.
+    await Future.wait([
+      expectLater(first, throwsA(isA<OxHttpCancelException>())),
+      expectLater(second, throwsA(isA<OxHttpCancelException>())),
+    ]);
     expect(cancelRequests(), 2);
   });
 
   test(
     'Should cancel request when the trigger completes with an error',
     () async {
-      final cancelRequests = mockCancellableResponse();
+      final started = Completer<void>();
+      final cancelRequests = mockCancellableResponse(
+        onRequest: started.complete,
+      );
 
       final abort = Completer<void>();
       final responseFuture = OxHttp.get(
@@ -113,7 +138,7 @@ void main() {
         abortTrigger: abort.future,
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await started.future;
       abort.completeError(StateError('aborted'));
 
       await expectLater(responseFuture, throwsA(isA<OxHttpCancelException>()));
