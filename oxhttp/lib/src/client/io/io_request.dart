@@ -28,6 +28,12 @@ class OxHttpIoRequest implements HttpClientRequest {
   /// The body chunks written to the request.
   final _controller = StreamController<List<int>>();
 
+  /// The number of body chunks the request has not read yet.
+  int _unreadChunks = 0;
+
+  /// Completes once the request has read all chunks, see [flush].
+  Completer<void>? _flushed;
+
   /// Completes with the response once its head arrives.
   final _responseCompleter = Completer<HttpStreamResponse>();
 
@@ -62,7 +68,9 @@ class OxHttpIoRequest implements HttpClientRequest {
       // Without anything written, send no body at all: a stream body has an
       // unknown length even if empty, so e.g. a GET over HTTP/2 would not end
       // its stream with the headers, which some servers reject.
-      body: hasBody ? HttpBody.stream(_controller.stream) : null,
+      body: hasBody
+          ? HttpBody.stream(_controller.stream.map(_onChunkRead))
+          : null,
       abortTrigger: _abort.future,
     );
 
@@ -70,11 +78,35 @@ class OxHttpIoRequest implements HttpClientRequest {
         .then((value) async {
           _controller.close();
           _responseCompleter.complete(value);
+          _completeFlush();
         })
         .catchError((error, stackTrace) {
           _controller.close();
           _responseCompleter.completeError(error, stackTrace);
+          _completeFlush();
         });
+  }
+
+  /// Adds [data] to the body, sending the request on the first write.
+  void _write(List<int> data) {
+    _controller.add(data);
+    _unreadChunks++;
+    startRequest(hasBody: true);
+  }
+
+  /// Completes [flush] if [chunk] is the last one written; returns [chunk].
+  List<int> _onChunkRead(List<int> chunk) {
+    _unreadChunks--;
+    if (_unreadChunks == 0) {
+      _completeFlush();
+    }
+    return chunk;
+  }
+
+  /// Completes the pending [flush], if any.
+  void _completeFlush() {
+    _flushed?.complete();
+    _flushed = null;
   }
 
   /// Ignored: the body is streamed.
@@ -109,10 +141,7 @@ class OxHttpIoRequest implements HttpClientRequest {
   }
 
   @override
-  void add(List<int> data) {
-    _controller.add(data);
-    startRequest(hasBody: true);
-  }
+  void add(List<int> data) => _write(data);
 
   /// Throws [error] instead of adding it to the body.
   @override
@@ -126,34 +155,35 @@ class OxHttpIoRequest implements HttpClientRequest {
 
   @override
   Future addStream(Stream<List<int>> stream) {
-    final future = _controller.addStream(stream);
+    final future = _controller.addStream(
+      stream.map((chunk) {
+        _unreadChunks++;
+        return chunk;
+      }),
+    );
     startRequest(hasBody: true);
     return future;
   }
 
   @override
   void write(Object? object) {
-    _controller.add(utf8.encode(object.toString()));
-    startRequest(hasBody: true);
+    _write(utf8.encode(object.toString()));
   }
 
   @override
   void writeAll(Iterable objects, [String separator = ""]) {
-    _controller.add(utf8.encode(objects.join(separator)));
-    startRequest(hasBody: true);
+    _write(utf8.encode(objects.join(separator)));
   }
 
   /// Writes [charCode] as a single byte.
   @override
   void writeCharCode(int charCode) {
-    _controller.add([charCode]);
-    startRequest(hasBody: true);
+    _write([charCode]);
   }
 
   @override
   void writeln([Object? object = ""]) {
-    _controller.add(utf8.encode('$object\n'));
-    startRequest(hasBody: true);
+    _write(utf8.encode('$object\n'));
   }
 
   /// Sends the request if not yet sent, ends the body and returns the response.
@@ -179,7 +209,13 @@ class OxHttpIoRequest implements HttpClientRequest {
   @override
   Future<HttpClientResponse> get done => throw UnimplementedError();
 
-  /// Completes when the body is fully consumed.
+  /// Completes when the request has read everything written so far, although it
+  /// may still buffer it, or when the request ends. Failures are only reported
+  /// by [close].
   @override
-  Future flush() => _controller.done;
+  Future<void> flush() async {
+    if (_unreadChunks > 0 && !_responseCompleter.isCompleted) {
+      await (_flushed ??= Completer<void>()).future;
+    }
+  }
 }
