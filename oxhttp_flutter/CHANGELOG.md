@@ -38,6 +38,7 @@
 - Fix `RetryInterceptor` never completing the retry of a request with a bytes body and `onSendProgress`.
 - Fix requests for bytes with `onReceiveProgress`: a retry by `RetryInterceptor` threw a `TypeError`, `OxHttpStatusCodeException.body` was null, and interceptors did not see failures while reading the body in `onError`.
 - `IoCompatibleClient`: fix `flush()` of a request never completing before `close()`.
+- `IoCompatibleClient`: fix requests that fail or are answered before the body is complete. `close()` never completed after `addStream`, writing threw a `StateError`, and the failure was also reported as an unhandled error.
 
 ## 0.18.0
 
