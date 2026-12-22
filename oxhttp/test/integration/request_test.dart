@@ -1,4 +1,5 @@
 import 'dart:io' hide HttpHeaders;
+import 'dart:typed_data';
 
 import 'package:oxhttp/oxhttp.dart' hide HttpRequest;
 import 'package:test/test.dart';
@@ -115,5 +116,23 @@ void main() {
         });
       }
     }
+  });
+
+  test('Should retry a bytes body with send progress', () async {
+    final client = await createClient(interceptors: [RetryInterceptor()]);
+    final body = Uint8List.fromList(List.generate(5000, (i) => i % 256));
+    final progress = <(int, int)>[];
+    failures = 1;
+
+    final response = await client.post(
+      url(),
+      body: HttpBody.bytes(body),
+      onSendProgress: (count, total) => progress.add((count, total)),
+    );
+
+    expect(response.statusCode, 200);
+    expect(received, [body, body]);
+    expect(progress.last, (5000, 5000));
+    expect(response.request.body, isA<HttpBodyBytes>());
   });
 }

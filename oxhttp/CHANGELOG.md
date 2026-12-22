@@ -26,6 +26,7 @@
 - Rebuild the native library after changes to its `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, e.g. when a new version only updates Rust dependencies.
 - Fix a crash of the whole app on a request with an invalid `HttpMethod`, e.g. one containing a space. It now throws an `OxHttpUnknownException`.
 - Fix a truncated upload if the stream of `HttpBody.stream` emits an error: the server received the bytes so far as a complete body, or the request never completed. The request is now aborted and throws an `OxHttpUnknownException` with the error.
+- Fix `RetryInterceptor` never completing the retry of a request with a bytes body and `onSendProgress`.
 
 ## 0.1.0
 
