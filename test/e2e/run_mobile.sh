@@ -127,10 +127,44 @@ fi
 
 # --- Tests --------------------------------------------------------------------
 
+# Runs the suite, also writing a JSON report; extra arguments go to flutter test.
+run_tests() {
+  flutter test integration_test/e2e_test.dart \
+    -d "$device" \
+    --dart-define=OXHTTP_E2E_HOST="$host" \
+    --dart-define=OXHTTP_E2E_HTTP_PORT="$http_port" \
+    --file-reporter "json:$work_dir/report.json" \
+    "$@"
+}
+
+# Prints what the Android device logged about the app, crashes and killed
+# processes since the log was last cleared.
+print_device_log() {
+  echo "--- Device log ---"
+  "$adb" -s "$device" logcat -d -b main,system,crash 2>/dev/null \
+    | grep -E 'oxhttp|flutter|AndroidRuntime|DEBUG|lowmemorykiller|lmkd|am_kill|has died' \
+    | tail -n 200 || true
+  echo "--- End of the device log ---"
+}
+
 echo "Running the tests on $device against $host:$http_port"
 cd "$e2e_dir/oxhttp_flutter_e2e"
-flutter test integration_test/e2e_test.dart \
-  -d "$device" \
-  --dart-define=OXHTTP_E2E_HOST="$host" \
-  --dart-define=OXHTTP_E2E_HTTP_PORT="$http_port" \
-  "$@"
+attempts=3
+for attempt in $(seq "$attempts"); do
+  if [[ "$platform" == android ]]; then
+    "$adb" -s "$device" logcat -c 2>/dev/null || true
+  fi
+  status=0
+  run_tests "$@" || status=$?
+  [[ "$status" == 0 ]] && exit 0
+  if [[ "$platform" == android ]]; then
+    print_device_log
+  fi
+  # On slow machines, flutter can lose the connection to the app it has just
+  # launched. No test has run then, so only this failure is worth a retry.
+  if ! grep -q 'Failed to start Dart Development Service' "$work_dir/report.json" 2>/dev/null; then
+    exit "$status"
+  fi
+  echo "Lost the connection to the app before the tests started (attempt $attempt of $attempts)."
+done
+exit "$status"
