@@ -77,6 +77,9 @@ class ClientSettings {
   final bool throwOnStatusCode;
 
   /// Proxy settings.
+  /// By default, the proxies in the environment variables `HTTP_PROXY`,
+  /// `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are used. Proxies configured in
+  /// the settings of the operating system are not detected.
   final ProxySettings? proxySettings;
 
   /// Redirect settings.
@@ -208,7 +211,7 @@ sealed class ProxySettings {
   /// Base constructor for the proxy variants.
   const ProxySettings();
 
-  /// Disables any proxy settings including system settings.
+  /// Disables all proxies, including those of the environment variables.
   const factory ProxySettings.noProxy() = NoProxy._;
 
   /// Use a single proxy for all requests.
@@ -231,7 +234,7 @@ sealed class ProxySettings {
   const factory ProxySettings.list(List<CustomProxy> proxies) = CustomProxyList;
 }
 
-/// Disables all proxies, including the system proxy.
+/// Disables all proxies, including those of the environment variables.
 class NoProxy extends ProxySettings {
   const NoProxy._();
 }
@@ -281,7 +284,7 @@ class StaticProxy extends CustomProxy {
     : this(url: url, condition: ProxyCondition.all, noProxy: noProxy);
 }
 
-/// Uses the given proxies instead of the system proxy.
+/// Uses the given proxies instead of those of the environment variables.
 class CustomProxyList extends ProxySettings {
   /// A list of custom proxies.
   /// The first proxy that matches the request will be used.

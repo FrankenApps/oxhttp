@@ -656,9 +656,10 @@ await OxHttp.get(
 
 ### ➤ Proxy
 
-By default, the system proxy is enabled.
+By default, the proxies in the environment variables `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` are used,
+except for the hosts in `NO_PROXY`. Proxies configured in the settings of the operating system are not detected.
 
-Disable system proxy:
+Disable the proxies of the environment variables:
 
 ```dart
 final client = await OxHttpClient.create(
