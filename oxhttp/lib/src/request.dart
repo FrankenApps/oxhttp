@@ -289,7 +289,17 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
       final rustResponse = await responseFuture;
 
-      HttpResponse response = parseHttpResponse(request, rustResponse);
+      HttpResponse response = parseHttpResponse(
+        request,
+        switch (rustResponse.largeBody) {
+          final largeBody? => await _takeLargeBody(
+            rustResponse,
+            largeBody,
+            expectBody,
+          ),
+          null => rustResponse,
+        },
+      );
       logResponse(response);
 
       profile?.trackResponse(response);
@@ -380,6 +390,24 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       rethrow;
     }
   }
+}
+
+/// Returns [response] with [largeBody], which Rust kept, as its body.
+Future<rust.HttpResponse> _takeLargeBody(
+  rust.HttpResponse response,
+  rust.LargeBody largeBody,
+  HttpExpectBody expectBody,
+) async {
+  final bytes = await rust.takeLargeBody(body: largeBody).first;
+  return rust.HttpResponse(
+    remoteIp: response.remoteIp,
+    headers: response.headers,
+    version: response.version,
+    statusCode: response.statusCode,
+    body: expectBody == HttpExpectBody.text
+        ? rust.HttpResponseBody.text(utf8.decoder.convert(bytes))
+        : rust.HttpResponseBody.bytes(bytes),
+  );
 }
 
 /// Returns the settings Rust creates a client from, or null if [request] has a

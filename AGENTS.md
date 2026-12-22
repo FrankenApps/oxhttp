@@ -39,7 +39,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   cookie jar). Static and Dart-callback DNS resolvers.
 - `api/http.rs`: request entry points, which take the request as one `OxHttpRequest` (method, URL,
   query, headers, body, body stream). `make_http_request` returns the full body as text or
-  bytes; `make_http_request_receive_stream` streams the body through a `StreamSink` and reports
+  bytes, or as a `LargeBody` handle for `take_large_body`, because frb copies return values byte by
+  byte; `make_http_request_receive_stream` streams the body through a `StreamSink` and reports
   the head via `on_response` / `on_error` callbacks. Both race the request against the request
   and client cancel tokens with `tokio::select!`. `make_http_request_helper` builds and executes
   the reqwest request and maps reqwest errors to `OxHttpError`.

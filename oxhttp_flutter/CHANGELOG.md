@@ -49,6 +49,7 @@
 - Remove unused dependencies from the native library, which reduces its size and build time.
 - Send requests of an `OxHttpClient` faster: its settings are no longer passed to Rust again with every request.
 - Receive streamed response bodies, and bytes with `onReceiveProgress`, faster: the chunks are no longer copied byte by byte.
+- Receive large response bodies faster, e.g. with `getBytes` or `getText`: bodies above 64 KiB are no longer copied byte by byte.
 
 ## 0.18.0
 

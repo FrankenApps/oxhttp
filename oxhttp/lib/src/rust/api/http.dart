@@ -19,6 +19,10 @@ part 'http.freezed.dart';
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
+/// Sends `body` to `sink` as one chunk and closes it.
+Stream<Uint8List> takeLargeBody({required LargeBody body}) =>
+    RustLib.instance.api.crateApiHttpTakeLargeBody(body: body);
+
 /// Creates a client from `settings`.
 Future<RequestClient> registerClient({required ClientSettings settings}) =>
     RustLib.instance.api.crateApiHttpRegisterClient(settings: settings);
@@ -81,6 +85,9 @@ CancellationToken createCancelToken() =>
 /// Cancels the requests that `token` was passed to.
 Future<void> cancelRequest({required CancellationToken token}) =>
     RustLib.instance.api.crateApiHttpCancelRequest(token: token);
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>>
+abstract class LargeBody implements RustOpaqueInterface {}
 
 @freezed
 sealed class HttpBody with _$HttpBody {
@@ -159,12 +166,16 @@ class HttpResponse {
   /// The body, or `Stream` if it is delivered through a stream.
   final HttpResponseBody body;
 
+  /// The complete body if it is large; `body` is `Stream` then.
+  final LargeBody? largeBody;
+
   const HttpResponse({
     this.remoteIp,
     required this.headers,
     required this.version,
     required this.statusCode,
     required this.body,
+    this.largeBody,
   });
 
   @override
@@ -173,7 +184,8 @@ class HttpResponse {
       headers.hashCode ^
       version.hashCode ^
       statusCode.hashCode ^
-      body.hashCode;
+      body.hashCode ^
+      largeBody.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -184,7 +196,8 @@ class HttpResponse {
           headers == other.headers &&
           version == other.version &&
           statusCode == other.statusCode &&
-          body == other.body;
+          body == other.body &&
+          largeBody == other.largeBody;
 }
 
 @freezed
