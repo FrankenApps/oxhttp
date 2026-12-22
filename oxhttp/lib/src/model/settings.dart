@@ -102,7 +102,8 @@ class ClientSettings {
   ///
   /// Requests and responses are logged at [Level.FINE], failures at
   /// [Level.INFO], and the internals of the Rust libraries down to
-  /// [Level.FINEST]. Rust records are only forwarded up to the effective level
+  /// [Level.FINE], or [Level.FINEST] if the native library is built in debug
+  /// mode. Rust records are only forwarded up to the effective level
   /// of the logger and carry their Rust module in brackets, e.g.
   /// `[reqwest::connect]`. Records of shared connection tasks that cannot be
   /// attributed to one client go to the loggers of all clients.
