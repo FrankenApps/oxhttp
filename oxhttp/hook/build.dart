@@ -27,6 +27,10 @@ void main(List<String> args) async {
       // needed: https://github.com/rust-lang/cargo/issues/5045
       cargoEnvironmentVariables['RUSTFLAGS'] =
           '--cfg reqwest_unstable -C link-arg=-Wl,-soname=liboxhttp.so';
+    } else if (targetOs == OS.android) {
+      // Shrinks the library. Supported since API 23, Flutter requires 24.
+      cargoEnvironmentVariables['RUSTFLAGS'] =
+          '--cfg reqwest_unstable -C link-arg=-Wl,--pack-dyn-relocs=android';
     }
 
     await RustBuilder(

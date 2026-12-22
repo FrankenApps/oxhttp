@@ -36,6 +36,7 @@
 - **BREAKING**: `RedirectSettings.limited` throws an `ArgumentError` for a negative number, which previously followed redirects without a limit, and is no longer `const`. Remove `const` from settings that contain it.
 - Add `RedirectSettings.unlimited()` to follow every redirect.
 - Fix a malformed URL throwing a `FormatException` instead of an `OxHttpUnknownException` if the request has a `query`.
+- Android: reduce the size of the native library by packing its relocations.
 
 ## 0.1.0
 
