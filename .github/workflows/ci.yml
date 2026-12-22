@@ -72,7 +72,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, macos-latest, windows-latest ]
+        # GitHub currently has a shortage of macOS runners, which will likely
+        # resolve by February 2027. Add macos-latest again then.
+        os: [ ubuntu-latest, windows-latest ]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
 
@@ -211,6 +213,9 @@ jobs:
 
   e2e_ios:
     name: End-to-end (iOS simulator)
+    # GitHub currently has a shortage of macOS runners, which will likely
+    # resolve by February 2027. Remove this condition then.
+    if: false
     runs-on: macos-latest
     timeout-minutes: 60
 
