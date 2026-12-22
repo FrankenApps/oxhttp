@@ -6,11 +6,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/dev_tools.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
+import 'package:oxhttp/src/logging.dart';
 import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/header.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
+import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
 import 'package:oxhttp/src/rust/api/error.dart' as rust_error;
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/rust/api/stream.dart' as rust_stream;
@@ -167,7 +169,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       final responseCompleter = Completer<rust.HttpResponse>();
       Stream<Uint8List> stream = rust.makeHttpRequestReceiveStream(
         client: request.client?.ref,
-        settings: request.settings?.toRustType(),
+        settings: _rustSettings(request),
         request: rustRequest,
         expectErrorBody: convertBackToBytes ? rust.HttpExpectBody.bytes : null,
         onResponse: (r) {
@@ -279,7 +281,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     } else {
       final responseFuture = rust.makeHttpRequest(
         client: request.client?.ref,
-        settings: request.settings?.toRustType(),
+        settings: _rustSettings(request),
         request: rustRequest,
         expectBody: expectBody.toRustType(),
         cancelToken: cancelToken,
@@ -378,6 +380,20 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       rethrow;
     }
   }
+}
+
+/// Returns the settings Rust creates a client from, or null if [request] has a
+/// client, which already has its settings: converting them again is expensive.
+rust_client.ClientSettings? _rustSettings(HttpRequest request) {
+  final settings = request.settings;
+  if (request.client == null) {
+    return settings?.toRustType();
+  }
+  if (settings?.logger case final logger?) {
+    // Applies level changes of parent loggers, which do not notify [logger].
+    loggerId(logger);
+  }
+  return null;
 }
 
 /// Creates the Rust token passed to the request, cancelled once [abortTrigger]
