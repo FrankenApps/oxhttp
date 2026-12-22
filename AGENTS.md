@@ -144,7 +144,8 @@ dependency lower bounds honest.
   proxy and base URL, with their own `mocks.dart`.
 - `test/e2e/`: end-to-end tests against the Rust server in `test/e2e/server` over HTTP/1.1, h2c,
   TLS, HTTP/2, HTTP/3, and WebSockets. CI runs them on Linux, macOS, and Windows, and through
-  `run_mobile.sh` on an Android emulator and an iOS simulator. The suite in
+  `run_mobile.sh` on an Android emulator and an iOS simulator. The macOS and iOS jobs are
+  currently disabled because GitHub lacks macOS runners; run those two locally. The suite in
   `oxhttp_e2e/lib/src/tests/` declares tests through `TestHarness`, never `package:test` or
   `flutter_test` directly, so that `oxhttp_flutter_e2e` can run it on Android and iOS.
 - Test names read as sentences: `test('Should ...', ...)`.

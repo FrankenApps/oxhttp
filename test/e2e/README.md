@@ -6,7 +6,8 @@ headers, and query encoding. The same suite runs on desktop (Linux, macOS,
 Windows) and with `oxhttp_flutter` on Android and iOS. CI runs all five: the
 mobile jobs call `run_mobile.sh` on an Android emulator (started by
 `reactivecircus/android-emulator-runner` on Linux) and an iOS simulator (booted
-by the script on macOS).
+by the script on macOS). The macOS and iOS jobs are currently disabled because
+GitHub lacks macOS runners, so run those two locally.
 
 | Path | Purpose |
 |---|---|
