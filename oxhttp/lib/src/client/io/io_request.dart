@@ -61,10 +61,7 @@ class OxHttpIoRequest implements HttpClientRequest {
       // it, and re-encoding it changes it (e.g. `/` becomes `%2F`, repeated
       // keys collapse), which breaks signed URLs.
       url: uri.toString(),
-      headers: HttpHeaders.list([
-        ...headers.entries,
-        if (contentLength != -1) ('content-length', contentLength.toString()),
-      ]),
+      headers: HttpHeaders.list(headers.entries.toList()),
       // Without anything written, send no body at all: a stream body has an
       // unknown length even if empty, so e.g. a GET over HTTP/2 would not end
       // its stream with the headers, which some servers reject.
@@ -117,7 +114,10 @@ class OxHttpIoRequest implements HttpClientRequest {
   bool bufferOutput = true;
 
   @override
-  int contentLength = -1;
+  int get contentLength => headers.contentLength;
+
+  @override
+  set contentLength(int length) => headers.contentLength = length;
 
   /// Ignored: text is always written as UTF-8.
   @override
