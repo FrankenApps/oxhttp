@@ -66,14 +66,10 @@ impl Log for BridgeLogger {
         };
         FORWARDING.with(|f| f.set(true));
         let failed = forward(target, record);
-        FORWARDING.with(|f| f.set(false));
         if !failed.is_empty() {
-            let mut registry = REGISTRY.write().unwrap();
-            for id in failed {
-                registry.remove(&id);
-            }
-            update_max_level(&registry);
+            unregister(&failed);
         }
+        FORWARDING.with(|f| f.set(false));
     }
 
     /// Records are sent immediately, there is nothing to flush.
@@ -138,8 +134,21 @@ pub(crate) fn next_id() -> u32 {
 /// Registers `sink` as logger `id`, replacing an earlier registration with this id.
 pub(crate) fn register(id: u32, level: LevelFilter, sink: StreamSink<LogRecord>) {
     let mut registry = REGISTRY.write().unwrap();
-    registry.insert(id, Registration { level, sink });
+    let replaced = registry.insert(id, Registration { level, sink });
     update_max_level(&registry);
+    // Dropping a sink can log, which needs the registry.
+    drop(registry);
+    drop(replaced);
+}
+
+/// Removes the loggers `ids`.
+fn unregister(ids: &[u32]) {
+    let mut registry = REGISTRY.write().unwrap();
+    let removed: Vec<_> = ids.iter().filter_map(|id| registry.remove(id)).collect();
+    update_max_level(&registry);
+    // Dropping a sink can log, which needs the registry.
+    drop(registry);
+    drop(removed);
 }
 
 /// Changes the level of logger `id`; does nothing if it is not registered.

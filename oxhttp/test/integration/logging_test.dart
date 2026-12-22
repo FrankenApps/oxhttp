@@ -1,9 +1,22 @@
 import 'dart:async';
 import 'dart:io' hide HttpHeaders;
+import 'dart:isolate';
 
 import 'package:logging/logging.dart';
 import 'package:oxhttp/oxhttp.dart' hide HttpRequest;
 import 'package:test/test.dart';
+
+/// Initializes oxhttp and creates a client that logs everything.
+Future<void> _createLoggingClient() async {
+  await OxHttp.init();
+  final client = await OxHttpClient.create(
+    settings: ClientSettings(
+      proxySettings: const ProxySettings.noProxy(),
+      logger: Logger.detached('isolate')..level = Level.ALL,
+    ),
+  );
+  client.dispose();
+}
 
 void main() {
   setUpAll(OxHttp.init);
@@ -73,7 +86,8 @@ void main() {
       await client.get('http://127.0.0.1:${server.port}/');
       await Future<void>.delayed(const Duration(milliseconds: 200));
 
-      expect(records, isEmpty);
+      // Warnings of connections in other suites reach every logger.
+      expect(records.where((r) => r.level < Level.WARNING), isEmpty);
     },
   );
 
@@ -114,5 +128,12 @@ void main() {
       recordsB.where((r) => r.message.contains('Request failed')),
       isEmpty,
     );
+  });
+
+  // Removing the logger of an exited isolate deadlocked the next thread to log.
+  test('Should keep working after an isolate with a logger exits', () async {
+    for (var i = 0; i < 3; i++) {
+      await Isolate.run(_createLoggingClient);
+    }
   });
 }
