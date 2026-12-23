@@ -169,11 +169,15 @@ class IoCompatibleClient implements HttpClient {
     f,
   ) => throw UnimplementedError("authenticateProxy is not supported");
 
-  /// Not supported; the callback is ignored.
+  /// Not supported; throws an [UnimplementedError] unless [callback] is null. Use
+  /// [ClientSettings.tlsSettings] instead, e.g. [TlsSettings.certificatePins].
   @override
   set badCertificateCallback(
     bool Function(X509Certificate cert, String host, int port)? callback,
-  ) => UnimplementedError("badCertificateCallback is not supported");
+  ) => _checkUnset(
+    callback,
+    'badCertificateCallback is not supported, use ClientSettings.tlsSettings',
+  );
 
   /// Disposes the client; [force] cancels the running requests.
   @override
@@ -181,7 +185,7 @@ class IoCompatibleClient implements HttpClient {
     client.dispose(cancelRunningRequests: force);
   }
 
-  /// Not supported; the factory is ignored.
+  /// Not supported; throws an [UnimplementedError] unless [f] is null.
   @override
   set connectionFactory(
     Future<ConnectionTask<Socket>> Function(
@@ -190,14 +194,23 @@ class IoCompatibleClient implements HttpClient {
       int? proxyPort,
     )?
     f,
-  ) {
-    UnimplementedError("connectionFactory is not supported");
-  }
+  ) => _checkUnset(f, 'connectionFactory is not supported');
 
-  /// Not supported; use [ClientSettings.proxySettings] instead.
+  /// Not supported; throws an [UnimplementedError] unless [f] is null. Use
+  /// [ClientSettings.proxySettings] instead.
   @override
-  set findProxy(String Function(Uri url)? f) =>
-      UnimplementedError("findProxy is not supported");
+  set findProxy(String Function(Uri url)? f) => _checkUnset(
+    f,
+    'findProxy is not supported, use ClientSettings.proxySettings',
+  );
+
+  /// Throws an [UnimplementedError] with [message] unless [callback] is null, which
+  /// is the default and changes nothing.
+  static void _checkUnset(Function? callback, String message) {
+    if (callback != null) {
+      throw UnimplementedError(message);
+    }
+  }
 
   /// Not supported; throws an [UnimplementedError].
   @override
