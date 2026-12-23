@@ -554,13 +554,16 @@ final client = await OxHttpClient.create(
 | Setting          | Limits                                                                                              |
 |------------------|-----------------------------------------------------------------------------------------------------|
 | `timeout`        | The whole request, from connecting until the response body is read.                                 |
-| `connectTimeout` | Establishing a connection.                                                                          |
+| `connectTimeout` | Establishing a connection. Not applied to HTTP/3.                                                   |
 | `readTimeout`    | The time without receiving anything: until the response begins, and then for each part of its body. |
 
 Use `readTimeout` for large downloads or server-sent events: they can take as long as they need, but fail once the
 server stops sending. The time in which the subscription of a streamed response is paused does not count. Until the
 response begins, `readTimeout` does not apply to requests with a body that is streamed, multipart or larger than
 64 KiB, because sending it can take long. Set `timeout` as well to limit those.
+
+HTTP/3 ignores `connectTimeout`: connecting to a server that does not answer fails after 30 seconds unless
+`readTimeout` or `timeout` is shorter.
 
 Every request can replace `timeout` and `readTimeout`, or lift them with `TimeoutSettings.noTimeout`:
 

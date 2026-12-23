@@ -18,7 +18,7 @@ use crate::api::isolate::{self, IsolateHandle};
 use crate::api::response_stream::ResponseStreamMonitor;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
-use crate::utils::connection_error::{cause, is_connection_lost};
+use crate::utils::connection_error::{cause, is_connection_lost, is_http3_connect_error};
 use crate::utils::file_part::file_part;
 use crate::utils::logger;
 use crate::utils::read_timeout::with_read_timeout;
@@ -626,6 +626,7 @@ async fn make_http_request_helper(
             .map_err(|_| OxHttpError::OxHttpTimeoutError)?,
         None => response.await,
     };
+    let is_http3 = matches!(client.http_version_pref, HttpVersionPref::Http3);
     let response = response.map_err(|e| {
         log::debug!("Request failed: {e:?}");
         if is_redirect_error(&e) {
@@ -639,7 +640,10 @@ async fn make_http_request_helper(
             // keeps the message of it, "invalid peer certificate: ...".
             if cause.contains("InvalidCertificate") || cause.contains("invalid peer certificate") {
                 OxHttpError::OxHttpInvalidCertificateError(cause)
-            } else if e.is_connect() || is_connection_lost(&e) {
+            } else if e.is_connect()
+                || is_connection_lost(&e)
+                || (is_http3 && is_http3_connect_error(&e))
+            {
                 OxHttpError::OxHttpConnectionError(cause)
             } else {
                 OxHttpError::OxHttpUnknownError(cause)

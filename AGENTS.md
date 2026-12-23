@@ -69,7 +69,7 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `api/init.rs`: frb init (installs the Dart log bridge, backtraces) and, on Android, the JNI entry points
   `init_android` / `deinit_android` called by `OxHttpFlutterPlugin.kt` to initialize
   `ndk_context` and `rustls-platform-verifier` exactly once per process.
-- `utils/connection_error.rs`: tells lost connections apart from other errors by the error types of hyper, h2 and
+- `utils/connection_error.rs`: recognizes failed and lost connections by the error types of hyper, h2 and
   h3, whose versions must therefore match those of reqwest.
 - `utils/cookie_jar.rs`: `CookieJar`, a `cookie_store::CookieStore` (the store behind reqwest's
   `Jar`, already in the tree through reqwest's `cookies` feature) that implements reqwest's
