@@ -54,6 +54,9 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   connection, file, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
   only travel as `anyhow` errors.
 - `api/stream.rs`: Dart→Rust byte stream (bounded `mpsc` channel) for streamed request bodies.
+- `api/native_buffer.rs`: `NativeBuffer`, Rust memory that Dart fills directly (`src/util/native_buffer.dart`). Large
+  request bodies, multipart items, stream chunks and WebSocket messages are passed in it, because frb copies arguments
+  byte by byte on the Dart thread.
 - `api/response_stream.rs`: `create_response_stream`, which connects the Dart listener of a streamed
   response with its request. Dropping the `ResponseStreamHandle` (cancelled subscription or garbage
   collected response) ends the request, which observes it through its `ResponseStreamMonitor`.

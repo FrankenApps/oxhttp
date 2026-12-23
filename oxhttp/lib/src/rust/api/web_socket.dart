@@ -8,6 +8,7 @@ import 'client.dart';
 import 'cookie.dart';
 import 'http.dart';
 import 'isolate.dart';
+import 'native_buffer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -75,6 +76,18 @@ Future<void> webSocketSend({
 }) => RustLib.instance.api.crateApiWebSocketWebSocketSend(
   handle: handle,
   message: message,
+);
+
+/// Sends `buffer`, which must be UTF-8 if `is_text`, as one message and waits until it is
+/// written.
+Future<void> webSocketSendBuffer({
+  required OxWebSocketHandle handle,
+  required NativeBuffer buffer,
+  required bool isText,
+}) => RustLib.instance.api.crateApiWebSocketWebSocketSendBuffer(
+  handle: handle,
+  buffer: buffer,
+  isText: isText,
 );
 
 /// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.

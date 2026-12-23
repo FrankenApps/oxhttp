@@ -6,6 +6,7 @@
 import '../frb_generated.dart';
 import 'error.dart';
 import 'http.dart';
+import 'native_buffer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
@@ -21,7 +22,7 @@ abstract class Dart2RustStreamReceiver implements RustOpaqueInterface {}
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Dart2RustStreamSink>>
 abstract class Dart2RustStreamSink implements RustOpaqueInterface {
   /// Sends `data`, waiting while the receiver is not ready.
-  Future<void> add({required List<int> data});
+  Future<void> add({required NativeBuffer data});
 
   /// Ends the stream.
   Future<void> close();

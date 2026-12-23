@@ -30,6 +30,7 @@
 use crate::api::client::*;
 use crate::api::http::*;
 use crate::api::isolate::*;
+use crate::api::native_buffer::*;
 use crate::api::progress::*;
 use crate::api::response_stream::*;
 use crate::api::stream::*;
@@ -47,7 +48,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2080525088;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -249619417;
 
 // Section: executor
 
@@ -80,7 +81,7 @@ fn wire__crate__api__stream__Dart2RustStreamSink_add_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Dart2RustStreamSink>,
             >>::sse_decode(&mut deserializer);
-            let api_data = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_data = <RustAutoOpaqueMoi<NativeBuffer>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::api::error::OxHttpError>(
@@ -484,6 +485,37 @@ fn wire__crate__api__log__create_logger_id_impl(
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Ok::<_, ()>(crate::api::log::create_logger_id())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__native_buffer__create_native_buffer_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "create_native_buffer",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_length = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok =
+                    Ok::<_, ()>(crate::api::native_buffer::create_native_buffer(api_length))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1542,6 +1574,70 @@ fn wire__crate__api__web_socket__web_socket_send_impl(
         },
     )
 }
+fn wire__crate__api__web_socket__web_socket_send_buffer_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "web_socket_send_buffer",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_handle = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OxWebSocketHandle>,
+            >>::sse_decode(&mut deserializer);
+            let api_buffer = <RustAutoOpaqueMoi<NativeBuffer>>::sse_decode(&mut deserializer);
+            let api_is_text = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::api::web_socket::OxWebSocketError>(
+                    (move || async move {
+                        let mut api_handle_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_handle,
+                                    0,
+                                    false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_handle_guard =
+                                        Some(api_handle.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_handle_guard = api_handle_guard.unwrap();
+                        let output_ok = crate::api::web_socket::web_socket_send_buffer(
+                            &*api_handle_guard,
+                            api_buffer,
+                            api_is_text,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 
 // Section: related_funcs
 
@@ -1672,6 +1768,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OxWebSocketHandle>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
@@ -1722,6 +1821,16 @@ impl SseDecode for RustAutoOpaqueMoi<LargeBody> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_explicit_decode(inner);
+    }
+}
+
+impl SseDecode for RustAutoOpaqueMoi<NativeBuffer> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_explicit_decode(inner);
     }
@@ -1802,6 +1911,16 @@ impl SseDecode for LargeBody {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for NativeBuffer {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -1943,6 +2062,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2171,17 +2300,21 @@ impl SseDecode for crate::api::http::HttpBody {
                 return crate::api::http::HttpBody::Bytes(var_field0);
             }
             2 => {
-                return crate::api::http::HttpBody::BytesStream;
+                let mut var_field0 = <RustAutoOpaqueMoi<NativeBuffer>>::sse_decode(deserializer);
+                return crate::api::http::HttpBody::Buffer(var_field0);
             }
             3 => {
+                return crate::api::http::HttpBody::BytesStream;
+            }
+            4 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
                 return crate::api::http::HttpBody::File(var_field0);
             }
-            4 => {
+            5 => {
                 let mut var_field0 = <Vec<(String, String)>>::sse_decode(deserializer);
                 return crate::api::http::HttpBody::Form(var_field0);
             }
-            5 => {
+            6 => {
                 let mut var_field0 = <crate::api::http::MultipartPayload>::sse_decode(deserializer);
                 return crate::api::http::HttpBody::Multipart(var_field0);
             }
@@ -2509,6 +2642,10 @@ impl SseDecode for crate::api::http::MultipartValue {
                 return crate::api::http::MultipartValue::Bytes(var_field0);
             }
             2 => {
+                let mut var_field0 = <RustAutoOpaqueMoi<NativeBuffer>>::sse_decode(deserializer);
+                return crate::api::http::MultipartValue::Buffer(var_field0);
+            }
+            3 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
                 return crate::api::http::MultipartValue::File(var_field0);
             }
@@ -3015,6 +3152,15 @@ impl SseDecode for (Dart2RustStreamSink, Dart2RustStreamReceiver) {
     }
 }
 
+impl SseDecode for (NativeBuffer, i64) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field0 = <NativeBuffer>::sse_decode(deserializer);
+        let mut var_field1 = <i64>::sse_decode(deserializer);
+        return (var_field0, var_field1);
+    }
+}
+
 impl SseDecode for (ResponseStreamHandle, ResponseStreamMonitor) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3268,27 +3414,33 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        13 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__download__download_file_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__init__init_app_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__http__make_http_request_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__http__make_http_request_receive_stream_impl(
+        14 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__download__download_file_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__init__init_app_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__http__make_http_request_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__http__make_http_request_receive_stream_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        21 => wire__crate__api__http__register_client_impl(port, ptr, rust_vec_len, data_len),
-        28 => {
+        22 => wire__crate__api__http__register_client_impl(port, ptr, rust_vec_len, data_len),
+        29 => {
             wire__crate__api__web_socket__web_socket_close_impl(port, ptr, rust_vec_len, data_len)
         }
-        29 => {
+        30 => {
             wire__crate__api__web_socket__web_socket_connect_impl(port, ptr, rust_vec_len, data_len)
         }
-        31 => {
+        32 => {
             wire__crate__api__web_socket__web_socket_listen_impl(port, ptr, rust_vec_len, data_len)
         }
-        33 => wire__crate__api__web_socket__web_socket_send_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__web_socket__web_socket_send_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__web_socket__web_socket_send_buffer_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
         _ => unreachable!(),
     }
 }
@@ -3307,31 +3459,34 @@ fn pde_ffi_dispatcher_sync_impl(
         }
         9 => wire__crate__api__isolate__create_isolate_handle_impl(ptr, rust_vec_len, data_len),
         10 => wire__crate__api__log__create_logger_id_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__response_stream__create_response_stream_impl(
+        11 => {
+            wire__crate__api__native_buffer__create_native_buffer_impl(ptr, rust_vec_len, data_len)
+        }
+        12 => wire__crate__api__response_stream__create_response_stream_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        12 => {
+        13 => {
             wire__crate__api__client__create_static_resolver_sync_impl(ptr, rust_vec_len, data_len)
         }
-        14 => {
+        15 => {
             wire__crate__api__progress__create_transfer_progress_impl(ptr, rust_vec_len, data_len)
         }
-        16 => wire__crate__api__cookie__get_cookies_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__progress__read_transfer_progress_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__http__register_client_sync_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__log__register_logger_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__response_stream__response_stream_consumed_impl(
+        17 => wire__crate__api__cookie__get_cookies_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__progress__read_transfer_progress_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__http__register_client_sync_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__log__register_logger_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__response_stream__response_stream_consumed_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => wire__crate__api__log__set_logger_level_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__http__take_large_body_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__web_socket__web_socket_abort_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__web_socket__web_socket_consumed_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__web_socket__web_socket_protocol_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__log__set_logger_level_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__http__take_large_body_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__web_socket__web_socket_abort_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__web_socket__web_socket_consumed_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__web_socket__web_socket_protocol_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3432,6 +3587,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<LargeBody>> for LargeBody {
     fn into_into_dart(self) -> FrbWrapper<LargeBody> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<NativeBuffer> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<NativeBuffer> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<NativeBuffer>> for NativeBuffer {
+    fn into_into_dart(self) -> FrbWrapper<NativeBuffer> {
         self.into()
     }
 }
@@ -3686,15 +3856,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::HttpBody {
             crate::api::http::HttpBody::Bytes(field0) => {
                 [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::http::HttpBody::BytesStream => [2.into_dart()].into_dart(),
-            crate::api::http::HttpBody::File(field0) => {
-                [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            crate::api::http::HttpBody::Buffer(field0) => {
+                [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::http::HttpBody::Form(field0) => {
+            crate::api::http::HttpBody::BytesStream => [3.into_dart()].into_dart(),
+            crate::api::http::HttpBody::File(field0) => {
                 [4.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::http::HttpBody::Multipart(field0) => {
+            crate::api::http::HttpBody::Form(field0) => {
                 [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::http::HttpBody::Multipart(field0) => {
+                [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -3953,8 +4126,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::MultipartValue {
             crate::api::http::MultipartValue::Bytes(field0) => {
                 [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::http::MultipartValue::File(field0) => {
+            crate::api::http::MultipartValue::Buffer(field0) => {
                 [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::http::MultipartValue::File(field0) => {
+                [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -4423,6 +4599,13 @@ impl SseEncode for RustAutoOpaqueMoi<LargeBody> {
     }
 }
 
+impl SseEncode for RustAutoOpaqueMoi<NativeBuffer> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_explicit_encode(self), serializer);
+    }
+}
+
 impl SseEncode for RustAutoOpaqueMoi<RequestClient> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4481,6 +4664,13 @@ impl SseEncode for LargeBody {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
+impl SseEncode for NativeBuffer {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
     }
 }
 
@@ -4620,6 +4810,17 @@ impl SseEncode
 
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4828,19 +5029,23 @@ impl SseEncode for crate::api::http::HttpBody {
                 <i32>::sse_encode(1, serializer);
                 <Vec<u8>>::sse_encode(field0, serializer);
             }
-            crate::api::http::HttpBody::BytesStream => {
+            crate::api::http::HttpBody::Buffer(field0) => {
                 <i32>::sse_encode(2, serializer);
+                <RustAutoOpaqueMoi<NativeBuffer>>::sse_encode(field0, serializer);
+            }
+            crate::api::http::HttpBody::BytesStream => {
+                <i32>::sse_encode(3, serializer);
             }
             crate::api::http::HttpBody::File(field0) => {
-                <i32>::sse_encode(3, serializer);
+                <i32>::sse_encode(4, serializer);
                 <String>::sse_encode(field0, serializer);
             }
             crate::api::http::HttpBody::Form(field0) => {
-                <i32>::sse_encode(4, serializer);
+                <i32>::sse_encode(5, serializer);
                 <Vec<(String, String)>>::sse_encode(field0, serializer);
             }
             crate::api::http::HttpBody::Multipart(field0) => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
                 <crate::api::http::MultipartPayload>::sse_encode(field0, serializer);
             }
             _ => {
@@ -5137,8 +5342,12 @@ impl SseEncode for crate::api::http::MultipartValue {
                 <i32>::sse_encode(1, serializer);
                 <Vec<u8>>::sse_encode(field0, serializer);
             }
-            crate::api::http::MultipartValue::File(field0) => {
+            crate::api::http::MultipartValue::Buffer(field0) => {
                 <i32>::sse_encode(2, serializer);
+                <RustAutoOpaqueMoi<NativeBuffer>>::sse_encode(field0, serializer);
+            }
+            crate::api::http::MultipartValue::File(field0) => {
+                <i32>::sse_encode(3, serializer);
                 <String>::sse_encode(field0, serializer);
             }
             _ => {
@@ -5579,6 +5788,14 @@ impl SseEncode for (Dart2RustStreamSink, Dart2RustStreamReceiver) {
     }
 }
 
+impl SseEncode for (NativeBuffer, i64) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <NativeBuffer>::sse_encode(self.0, serializer);
+        <i64>::sse_encode(self.1, serializer);
+    }
+}
+
 impl SseEncode for (ResponseStreamHandle, ResponseStreamMonitor) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5772,6 +5989,7 @@ mod io {
     use crate::api::client::*;
     use crate::api::http::*;
     use crate::api::isolate::*;
+    use crate::api::native_buffer::*;
     use crate::api::progress::*;
     use crate::api::response_stream::*;
     use crate::api::stream::*;
@@ -5872,6 +6090,20 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_oxhttp_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerNativeBuffer(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_oxhttp_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerNativeBuffer(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_oxhttp_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
         ptr: *const std::ffi::c_void,
     ) {
@@ -5956,6 +6188,7 @@ mod web {
     use crate::api::client::*;
     use crate::api::http::*;
     use crate::api::isolate::*;
+    use crate::api::native_buffer::*;
     use crate::api::progress::*;
     use crate::api::response_stream::*;
     use crate::api::stream::*;
@@ -6055,6 +6288,20 @@ mod web {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LargeBody>>::decrement_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerNativeBuffer(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>::increment_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerNativeBuffer(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<NativeBuffer>>::decrement_strong_count(ptr as _);
     }
 
     #[wasm_bindgen]
