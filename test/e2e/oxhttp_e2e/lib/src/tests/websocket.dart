@@ -29,12 +29,14 @@ void defineWebSocketTests(E2eContext e2e) {
         ClientSettings? settings,
         HttpHeaders? headers,
         List<String> protocols = const [],
+        Duration? pingInterval,
       }) async {
         final connection = await OxWebSocketConnection.connect(
           url(path),
           settings: settings ?? e2e.settings(transport),
           headers: headers,
           protocols: protocols,
+          pingInterval: pingInterval,
         );
         e2e.harness.addTearDown(() async {
           connection.abort();
@@ -60,6 +62,38 @@ void defineWebSocketTests(E2eContext e2e) {
           expect(handshake['headers'], contains(equals(['x-e2e', 'yes'])));
         },
       );
+
+      e2e.test('Should keep an idle connection open with pings', () async {
+        final connection = await connect(
+          '/ws',
+          pingInterval: const Duration(milliseconds: 500),
+        );
+        final messages = StreamIterator(connection.stream);
+        e2e.harness.addTearDown(messages.cancel);
+        expect(await messages.moveNext(), isTrue, reason: 'handshake info');
+        await Future<void>.delayed(const Duration(seconds: 2));
+        await connection.sendText('still open');
+        expect(await messages.moveNext(), isTrue);
+        expect((messages.current as OxWebSocketText).text, 'still open');
+      });
+
+      e2e.test('Should fail if the server does not answer a ping', () async {
+        final connection = await connect(
+          '/ws',
+          pingInterval: const Duration(seconds: 1),
+        );
+        final failure = expectLater(
+          connection.stream.skip(1),
+          emitsInOrder([
+            emitsError(_wsError(OxWebSocketErrorKind.timeout)),
+            emitsDone,
+          ]),
+        );
+        await connection.sendText('hang');
+        await failure;
+        expect(connection.closeCode, 1006);
+        expect(connection.error?.message, contains('did not answer'));
+      });
 
       e2e.test(
         'Should echo text, binary, empty and large messages in order',

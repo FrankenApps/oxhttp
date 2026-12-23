@@ -13,14 +13,17 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'web_socket.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `add`, `closed`, `command`, `connect`, `error`, `is_full`, `is_token`, `map_error`, `map_reqwest_error`, `new`, `run_session`, `valid_close_code`, `validate_handshake`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Session`, `Unread`
+// These functions are ignored because they are not marked as `pub`: `add`, `closed`, `command`, `connect`, `error`, `is_full`, `is_token`, `is_unanswered`, `map_error`, `map_reqwest_error`, `new`, `new`, `ping`, `restart`, `run_session`, `valid_close_code`, `validate_handshake`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Heartbeat`, `Session`, `Unread`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `drop`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
 ///
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
 /// redirects. Messages are only received after `web_socket_listen`.
+///
+/// A ping is sent every `ping_interval_ms`. If nothing at all is received until the next one
+/// is due, the connection fails with a timeout error. Without an interval, no pings are sent.
 Future<OxWebSocketHandle> webSocketConnect({
   required ClientSettings settings,
   required String url,
@@ -29,6 +32,7 @@ Future<OxWebSocketHandle> webSocketConnect({
   required int maxMessageSize,
   required int closeTimeoutMs,
   required int sendTimeoutMs,
+  int? pingIntervalMs,
   IsolateHandle? isolate,
 }) => RustLib.instance.api.crateApiWebSocketWebSocketConnect(
   settings: settings,
@@ -38,6 +42,7 @@ Future<OxWebSocketHandle> webSocketConnect({
   maxMessageSize: maxMessageSize,
   closeTimeoutMs: closeTimeoutMs,
   sendTimeoutMs: sendTimeoutMs,
+  pingIntervalMs: pingIntervalMs,
   isolate: isolate,
 );
 

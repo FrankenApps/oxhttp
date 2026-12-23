@@ -461,11 +461,26 @@ await connection.close(code: 1000, reason: 'Finished');
 
 Import `dart:typed_data` for `Uint8List`. Binary messages retain arbitrary bytes
 and snapshot the input buffer. Canceling the subscription aborts the transport.
-Ping/pong control frames are handled internally.
+Pings of the server are answered automatically.
+
+A connection can break without either side noticing, e.g. if the device changes networks or a router drops an idle
+connection. Set `pingInterval` to detect this and to keep idle connections open:
+
+```dart
+final connection = await OxWebSocketConnection.connect(
+  'wss://example.com/socket',
+  pingInterval: const Duration(seconds: 20),
+);
+```
+
+A ping is then sent every 20 seconds. If the server neither answers it nor sends anything else until the next one is
+due, the stream reports an `OxWebSocketException` of the kind `timeout` and ends, so that you can reconnect. Broken
+connections are therefore noticed after 20 to 40 seconds. A short interval costs battery on mobile devices and can
+fail on slow networks. By default, no pings are sent.
 
 The single-subscription stream buffers up to 64 MiB of messages that arrive early
 or while it is paused. Then nothing more is read, which makes the server wait, until
-messages are consumed or `close` is called. Meanwhile, pings are not answered and a
+messages are consumed or `close` is called. Meanwhile, pings are neither sent nor answered and a
 close by the server is not noticed, so the server may drop the connection. Always
 listen to the stream, even if you only send.
 

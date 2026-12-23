@@ -44,6 +44,7 @@ class OxCompatibleWebSocketChannel extends AdapterWebSocketChannel {
     int maxMessageSize = 16 * 1024 * 1024,
     Duration closeTimeout = const Duration(seconds: 5),
     Duration sendTimeout = const Duration(seconds: 30),
+    Duration? pingInterval,
   }) => OxCompatibleWebSocketChannel._(
     OxCompatibleWebSocket.connect(
       url,
@@ -53,6 +54,7 @@ class OxCompatibleWebSocketChannel extends AdapterWebSocketChannel {
       maxMessageSize: maxMessageSize,
       closeTimeout: closeTimeout,
       sendTimeout: sendTimeout,
+      pingInterval: pingInterval,
     ),
   );
 }
@@ -112,6 +114,7 @@ class OxCompatibleWebSocket implements WebSocket {
     int maxMessageSize = 16 * 1024 * 1024,
     Duration closeTimeout = const Duration(seconds: 5),
     Duration sendTimeout = const Duration(seconds: 30),
+    Duration? pingInterval,
   }) async {
     try {
       final connection = await OxWebSocketConnection.connect(
@@ -122,6 +125,7 @@ class OxCompatibleWebSocket implements WebSocket {
         maxMessageSize: maxMessageSize,
         closeTimeout: closeTimeout,
         sendTimeout: sendTimeout,
+        pingInterval: pingInterval,
       );
       return OxCompatibleWebSocket.of(connection);
     } on OxWebSocketException catch (e, st) {

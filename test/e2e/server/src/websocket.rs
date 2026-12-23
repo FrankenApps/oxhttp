@@ -2,7 +2,8 @@
 //!
 //! After the handshake the server sends one text message with the handshake
 //! request as JSON, then echoes every text and binary message. The text
-//! message `close:<code>:<reason>` makes the server close the connection.
+//! message `close:<code>:<reason>` makes the server close the connection, and `hang` makes
+//! it neither read nor send anything for a minute.
 
 use bytes::Bytes;
 use futures_util::{SinkExt, StreamExt};
@@ -15,6 +16,7 @@ use hyper::body::Incoming;
 use hyper_util::rt::TokioIo;
 use serde_json::json;
 use std::convert::Infallible;
+use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
 use tokio_tungstenite::tungstenite::protocol::frame::CloseFrame;
@@ -89,6 +91,10 @@ async fn serve<S: AsyncRead + AsyncWrite + Unpin>(io: S, hello: String) {
     // and ends the stream once the closing handshake is complete.
     while let Some(Ok(message)) = socket.next().await {
         let result = match message {
+            Message::Text(text) if text.as_str() == "hang" => {
+                tokio::time::sleep(Duration::from_secs(60)).await;
+                break;
+            }
             Message::Text(text) => match text.as_str().strip_prefix("close:") {
                 Some(command) => {
                     let (code, reason) = command.split_once(':').unwrap_or((command, ""));

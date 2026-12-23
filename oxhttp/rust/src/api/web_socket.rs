@@ -5,6 +5,7 @@ use flutter_rust_bridge::frb;
 use futures_util::{SinkExt, StreamExt};
 use reqwest::header::{self, HeaderName, HeaderValue};
 use tokio::sync::{mpsc, oneshot, watch};
+use tokio::time::Instant;
 use tokio_tungstenite::{tungstenite, WebSocketStream};
 use tokio_util::sync::CancellationToken;
 use tungstenite::{
@@ -18,7 +19,7 @@ use crate::{
     api::http::HttpVersionPref,
     api::isolate::{self, IsolateHandle},
     frb_generated::{RustAutoOpaque, StreamSink},
-    utils::logger,
+    utils::{last_read::LastRead, logger},
 };
 
 /// The number of bytes of unread messages at which the session stops reading.
@@ -100,7 +101,7 @@ fn map_error(e: tungstenite::Error) -> OxWebSocketError {
 }
 
 /// A WebSocket on top of the upgraded HTTP connection.
-type WebSocket = WebSocketStream<reqwest::Upgraded>;
+type WebSocket = WebSocketStream<LastRead<reqwest::Upgraded>>;
 
 /// A complete WebSocket data message.
 #[derive(Clone, Debug)]
@@ -178,6 +179,47 @@ impl Unread {
     }
 }
 
+/// Schedules pings and notices when the peer stops answering them.
+struct Heartbeat {
+    /// The time between two pings; `None` sends no pings.
+    interval: Option<Duration>,
+    /// When the next ping is due.
+    next: Instant,
+    /// When the last ping was sent, if the peer has to answer it before the next one.
+    pinged: Option<Instant>,
+}
+
+impl Heartbeat {
+    /// Creates a heartbeat whose first ping is due after `interval`.
+    fn new(interval: Option<Duration>) -> Self {
+        let mut heartbeat = Self {
+            interval,
+            next: Instant::now(),
+            pinged: None,
+        };
+        heartbeat.restart();
+        heartbeat
+    }
+
+    /// Waits a whole interval before the next ping and forgets the last one.
+    fn restart(&mut self) {
+        self.next = Instant::now() + self.interval.unwrap_or_default();
+        self.pinged = None;
+    }
+
+    /// Records that a ping is being sent.
+    fn ping(&mut self) {
+        self.restart();
+        self.pinged = Some(Instant::now());
+    }
+
+    /// Whether a peer that was last heard at `last_read` did not answer the last ping.
+    // Any bytes count: the pong may have to wait behind a large message.
+    fn is_unanswered(&self, last_read: Instant) -> bool {
+        self.pinged.is_some_and(|pinged| last_read < pinged)
+    }
+}
+
 /// The state owned by the session task.
 struct Session {
     /// The connection.
@@ -186,6 +228,8 @@ struct Session {
     commands: mpsc::Receiver<Command>,
     /// The messages Dart still has to consume.
     unread: Unread,
+    /// The pings to the peer.
+    heartbeat: Heartbeat,
 }
 
 /// An open WebSocket connection, referenced from Dart.
@@ -220,6 +264,9 @@ impl Drop for OxWebSocketHandle {
 ///
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
 /// redirects. Messages are only received after `web_socket_listen`.
+///
+/// A ping is sent every `ping_interval_ms`. If nothing at all is received until the next one
+/// is due, the connection fails with a timeout error. Without an interval, no pings are sent.
 #[allow(clippy::too_many_arguments)]
 pub async fn web_socket_connect(
     settings: ClientSettings,
@@ -229,6 +276,7 @@ pub async fn web_socket_connect(
     max_message_size: u32,
     close_timeout_ms: u32,
     send_timeout_ms: u32,
+    ping_interval_ms: Option<u32>,
     isolate: Option<RustAutoOpaque<IsolateHandle>>,
 ) -> Result<OxWebSocketHandle, OxWebSocketError> {
     let isolate_exited = isolate::exit_token(isolate);
@@ -245,6 +293,7 @@ pub async fn web_socket_connect(
                 max_message_size,
                 close_timeout_ms,
                 send_timeout_ms,
+                ping_interval_ms,
             ) => result,
         };
         match &result {
@@ -257,6 +306,7 @@ pub async fn web_socket_connect(
 }
 
 /// Opens the connection for `web_socket_connect`.
+#[allow(clippy::too_many_arguments)]
 async fn connect(
     mut settings: ClientSettings,
     url: &str,
@@ -265,6 +315,7 @@ async fn connect(
     max_message_size: u32,
     close_timeout_ms: u32,
     send_timeout_ms: u32,
+    ping_interval_ms: Option<u32>,
 ) -> Result<OxWebSocketHandle, OxWebSocketError> {
     let logger_id = settings.logger_id;
     let mut parsed = reqwest::Url::parse(url)
@@ -280,10 +331,14 @@ async fn connect(
             "Expected a ws:// or wss:// URL without credentials or fragment",
         ));
     }
-    if max_message_size == 0 || close_timeout_ms == 0 || send_timeout_ms == 0 {
+    if max_message_size == 0
+        || close_timeout_ms == 0
+        || send_timeout_ms == 0
+        || ping_interval_ms == Some(0)
+    {
         return Err(error(
             OxWebSocketErrorKind::Configuration,
-            "Limits and timeouts must be positive",
+            "Limits, timeouts and the ping interval must be positive",
         ));
     }
     for (i, protocol) in protocols.iter().enumerate() {
@@ -351,7 +406,8 @@ async fn connect(
     let config = WebSocketConfig::default()
         .max_message_size(Some(max_message_size as usize))
         .max_frame_size(Some(max_message_size as usize));
-    let socket = WebSocketStream::from_raw_socket(upgraded, Role::Client, Some(config)).await;
+    let socket =
+        WebSocketStream::from_raw_socket(LastRead::new(upgraded), Role::Client, Some(config)).await;
     let (commands, receiver) = mpsc::channel(32);
     let (consumed, consumed_receiver) = watch::channel(0);
     Ok(OxWebSocketHandle {
@@ -359,6 +415,9 @@ async fn connect(
             socket,
             commands: receiver,
             unread: Unread::new(consumed_receiver),
+            heartbeat: Heartbeat::new(
+                ping_interval_ms.map(|interval| Duration::from_millis(interval.into())),
+            ),
         })),
         commands,
         consumed,
@@ -481,13 +540,18 @@ async fn run_session(
     mut emit: impl FnMut(OxWebSocketEvent) -> bool,
 ) {
     let mut close_deadline = None;
+    session.heartbeat.restart();
     let operation = async {
         loop {
-            let deadline = close_deadline
-                .unwrap_or_else(|| tokio::time::Instant::now() + Duration::from_secs(86400));
+            let deadline =
+                close_deadline.unwrap_or_else(|| Instant::now() + Duration::from_secs(86400));
             // While closing, the peer's close frame may follow messages that nobody reads anymore.
             let full = close_deadline.is_none() && session.unread.is_full();
+            let ping = close_deadline.is_none() && !full && session.heartbeat.interval.is_some();
             tokio::select! {
+                // Read before checking for an answer to the last ping: it may have arrived while
+                // a message was sent or the app was suspended.
+                biased;
                 _ = tokio::time::sleep_until(deadline), if close_deadline.is_some() => {
                     return Err(error(OxWebSocketErrorKind::Timeout, "WebSocket close handshake timed out"));
                 }
@@ -498,7 +562,7 @@ async fn run_session(
                         continue;
                     }
                     if matches!(command.message, Message::Close(_)) {
-                        close_deadline = Some(tokio::time::Instant::now() + close_timeout);
+                        close_deadline = Some(Instant::now() + close_timeout);
                     }
                     let timeout = if close_deadline.is_some() { close_timeout.min(send_timeout) } else { send_timeout };
                     let result = tokio::time::timeout(timeout, session.socket.send(command.message)).await
@@ -510,6 +574,8 @@ async fn run_session(
                 changed = session.unread.consumed.changed(), if full => {
                     // Fails only if the handle was dropped, which aborts the session anyway.
                     if changed.is_err() { return Ok(()) }
+                    // The peer's answer could not be read in the meantime.
+                    session.heartbeat.restart();
                 }
                 message = session.socket.next(), if !full => {
                     match message {
@@ -543,6 +609,14 @@ async fn run_session(
                         Some(Err(e)) => return Err(map_error(e)),
                         None => return Err(error(OxWebSocketErrorKind::Connection, "WebSocket ended without a close frame")),
                     }
+                }
+                _ = tokio::time::sleep_until(session.heartbeat.next), if ping => {
+                    if session.heartbeat.is_unanswered(session.socket.get_ref().last_read()) {
+                        return Err(error(OxWebSocketErrorKind::Timeout, "The server did not answer a WebSocket ping"));
+                    }
+                    session.heartbeat.ping();
+                    tokio::time::timeout(send_timeout, session.socket.send(Message::Ping(Default::default()))).await
+                        .map_err(|_| error(OxWebSocketErrorKind::Timeout, "WebSocket ping timed out"))?.map_err(map_error)?;
                 }
             }
         }
@@ -635,6 +709,7 @@ pub fn web_socket_abort(handle: &OxWebSocketHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
     use std::net::{TcpListener, TcpStream};
     use tungstenite::{
         protocol::frame::{
@@ -651,6 +726,14 @@ mod tests {
     async fn server(
         handler: impl FnOnce(tungstenite::WebSocket<TcpStream>) + Send + 'static,
     ) -> (OxWebSocketHandle, tokio::task::JoinHandle<()>) {
+        server_with_pings(None, handler).await
+    }
+
+    /// Like [`server`], but the client sends pings every `ping_interval_ms`.
+    async fn server_with_pings(
+        ping_interval_ms: Option<u32>,
+        handler: impl FnOnce(tungstenite::WebSocket<TcpStream>) + Send + 'static,
+    ) -> (OxWebSocketHandle, tokio::task::JoinHandle<()>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("ws://{}", listener.local_addr().unwrap());
         let task = tokio::task::spawn_blocking(move || {
@@ -662,9 +745,19 @@ mod tests {
             proxy_settings: Some(crate::api::client::ProxySettings::NoProxy),
             ..ClientSettings::default()
         };
-        let handle = web_socket_connect(settings, url, vec![], vec![], 1024, 100, 1000, None)
-            .await
-            .unwrap();
+        let handle = web_socket_connect(
+            settings,
+            url,
+            vec![],
+            vec![],
+            1024,
+            100,
+            1000,
+            ping_interval_ms,
+            None,
+        )
+        .await
+        .unwrap();
         (handle, task)
     }
 
@@ -792,6 +885,108 @@ mod tests {
         web_socket_abort(&handle);
         assert!(events.recv().await.is_none());
         task.await.unwrap();
+        server.await.unwrap();
+    }
+
+    /// Asserts that the session ends because a ping was not answered.
+    async fn assert_unanswered_ping(events: &mut mpsc::UnboundedReceiver<OxWebSocketEvent>) {
+        let event = tokio::time::timeout(HANG_TIMEOUT, events.recv()).await;
+        assert!(matches!(
+            event,
+            Ok(Some(OxWebSocketEvent::Error(OxWebSocketError {
+                kind: OxWebSocketErrorKind::Timeout,
+                message,
+                ..
+            }))) if message.contains("did not answer")
+        ));
+        assert!(events.recv().await.is_none());
+    }
+
+    #[tokio::test]
+    async fn sends_pings_until_the_connection_is_closed() {
+        let (handle, server) = server_with_pings(Some(50), |mut socket| {
+            for _ in 0..5 {
+                // Reading the next message sends the queued pong.
+                assert!(matches!(socket.read().unwrap(), FrameMessage::Ping(_)));
+            }
+            socket.close(None).unwrap();
+            while !matches!(socket.read().unwrap(), FrameMessage::Close(_)) {}
+        })
+        .await;
+        let (mut events, task) = listen(&handle);
+        assert!(matches!(
+            events.recv().await,
+            Some(OxWebSocketEvent::Closed { code: 1005, .. })
+        ));
+        task.await.unwrap();
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn fails_if_a_ping_is_not_answered() {
+        let (release, released) = std::sync::mpsc::channel();
+        let (handle, server) = server_with_pings(Some(100), move |_socket| {
+            released.recv_timeout(HANG_TIMEOUT).unwrap();
+        })
+        .await;
+        let (mut events, task) = listen(&handle);
+        assert_unanswered_ping(&mut events).await;
+        task.await.unwrap();
+        release.send(()).unwrap();
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn takes_parts_of_a_message_as_an_answer() {
+        let (handle, server) = server_with_pings(Some(200), |mut socket| {
+            // An unmasked binary frame of 20 bytes, sent for longer than two intervals.
+            let stream = socket.get_mut();
+            stream.write_all(&[0x82, 20]).unwrap();
+            for i in 0..20 {
+                std::thread::sleep(Duration::from_millis(50));
+                stream.write_all(&[i]).unwrap();
+            }
+            while !matches!(socket.read().unwrap(), FrameMessage::Text(_)) {}
+        })
+        .await;
+        let (mut events, task) = listen(&handle);
+        assert!(matches!(
+            events.recv().await,
+            Some(OxWebSocketEvent::Message(OxWebSocketMessage::Binary(bytes))) if bytes.len() == 20
+        ));
+        web_socket_send(&handle, OxWebSocketMessage::Text("done".into()))
+            .await
+            .unwrap();
+        server.await.unwrap();
+        web_socket_abort(&handle);
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn expects_no_answer_to_pings_while_messages_are_unread() {
+        let (release, released) = std::sync::mpsc::channel();
+        let (handle, server) = server_with_pings(Some(100), move |mut socket| {
+            for _ in 0..3 {
+                socket.send(FrameMessage::text("unread")).unwrap();
+            }
+            released.recv_timeout(HANG_TIMEOUT).unwrap();
+        })
+        .await;
+        limit_unread(&handle, 2, 6);
+        let (mut events, task) = listen(&handle);
+
+        receive_exactly(&mut events, 2).await;
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(events.try_recv().is_err());
+        web_socket_consumed(&handle, 2);
+        assert!(matches!(
+            events.recv().await,
+            Some(OxWebSocketEvent::Message(_))
+        ));
+        // Now that messages are read again, the server is found to be unresponsive.
+        assert_unanswered_ping(&mut events).await;
+        task.await.unwrap();
+        release.send(()).unwrap();
         server.await.unwrap();
     }
 

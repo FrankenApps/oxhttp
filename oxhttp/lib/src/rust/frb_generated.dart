@@ -193,6 +193,7 @@ abstract class RustLibApi extends BaseApi {
     required int maxMessageSize,
     required int closeTimeoutMs,
     required int sendTimeoutMs,
+    int? pingIntervalMs,
     IsolateHandle? isolate,
   });
 
@@ -1155,6 +1156,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required int maxMessageSize,
     required int closeTimeoutMs,
     required int sendTimeoutMs,
+    int? pingIntervalMs,
     IsolateHandle? isolate,
   }) {
     return handler.executeNormal(
@@ -1168,6 +1170,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_u_32(maxMessageSize, serializer);
           sse_encode_u_32(closeTimeoutMs, serializer);
           sse_encode_u_32(sendTimeoutMs, serializer);
+          sse_encode_opt_box_autoadd_u_32(pingIntervalMs, serializer);
           sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(
             isolate,
             serializer,
@@ -1193,6 +1196,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           maxMessageSize,
           closeTimeoutMs,
           sendTimeoutMs,
+          pingIntervalMs,
           isolate,
         ],
         apiImpl: this,
@@ -1211,6 +1215,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "maxMessageSize",
           "closeTimeoutMs",
           "sendTimeoutMs",
+          "pingIntervalMs",
           "isolate",
         ],
       );

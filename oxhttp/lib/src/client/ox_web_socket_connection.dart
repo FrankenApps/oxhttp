@@ -21,7 +21,8 @@ const _consumedLengthBatch = 1024 * 1024;
 ///
 /// Uses HTTP/1.1 with the HTTP client's TLS, proxy and DNS configuration.
 /// Redirects are rejected. HTTP interceptors, retries and connection pools are
-/// not shared. Ping frames are answered automatically.
+/// not shared. Ping frames are answered automatically, and sent if [connect] is
+/// called with a `pingInterval`.
 class OxWebSocketConnection {
   /// The Rust connection.
   final rust.OxWebSocketHandle _handle;
@@ -75,8 +76,8 @@ class OxWebSocketConnection {
   ///
   /// Up to 64 MiB of messages arriving before listening or while paused are
   /// buffered. Then nothing more is read, which slows down the server, until
-  /// messages are consumed or [close] is called. Meanwhile, pings are not
-  /// answered and it is not noticed if the server closes the connection.
+  /// messages are consumed or [close] is called. Meanwhile, pings are neither
+  /// sent nor answered and it is not noticed if the server closes the connection.
   late final Stream<OxWebSocketMessage> stream = _controller.stream.map((
     message,
   ) {
@@ -168,6 +169,11 @@ class OxWebSocketConnection {
   /// [closeTimeout] bounds the close handshake; [sendTimeout] bounds each write.
   /// [maxMessageSize] limits incoming frames and assembled messages in bytes.
   /// If [protocols] is nonempty, the server must select one of them.
+  ///
+  /// If [pingInterval] is set, a ping is sent that often. If the server neither
+  /// answers it nor sends anything else until the next one is due, the connection
+  /// fails with [OxWebSocketErrorKind.timeout]. Without it, a connection that
+  /// breaks silently is only noticed when sending fails, if at all.
   static Future<OxWebSocketConnection> connect(
     String url, {
     ClientSettings settings = const ClientSettings(),
@@ -176,10 +182,14 @@ class OxWebSocketConnection {
     int maxMessageSize = 16 * 1024 * 1024,
     Duration closeTimeout = const Duration(seconds: 5),
     Duration sendTimeout = const Duration(seconds: 30),
+    Duration? pingInterval,
   }) async {
     _checkLimit(maxMessageSize, 'maxMessageSize');
     _checkLimit(closeTimeout.inMilliseconds, 'closeTimeout');
     _checkLimit(sendTimeout.inMilliseconds, 'sendTimeout');
+    if (pingInterval != null) {
+      _checkLimit(pingInterval.inMilliseconds, 'pingInterval');
+    }
     final headerList = switch (headers) {
       null => <(String, String)>[],
       HttpHeaderMap(:final map) => [
@@ -199,6 +209,7 @@ class OxWebSocketConnection {
         maxMessageSize: maxMessageSize,
         closeTimeoutMs: closeTimeout.inMilliseconds,
         sendTimeoutMs: sendTimeout.inMilliseconds,
+        pingIntervalMs: pingInterval?.inMilliseconds,
         isolate: isolateHandle,
       );
       return OxWebSocketConnection._(handle);
