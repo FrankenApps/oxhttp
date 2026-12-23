@@ -6,6 +6,7 @@ import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
+import 'package:oxhttp/src/util/redirects.dart';
 
 /// An HTTP client that is compatible with the `http` package.
 /// This minimizes the changes needed to switch from `http` to `oxhttp`
@@ -17,6 +18,10 @@ import 'package:oxhttp/src/model/settings.dart';
 /// - body of type [Map] is implicitly interpreted as `x-www-form-urlencoded`
 ///   that is only documented in StackOverflow (as of writing this).
 /// - no out-of-the-box support for multipart requests
+///
+/// [BaseRequest.followRedirects] and [BaseRequest.maxRedirects] are respected, with
+/// two exceptions if [ClientSettings.redirectSettings] is set: it replaces the
+/// default of 5 redirects, and [RedirectSettings.none] applies to every request.
 ///
 /// Bodies of [StreamedRequest]s and [MultipartRequest]s are streamed instead of
 /// being buffered in memory. As a stream can only be read once, such requests
@@ -81,6 +86,11 @@ class OxHttpCompatibleClient with BaseClient {
         headers: HttpHeaders.rawMap(request.headers),
         body: body,
         abortTrigger: abortTrigger,
+        redirectSettings: adapterRedirectSettings(
+          followRedirects: request.followRedirects,
+          maxRedirects: request.maxRedirects,
+          clientSettings: client.settings.redirectSettings,
+        ),
       );
 
       final responseHeaderMap = response.headerMapList.map(
@@ -114,7 +124,7 @@ class OxHttpCompatibleClient with BaseClient {
         },
         request: request,
         headers: responseHeaderMap,
-        isRedirect: false,
+        isRedirect: isRedirectResponse(request.method, response.statusCode),
         // Unknown: the connection pool is not exposed.
         persistentConnection: true,
         reasonPhrase: null,

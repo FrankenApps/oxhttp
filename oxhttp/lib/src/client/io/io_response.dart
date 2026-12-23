@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:meta/meta.dart';
-import 'package:oxhttp/oxhttp.dart' as oxhttp;
 import 'package:oxhttp/src/client/io/io_headers.dart';
 import 'package:oxhttp/src/model/response.dart';
+import 'package:oxhttp/src/util/redirects.dart';
 
 /// A `dart:io` response backed by a streamed response.
 @internal
@@ -50,19 +50,8 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
 
   /// Whether the status code is a redirect for the request method.
   @override
-  bool get isRedirect {
-    if (_response.request.method == oxhttp.HttpMethod.get ||
-        _response.request.method == oxhttp.HttpMethod.head) {
-      return statusCode == HttpStatus.movedPermanently ||
-          statusCode == HttpStatus.permanentRedirect ||
-          statusCode == HttpStatus.found ||
-          statusCode == HttpStatus.seeOther ||
-          statusCode == HttpStatus.temporaryRedirect;
-    } else if (_response.request.method == oxhttp.HttpMethod.post) {
-      return statusCode == HttpStatus.seeOther;
-    }
-    return false;
-  }
+  bool get isRedirect =>
+      isRedirectResponse(_response.request.method.value, statusCode);
 
   @override
   StreamSubscription<List<int>> listen(

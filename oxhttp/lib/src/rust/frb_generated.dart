@@ -2614,8 +2614,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OxHttpRequest dco_decode_ox_http_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return OxHttpRequest(
       method: dco_decode_http_method(arr[0]),
       url: dco_decode_String(arr[1]),
@@ -2626,9 +2626,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
             arr[5],
           ),
+      redirectSettings: dco_decode_opt_box_autoadd_redirect_settings(arr[6]),
       isolate:
           dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(
-            arr[6],
+            arr[7],
           ),
     );
   }
@@ -4291,6 +4292,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
           deserializer,
         );
+    var var_redirectSettings = sse_decode_opt_box_autoadd_redirect_settings(
+      deserializer,
+    );
     var var_isolate =
         sse_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(
           deserializer,
@@ -4302,6 +4306,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       headers: var_headers,
       body: var_body,
       bodyStream: var_bodyStream,
+      redirectSettings: var_redirectSettings,
       isolate: var_isolate,
     );
   }
@@ -6094,6 +6099,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_http_body(self.body, serializer);
     sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver(
       self.bodyStream,
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_redirect_settings(
+      self.redirectSettings,
       serializer,
     );
     sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(

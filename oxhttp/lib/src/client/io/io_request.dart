@@ -8,6 +8,7 @@ import 'package:oxhttp/src/client/io/io_response.dart';
 import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
+import 'package:oxhttp/src/util/redirects.dart';
 
 /// A `dart:io` request that is sent as a streamed request on the first write
 /// or on [close].
@@ -69,6 +70,11 @@ class OxHttpIoRequest implements HttpClientRequest {
           ? HttpBody.stream(_controller.stream.map(_onChunkRead))
           : null,
       abortTrigger: _abort.future,
+      redirectSettings: adapterRedirectSettings(
+        followRedirects: followRedirects,
+        maxRedirects: maxRedirects,
+        clientSettings: client.settings.redirectSettings,
+      ),
     );
 
     // [close] reports a failure, which must not surface as unhandled before.
@@ -123,13 +129,15 @@ class OxHttpIoRequest implements HttpClientRequest {
   @override
   late Encoding encoding;
 
-  /// Ignored: redirects follow `ClientSettings.redirectSettings`.
+  /// Whether to follow redirects, unless disabled by `ClientSettings.redirectSettings`.
+  /// Must be set before the first write.
   @override
   bool followRedirects = true;
 
-  /// Ignored: redirects follow `ClientSettings.redirectSettings`.
+  /// The maximum number of redirects to follow. If `ClientSettings.redirectSettings` is
+  /// set, it replaces the default. Must be set before the first write.
   @override
-  int maxRedirects = 10;
+  int maxRedirects = defaultMaxRedirects;
 
   /// Ignored: connections are pooled by the Rust client.
   @override

@@ -2674,6 +2674,8 @@ impl SseDecode for crate::api::http::OxHttpRequest {
         let mut var_headers = <Option<crate::api::http::HttpHeaders>>::sse_decode(deserializer);
         let mut var_body = <Option<crate::api::http::HttpBody>>::sse_decode(deserializer);
         let mut var_bodyStream = <Option<Dart2RustStreamReceiver>>::sse_decode(deserializer);
+        let mut var_redirectSettings =
+            <Option<crate::api::client::RedirectSettings>>::sse_decode(deserializer);
         let mut var_isolate = <Option<RustAutoOpaqueMoi<IsolateHandle>>>::sse_decode(deserializer);
         return crate::api::http::OxHttpRequest {
             method: var_method,
@@ -2682,6 +2684,7 @@ impl SseDecode for crate::api::http::OxHttpRequest {
             headers: var_headers,
             body: var_body,
             body_stream: var_bodyStream,
+            redirect_settings: var_redirectSettings,
             isolate: var_isolate,
         };
     }
@@ -3777,6 +3780,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::OxHttpRequest {
             self.headers.into_into_dart().into_dart(),
             self.body.into_into_dart().into_dart(),
             self.body_stream.into_into_dart().into_dart(),
+            self.redirect_settings.into_into_dart().into_dart(),
             self.isolate.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -5126,6 +5130,10 @@ impl SseEncode for crate::api::http::OxHttpRequest {
         <Option<crate::api::http::HttpHeaders>>::sse_encode(self.headers, serializer);
         <Option<crate::api::http::HttpBody>>::sse_encode(self.body, serializer);
         <Option<Dart2RustStreamReceiver>>::sse_encode(self.body_stream, serializer);
+        <Option<crate::api::client::RedirectSettings>>::sse_encode(
+            self.redirect_settings,
+            serializer,
+        );
         <Option<RustAutoOpaqueMoi<IsolateHandle>>>::sse_encode(self.isolate, serializer);
     }
 }

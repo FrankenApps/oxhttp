@@ -94,6 +94,7 @@ void main() {
           headers: any(named: 'headers'),
           body: captureAny(named: 'body'),
           abortTrigger: any(named: 'abortTrigger'),
+          redirectSettings: any(named: 'redirectSettings'),
         ),
       ).captured;
       return (captured[0] as String, captured[1] as HttpBody?);
@@ -108,6 +109,7 @@ void main() {
           headers: captureAny(named: 'headers'),
           body: any(named: 'body'),
           abortTrigger: any(named: 'abortTrigger'),
+          redirectSettings: any(named: 'redirectSettings'),
         ),
       ).captured.single;
       return (headers as HttpHeaderList).list;
@@ -213,6 +215,7 @@ void main() {
                   headers: any(named: 'headers'),
                   body: any(named: 'body'),
                   abortTrigger: captureAny(named: 'abortTrigger'),
+                  redirectSettings: any(named: 'redirectSettings'),
                 ),
               ).captured.single
               as Future<void>;
