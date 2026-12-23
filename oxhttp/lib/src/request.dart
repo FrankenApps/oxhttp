@@ -593,8 +593,15 @@ extension on HttpBody {
   return (head.future, stream);
 }
 
+/// The number of received bytes that are reported to Rust at once: reporting each
+/// chunk is slower. Must be less than the `WINDOW` in `response_stream.rs`.
+const _consumedBatch = 256 * 1024;
+
 /// Returns the response body received through [stream] from Rust, with its errors
 /// mapped to [OxHttpException]s.
+///
+/// Reports received chunks to [handle], so Rust stops reading while the listener
+/// is paused.
 ///
 /// Releases [handle] when the subscription ends or is cancelled. The returned
 /// stream also keeps it alive: once the response is garbage collected without
@@ -608,8 +615,18 @@ Stream<Uint8List> _createBodyStream({
 }) {
   final controller = StreamController<Uint8List>(sync: true);
   controller.onListen = () {
+    var consumed = 0;
     final subscription = stream.listen(
       (chunk) {
+        consumed += chunk.length;
+        if (consumed >= _consumedBatch) {
+          // Before passing the chunk on, which can cancel and release the handle.
+          rust_response_stream.responseStreamConsumed(
+            handle: handle,
+            bytes: consumed,
+          );
+          consumed = 0;
+        }
         onData?.call(chunk);
         controller.add(chunk);
       },

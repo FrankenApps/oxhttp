@@ -140,6 +140,57 @@ void defineCancellationTests(E2eContext e2e) {
       });
 
       e2e.test(
+        'Should stop reading while the body subscription is paused',
+        () async {
+          const chunks = 1024;
+          const chunkBytes = 32 * 1024;
+          final client = await e2e.client(transport);
+          final id = uniqueId(transport);
+          final response = await client.getStream(
+            e2e.url(transport, '/stream'),
+            query: {
+              'id': id,
+              'chunks': '$chunks',
+              'interval_ms': '0',
+              'chunk_bytes': '$chunkBytes',
+            },
+          );
+
+          /// Returns the number of chunks the server has sent.
+          Future<int> chunksSent() async {
+            // Over the same connection, which the paused body must not block.
+            final stats = await client.get(
+              e2e.url(transport, '/stream-stats'),
+              query: {'id': id},
+            );
+            return (stats.bodyToJson as Map<String, Object?>)['chunksSent']!
+                as int;
+          }
+
+          var received = 0;
+          final done = Completer<void>();
+          final subscription = response.body.listen(
+            (chunk) => received += chunk.length,
+            onDone: done.complete,
+          );
+          subscription.pause();
+
+          var previous = -1;
+          var sent = await chunksSent();
+          while (sent != previous) {
+            previous = sent;
+            await Future<void>.delayed(const Duration(milliseconds: 300));
+            sent = await chunksSent();
+          }
+          expect(sent, lessThan(chunks));
+
+          subscription.resume();
+          await done.future;
+          expect(received, chunks * chunkBytes);
+        },
+      );
+
+      e2e.test(
         'Should cancel running requests when the client is disposed',
         () async {
           final client = await OxHttpClient.create(

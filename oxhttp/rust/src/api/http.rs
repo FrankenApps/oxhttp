@@ -362,6 +362,7 @@ pub async fn make_http_request_receive_stream(
 ) {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
     let isolate_exited = isolate::exit_token(request.isolate.take());
+    let stream_released = stream_monitor.release_token();
     let cancel_tokens = build_cancel_tokens(client.clone(), cancel_token).await;
 
     logger::scope(logger_id, async move {
@@ -371,7 +372,7 @@ pub async fn make_http_request_receive_stream(
             // Nobody is left to notify, and the callbacks would never complete.
             _ = isolate_exited.cancelled() => {},
             // Waiting for the next chunk to fail instead would keep an idle connection open.
-            _ = stream_monitor.released() => {},
+            _ = stream_released.cancelled() => {},
             _ = cancel_tokens.request_cancel_token.cancelled() => {
                 let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
                 on_error(OxHttpError::OxHttpCancelError).await;
@@ -386,6 +387,7 @@ pub async fn make_http_request_receive_stream(
                 request,
                 expect_error_body,
                 stream_sink.clone(),
+                stream_monitor,
                 on_response,
                 &on_error,
             ) => {},
@@ -394,13 +396,16 @@ pub async fn make_http_request_receive_stream(
     .await
 }
 
-/// Sends a request, reports its head and forwards the body chunks to `stream_sink`.
+/// Sends a request, reports its head and forwards the body chunks to `stream_sink`, no
+/// faster than `stream_monitor` reports them as received.
+#[allow(clippy::too_many_arguments)]
 async fn make_http_request_receive_stream_inner(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
     request: OxHttpRequest,
     expect_error_body: Option<HttpExpectBody>,
     stream_sink: StreamSink<Vec<u8>, DcoCodec>,
+    mut stream_monitor: ResponseStreamMonitor,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: &impl Fn(OxHttpError) -> DartFnFuture<()>,
 ) {
@@ -427,7 +432,12 @@ async fn make_http_request_receive_stream_inner(
 
     let mut stream = response.bytes_stream();
 
-    while let Some(chunk) = stream.next().await {
+    loop {
+        // The sink never blocks: without waiting, a slow listener would fill the memory.
+        stream_monitor.ready().await;
+        let Some(chunk) = stream.next().await else {
+            return;
+        };
         let chunk = match chunk.map_err(body_error) {
             Ok(chunk) => chunk,
             Err(e) => {
@@ -440,6 +450,7 @@ async fn make_http_request_receive_stream_inner(
             }
         };
 
+        stream_monitor.add_sent(chunk.len());
         let result = stream_sink.add(chunk.to_vec()).inspect_err(|e| {
             let _ = stream_sink.add_error(anyhow::anyhow!(e.to_string()));
         });
