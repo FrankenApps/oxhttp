@@ -16,6 +16,8 @@ import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
 import 'package:oxhttp/src/rust/api/error.dart' as rust_error;
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
+import 'package:oxhttp/src/rust/api/response_stream.dart'
+    as rust_response_stream;
 import 'package:oxhttp/src/rust/api/stream.dart' as rust_stream;
 import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 import 'package:oxhttp/src/util/byte_stream_converter.dart';
@@ -168,30 +170,22 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
     final cancelToken = _createCancelToken(request.abortTrigger);
 
     if (expectBody == HttpExpectBody.stream) {
-      final responseCompleter = Completer<rust.HttpResponse>();
-      Stream<Uint8List> stream = rust.makeHttpRequestReceiveStream(
-        client: request.client?.ref,
-        settings: _rustSettings(request),
-        request: rustRequest,
+      final (streamHandle, streamMonitor) = rust_response_stream
+          .createResponseStream();
+      final (head, rustStream) = _sendForStream(
+        request: request,
+        rustRequest: rustRequest,
         expectErrorBody: convertBackToBytes ? rust.HttpExpectBody.bytes : null,
-        onResponse: (r) {
-          if (!responseCompleter.isCompleted) {
-            responseCompleter.complete(r);
-          }
-        },
-        onError: (e) {
-          if (!responseCompleter.isCompleted) {
-            responseCompleter.completeError(e);
-          }
-        },
         cancelToken: cancelToken,
+        streamMonitor: streamMonitor,
       );
 
-      final rustResponse = await responseCompleter.future;
+      final rustResponse = await head;
       final profileByteStream = profile == null || convertBackToBytes
           ? null
           : ByteStreamSubscription();
 
+      final Stream<Uint8List> stream;
       if (receiveNotifier != null) {
         final contentLengthStr =
             rustResponse.headers
@@ -203,30 +197,28 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         // Type promotion of [receiveNotifier] does not reach into the closures.
         final receiveNotifierNotNull = receiveNotifier;
 
-        stream = stream.transform(
-          _createStreamTransformer(
-            request: request,
-            onData: (chunk) {
-              receiveNotifierNotNull.notify(chunk.length, contentLength);
-              profileByteStream?.addBytes(chunk);
-            },
-            onDone: () {
-              if (contentLength != -1) {
-                receiveNotifierNotNull.notifyDone(contentLength);
-              }
-              profileByteStream?.close();
-            },
-          ),
+        stream = _createBodyStream(
+          request: request,
+          stream: rustStream,
+          handle: streamHandle,
+          onData: (chunk) {
+            receiveNotifierNotNull.notify(chunk.length, contentLength);
+            profileByteStream?.addBytes(chunk);
+          },
+          onDone: () {
+            if (contentLength != -1) {
+              receiveNotifierNotNull.notifyDone(contentLength);
+            }
+            profileByteStream?.close();
+          },
         );
       } else {
-        stream = stream.transform(
-          _createStreamTransformer(
-            request: request,
-            onData: profileByteStream == null
-                ? null
-                : (chunk) => profileByteStream.addBytes(chunk),
-            onDone: profileByteStream?.close,
-          ),
+        stream = _createBodyStream(
+          request: request,
+          stream: rustStream,
+          handle: streamHandle,
+          onData: profileByteStream?.addBytes,
+          onDone: profileByteStream?.close,
         );
       }
 
@@ -568,40 +560,90 @@ extension on HttpBody {
   }
 }
 
-/// Creates a [StreamTransformer] that listens to the byte stream.
-/// Maps the error type to [OxHttpException].
-StreamTransformer<Uint8List, Uint8List> _createStreamTransformer({
+/// Sends [rustRequest] and returns the response head, which fails if there is no
+/// response, and the stream of its body.
+// Rust keeps the callbacks until the body ends. In the caller, they would share their
+// context with the response, which could then not be garbage collected before.
+(Future<rust.HttpResponse>, Stream<Uint8List>) _sendForStream({
   required HttpRequest request,
+  required rust.OxHttpRequest rustRequest,
+  required rust.HttpExpectBody? expectErrorBody,
+  required rust_lib.CancellationToken? cancelToken,
+  required rust_response_stream.ResponseStreamMonitor streamMonitor,
+}) {
+  final head = Completer<rust.HttpResponse>();
+  final stream = rust.makeHttpRequestReceiveStream(
+    client: request.client?.ref,
+    settings: _rustSettings(request),
+    request: rustRequest,
+    expectErrorBody: expectErrorBody,
+    onResponse: (r) {
+      if (!head.isCompleted) {
+        head.complete(r);
+      }
+    },
+    onError: (e) {
+      if (!head.isCompleted) {
+        head.completeError(e);
+      }
+    },
+    cancelToken: cancelToken,
+    streamMonitor: streamMonitor,
+  );
+  return (head.future, stream);
+}
+
+/// Returns the response body received through [stream] from Rust, with its errors
+/// mapped to [OxHttpException]s.
+///
+/// Releases [handle] when the subscription ends or is cancelled. The returned
+/// stream also keeps it alive: once the response is garbage collected without
+/// being listened to, Rust ends the request.
+Stream<Uint8List> _createBodyStream({
+  required HttpRequest request,
+  required Stream<Uint8List> stream,
+  required rust_response_stream.ResponseStreamHandle handle,
   void Function(Uint8List chunk)? onData,
   void Function()? onDone,
 }) {
-  return StreamTransformer<Uint8List, Uint8List>.fromHandlers(
-    handleData: onData == null
-        ? null
-        : (data, sink) {
-            onData(data);
-            sink.add(data);
-          },
-    handleDone: onDone == null
-        ? null
-        : (sink) {
-            onDone();
-            sink.close();
-          },
-    handleError: (error, stackTrace, sink) {
-      final mappedError = switch (error) {
-        // Flutter Rust Bridge currently always throws AnyhowException
-        AnyhowException _ => switch (error.message) {
-          _ when error.message.contains('STREAM_CANCEL_ERROR') =>
-            OxHttpCancelException(request),
-          _ when error.message.contains('STREAM_TIMEOUT_ERROR') =>
-            OxHttpTimeoutException(request),
-          _ => OxHttpUnknownException(request, error.message),
-        },
-        rust_error.OxHttpError e => parseError(request, e),
-        _ => OxHttpUnknownException(request, error.toString()),
+  final controller = StreamController<Uint8List>(sync: true);
+  controller.onListen = () {
+    final subscription = stream.listen(
+      (chunk) {
+        onData?.call(chunk);
+        controller.add(chunk);
+      },
+      onError: (Object error) =>
+          controller.addError(_mapStreamError(request, error)),
+      onDone: () {
+        onDone?.call();
+        controller.close();
+      },
+    );
+    controller
+      ..onPause = subscription.pause
+      ..onResume = subscription.resume
+      // Also called after the stream is done.
+      ..onCancel = () {
+        // Before cancelling: the subscription only ends with the next event.
+        handle.dispose();
+        return subscription.cancel();
       };
-      sink.addError(mappedError);
-    },
-  );
+  };
+  return controller.stream;
 }
+
+/// Converts an [error] of the Rust response stream into an [OxHttpException].
+OxHttpException _mapStreamError(HttpRequest request, Object error) =>
+    switch (error) {
+      // Flutter Rust Bridge currently always throws AnyhowException
+      AnyhowException _ => switch (error.message) {
+        _ when error.message.contains('STREAM_CANCEL_ERROR') =>
+          OxHttpCancelException(request),
+        _ when error.message.contains('STREAM_TIMEOUT_ERROR') =>
+          OxHttpTimeoutException(request),
+        _ => OxHttpUnknownException(request, error.message),
+      },
+      rust_error.OxHttpError e => parseError(request, e),
+      _ => OxHttpUnknownException(request, error.toString()),
+    };

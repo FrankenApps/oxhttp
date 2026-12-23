@@ -48,6 +48,9 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   connection, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
   only travel as `anyhow` errors.
 - `api/stream.rs`: Dart→Rust byte stream (bounded `mpsc` channel) for streamed request bodies.
+- `api/response_stream.rs`: `create_response_stream`, which connects the Dart listener of a streamed
+  response with its request. Dropping the `ResponseStreamHandle` (cancelled subscription or garbage
+  collected response) ends the request, which observes it through its `ResponseStreamMonitor`.
 - `api/cookie.rs`: `StoredCookie` and `get_cookies`, which reads a client's cookies. Cookies are
   supplied once, with `CookieSettings::cookies` when the client is created; persisting them is up
   to the user.
@@ -221,6 +224,9 @@ dependency lower bounds honest.
   against `isolate::exit_token`, and do not hold an `IsolateHandle` across an `await`.
 - A Dart callback that can throw must return `DartFnFuture<anyhow::Result<T>>`: without the `Result`, frb
   panics when it throws, which aborts the app in release builds.
+- frb keeps the arguments and callbacks of a call alive until it returns: do not pass an object whose garbage
+  collection should end the call, nor create the callbacks in a function whose closures capture it
+  (see `_sendForStream` in `request.dart`).
 - Spawned tasks do not inherit the logger scope: wrap work spawned for a client in
   `logger::scope(logger_id, ...)` (see `web_socket_listen`), and sync entry points in `logger::sync_scope`.
 - `forceSameCodegenVersion: false` in `OxHttp.init` is deliberate so apps can use another frb version.

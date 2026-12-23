@@ -47,6 +47,7 @@
 - Fix a truncated upload on a hot restart or isolate exit while a `HttpBody.stream` is sent: the server received the bytes so far as a complete body. The request is now aborted.
 - `OxHttp.init()` can be called repeatedly, e.g. from a `build` method on a hot reload, instead of throwing a `StateError`.
 - Fix a crash of the whole app if the `resolver` of `DnsSettings.dynamic` throws. The request now throws an `OxHttpConnectionException` with the error.
+- Fix connections that stayed open after cancelling the subscription of a streamed response body until the server sent more data, e.g. with server-sent events or long polling. The connection is also closed once a streamed response is garbage collected without being read.
 
 ## 0.1.0
 

@@ -13,6 +13,7 @@ import 'isolate.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 
+import 'response_stream.dart';
 import 'stream.dart';
 part 'http.freezed.dart';
 
@@ -59,7 +60,8 @@ Future<HttpResponse> makeHttpRequest({
 /// The response head goes to `on_response`, a failure before it to `on_error`. The
 /// body of an error status is read as `expect_error_body`, or not at all if `None`.
 /// Cancelling `cancel_token` (from `create_cancel_token`), even before the call,
-/// cancels it; cancellation is reported to both `stream_sink` and `on_error`.
+/// cancels it; cancellation is reported to both `stream_sink` and `on_error`. Releasing
+/// the handle of `stream_monitor` ends the request without a report.
 Stream<Uint8List> makeHttpRequestReceiveStream({
   RequestClient? client,
   ClientSettings? settings,
@@ -68,6 +70,7 @@ Stream<Uint8List> makeHttpRequestReceiveStream({
   required FutureOr<void> Function(HttpResponse) onResponse,
   required FutureOr<void> Function(OxHttpError) onError,
   CancellationToken? cancelToken,
+  required ResponseStreamMonitor streamMonitor,
 }) => RustLib.instance.api.crateApiHttpMakeHttpRequestReceiveStream(
   client: client,
   settings: settings,
@@ -76,6 +79,7 @@ Stream<Uint8List> makeHttpRequestReceiveStream({
   onResponse: onResponse,
   onError: onError,
   cancelToken: cancelToken,
+  streamMonitor: streamMonitor,
 );
 
 /// Creates a token that cancels the requests it is passed to; Dart creates it
