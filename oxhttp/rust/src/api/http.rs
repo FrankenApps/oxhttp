@@ -12,6 +12,7 @@ use tokio_util::sync::CancellationToken;
 use crate::api::client::{ClientSettings, RequestClient};
 use crate::api::error::OxHttpError;
 use crate::api::isolate::{self, IsolateHandle};
+use crate::api::response_stream::ResponseStreamMonitor;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
 use crate::utils::logger;
@@ -343,7 +344,8 @@ async fn make_http_request_inner(
 /// The response head goes to `on_response`, a failure before it to `on_error`. The
 /// body of an error status is read as `expect_error_body`, or not at all if `None`.
 /// Cancelling `cancel_token` (from `create_cancel_token`), even before the call,
-/// cancels it; cancellation is reported to both `stream_sink` and `on_error`.
+/// cancels it; cancellation is reported to both `stream_sink` and `on_error`. Releasing
+/// the handle of `stream_monitor` ends the request without a report.
 // frb cannot pass the sink and the Dart callbacks inside a struct.
 // The default codec of the sink copies the chunks byte by byte, `DcoCodec` at once.
 #[allow(clippy::too_many_arguments)]
@@ -356,6 +358,7 @@ pub async fn make_http_request_receive_stream(
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
     on_error: impl Fn(OxHttpError) -> DartFnFuture<()>,
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
+    stream_monitor: ResponseStreamMonitor,
 ) {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
     let isolate_exited = isolate::exit_token(request.isolate.take());
@@ -367,6 +370,8 @@ pub async fn make_http_request_receive_stream(
             biased;
             // Nobody is left to notify, and the callbacks would never complete.
             _ = isolate_exited.cancelled() => {},
+            // Waiting for the next chunk to fail instead would keep an idle connection open.
+            _ = stream_monitor.released() => {},
             _ = cancel_tokens.request_cancel_token.cancelled() => {
                 let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
                 on_error(OxHttpError::OxHttpCancelError).await;
