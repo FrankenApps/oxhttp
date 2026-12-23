@@ -300,7 +300,7 @@ class TimeoutSettings {
   /// The total time of a request, from connecting until the body is read.
   final Duration? timeout;
 
-  /// The time to establish a connection.
+  /// The time to establish a connection; ignored with HTTP/3.
   final Duration? connectTimeout;
 
   /// The time without a sign of the server, see `OxHttpRequest::read_timeout`.

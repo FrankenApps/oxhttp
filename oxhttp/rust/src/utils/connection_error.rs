@@ -1,4 +1,4 @@
-//! Tells lost connections apart from other errors, which reqwest does not.
+//! Recognizes failed and lost connections where reqwest does not.
 use std::error::Error;
 use std::io::{self, ErrorKind};
 use std::iter;
@@ -26,6 +26,31 @@ pub(crate) fn is_connection_lost(error: &reqwest::Error) -> bool {
             return true;
         }
     }
+    false
+}
+
+/// Whether `error` of an HTTP/3 request occurred while connecting, including the DNS lookup.
+#[cfg(feature = "http3")]
+pub(crate) fn is_http3_connect_error(error: &reqwest::Error) -> bool {
+    // Some errors of connecting are plain strings, so the others are excluded instead.
+    let is_other = |source: &(dyn Error + 'static)| {
+        if let Some(error) = source.downcast_ref::<reqwest::Error>() {
+            // Reading the request body failed, e.g. a file.
+            return error.is_body();
+        }
+        // reqwest boxes this error twice.
+        if let Some(error) = source.downcast_ref::<Box<io::Error>>() {
+            // The scheme of the URL is not https.
+            return error.kind() == ErrorKind::InvalidInput;
+        }
+        source.is::<h3::error::StreamError>()
+    };
+    error.is_request() && error.source().is_some() && !sources(error).any(is_other)
+}
+
+/// There are no HTTP/3 errors without HTTP/3.
+#[cfg(not(feature = "http3"))]
+pub(crate) fn is_http3_connect_error(_error: &reqwest::Error) -> bool {
     false
 }
 

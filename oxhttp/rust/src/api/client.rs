@@ -136,7 +136,7 @@ pub(crate) async fn with_redirect_settings<T>(
 pub struct TimeoutSettings {
     /// The total time of a request, from connecting until the body is read.
     pub timeout: Option<Duration>,
-    /// The time to establish a connection.
+    /// The time to establish a connection; ignored with HTTP/3.
     pub connect_timeout: Option<Duration>,
     /// The time without a sign of the server, see `OxHttpRequest::read_timeout`.
     pub read_timeout: Option<Duration>,

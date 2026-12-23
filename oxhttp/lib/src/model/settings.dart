@@ -480,7 +480,7 @@ class TimeoutSettings {
   /// and to read the response body.
   final Duration? timeout;
 
-  /// The timeout for establishing a connection.
+  /// The timeout for establishing a connection. HTTP/3 ignores it.
   /// See [timeout] for the total timeout.
   final Duration? connectTimeout;
 

@@ -21,6 +21,29 @@ void defineConnectionLossTests(E2eContext e2e) {
 
   for (final transport in Transport.values) {
     e2e.group('Connection loss over ${transport.label}', () {
+      e2e.test('Should report a failed DNS lookup', () async {
+        final client = await OxHttpClient.create(
+          settings: e2e
+              .settings(transport)
+              .copyWith(
+                dnsSettings: DnsSettings.dynamic(
+                  resolver: (host) async => throw StateError('no such host'),
+                ),
+              ),
+        );
+        e2e.harness.addTearDown(client.dispose);
+        await expectLater(
+          client.get(e2e.url(transport, '/echo', host: 'example.test')),
+          throwsA(
+            isA<OxHttpConnectionException>().having(
+              (e) => e.message,
+              'message',
+              contains('no such host'),
+            ),
+          ),
+        );
+      });
+
       e2e.test('Should report a loss before the response begins', () async {
         final client = await e2e.client(transport);
         await expectLater(
