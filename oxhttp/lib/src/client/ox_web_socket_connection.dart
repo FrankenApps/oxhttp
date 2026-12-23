@@ -110,6 +110,19 @@ class OxWebSocketConnection {
         _consumedLength < _consumedLengthBatch) {
       return;
     }
+    _reportConsumed();
+  }
+
+  /// Like [messageConsumed] for [messages] messages that nobody will receive.
+  @internal
+  void messagesDiscarded(int messages) {
+    if (_closed || messages == 0) return;
+    _consumedMessages += messages;
+    _reportConsumed();
+  }
+
+  /// Reports [_consumedMessages] to Rust.
+  void _reportConsumed() {
     rust.webSocketConsumed(handle: _handle, messages: _consumedMessages);
     _consumedMessages = 0;
     _consumedLength = 0;

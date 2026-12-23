@@ -1429,12 +1429,12 @@ Compared to [`OxWebSocketConnection`](#websockets), these APIs have some downsid
 - sending neither reports failures nor applies backpressure
 - a lost connection is not an error: the stream just ends, with the close code 1006
 - canceling the stream subscription does not close the connection; close the `sink` instead
-- messages are buffered without a limit while the stream is paused (`WebSocketChannel` only)
 
 Compared to the default `WebSocketChannel`, there are a few differences:
 
 - the server must select one of the requested `protocols`
 - received binary messages are unmodifiable
+- nothing more is read while 64 MiB of messages are unread, so always listen to the stream (see [WebSockets](#websockets))
 
 ## License
 
