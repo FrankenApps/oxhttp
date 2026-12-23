@@ -8,6 +8,7 @@ import '../lib.dart';
 import 'client.dart';
 import 'cookie.dart';
 import 'error.dart';
+import 'isolate.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -333,6 +334,9 @@ class OxHttpRequest {
   /// The chunks of the body if `body` is `HttpBody::BytesStream`.
   final Dart2RustStreamReceiver? bodyStream;
 
+  /// The isolate that sends the request; its exit cancels the request.
+  final IsolateHandle? isolate;
+
   const OxHttpRequest({
     required this.method,
     required this.url,
@@ -340,6 +344,7 @@ class OxHttpRequest {
     this.headers,
     this.body,
     this.bodyStream,
+    this.isolate,
   });
 
   @override
@@ -349,7 +354,8 @@ class OxHttpRequest {
       query.hashCode ^
       headers.hashCode ^
       body.hashCode ^
-      bodyStream.hashCode;
+      bodyStream.hashCode ^
+      isolate.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -361,5 +367,6 @@ class OxHttpRequest {
           query == other.query &&
           headers == other.headers &&
           body == other.body &&
-          bodyStream == other.bodyStream;
+          bodyStream == other.bodyStream &&
+          isolate == other.isolate;
 }

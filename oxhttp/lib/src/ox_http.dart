@@ -3,10 +3,12 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:oxhttp/src/interceptor/interceptor.dart';
+import 'package:oxhttp/src/isolate.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/request.dart';
+import 'package:oxhttp/src/rust/api/isolate.dart' as rust_isolate;
 import 'package:oxhttp/src/rust/frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show ExternalLibrary;
@@ -53,8 +55,27 @@ class OxHttp {
   /// Not instantiable.
   const OxHttp._();
 
-  /// Initializes the Rust library.
-  static Future<void> init() async {
+  /// The running or completed initialization of this isolate.
+  static Future<void>? _initialization;
+
+  /// Initializes the Rust library. Call it once in every isolate that uses oxhttp.
+  ///
+  /// Further calls return the same future, so it may run again on a hot reload. After a
+  /// failure, the next call tries again.
+  static Future<void> init() => _initialization ??= _init();
+
+  /// Initializes the Rust library, and forgets the attempt if it fails.
+  static Future<void> _init() async {
+    try {
+      await _load();
+    } catch (_) {
+      _initialization = null;
+      rethrow;
+    }
+  }
+
+  /// Loads the Rust library and connects it to this isolate.
+  static Future<void> _load() async {
     // Trigger lazy loading of the native asset before frb looks up symbols.
     _frbLoadNativeAsset();
 
@@ -72,6 +93,7 @@ class OxHttp {
       // Apps may use another frb version for their own bindings.
       forceSameCodegenVersion: false,
     );
+    isolateHandle = rust_isolate.createIsolateHandle();
   }
 
   /// Makes an HTTP request.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:oxhttp/src/isolate.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/model/websocket.dart';
@@ -149,6 +150,7 @@ class OxWebSocketConnection {
         maxMessageSize: maxMessageSize,
         closeTimeoutMs: closeTimeout.inMilliseconds,
         sendTimeoutMs: sendTimeout.inMilliseconds,
+        isolate: isolateHandle,
       );
       return OxWebSocketConnection._(handle);
     } catch (e) {

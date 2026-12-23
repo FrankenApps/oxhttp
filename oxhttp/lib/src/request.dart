@@ -6,6 +6,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/dev_tools.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
+import 'package:oxhttp/src/isolate.dart';
 import 'package:oxhttp/src/logging.dart';
 import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/header.dart';
@@ -161,6 +162,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       headers: headers?._toRustType(),
       body: body?._toRustType(),
       bodyStream: requestBodyStream,
+      isolate: isolateHandle,
     );
 
     final cancelToken = _createCancelToken(request.abortTrigger);

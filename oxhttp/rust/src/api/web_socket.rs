@@ -16,7 +16,8 @@ use tungstenite::{
 use crate::{
     api::client::{ClientSettings, RequestClient},
     api::http::HttpVersionPref,
-    frb_generated::StreamSink,
+    api::isolate::{self, IsolateHandle},
+    frb_generated::{RustAutoOpaque, StreamSink},
     utils::logger,
 };
 
@@ -162,6 +163,7 @@ impl Drop for OxWebSocketHandle {
 ///
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
 /// redirects. Messages are only received after `web_socket_listen`.
+#[allow(clippy::too_many_arguments)]
 pub async fn web_socket_connect(
     settings: ClientSettings,
     url: String,
@@ -170,20 +172,24 @@ pub async fn web_socket_connect(
     max_message_size: u32,
     close_timeout_ms: u32,
     send_timeout_ms: u32,
+    isolate: Option<RustAutoOpaque<IsolateHandle>>,
 ) -> Result<OxWebSocketHandle, OxWebSocketError> {
+    let isolate_exited = isolate::exit_token(isolate);
     let logger_id = settings.logger_id;
     logger::scope(logger_id, async move {
         log::debug!("Connecting a WebSocket to {url}");
-        let result = connect(
-            settings,
-            &url,
-            headers,
-            protocols,
-            max_message_size,
-            close_timeout_ms,
-            send_timeout_ms,
-        )
-        .await;
+        let result = tokio::select! {
+            _ = isolate_exited.cancelled() => Err(closed()),
+            result = connect(
+                settings,
+                &url,
+                headers,
+                protocols,
+                max_message_size,
+                close_timeout_ms,
+                send_timeout_ms,
+            ) => result,
+        };
         match &result {
             Ok(_) => log::debug!("WebSocket connected to {url}"),
             Err(e) => log::debug!("WebSocket connection to {url} failed: {e:?}"),
@@ -575,7 +581,7 @@ mod tests {
             proxy_settings: Some(crate::api::client::ProxySettings::NoProxy),
             ..ClientSettings::default()
         };
-        let handle = web_socket_connect(settings, url, vec![], vec![], 1024, 100, 1000)
+        let handle = web_socket_connect(settings, url, vec![], vec![], 1024, 100, 1000, None)
             .await
             .unwrap();
         (handle, task)

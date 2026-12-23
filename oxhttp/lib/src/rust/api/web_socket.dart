@@ -7,6 +7,7 @@ import '../frb_generated.dart';
 import 'client.dart';
 import 'cookie.dart';
 import 'http.dart';
+import 'isolate.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -28,6 +29,7 @@ Future<OxWebSocketHandle> webSocketConnect({
   required int maxMessageSize,
   required int closeTimeoutMs,
   required int sendTimeoutMs,
+  IsolateHandle? isolate,
 }) => RustLib.instance.api.crateApiWebSocketWebSocketConnect(
   settings: settings,
   url: url,
@@ -36,6 +38,7 @@ Future<OxWebSocketHandle> webSocketConnect({
   maxMessageSize: maxMessageSize,
   closeTimeoutMs: closeTimeoutMs,
   sendTimeoutMs: sendTimeoutMs,
+  isolate: isolate,
 );
 
 /// Returns the subprotocol selected by the server.
