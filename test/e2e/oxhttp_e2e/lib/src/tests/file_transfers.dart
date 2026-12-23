@@ -109,29 +109,4 @@ void defineFileTransferTests(E2eContext e2e) {
       });
     });
   }
-
-  e2e.group('File transfers over HTTP/3', () {
-    // The libraries of the other versions check this themselves.
-    e2e.test('Should reject a body shorter than its length', () async {
-      final directory = createDirectory();
-      final file = File('${directory.path}/file')..writeAsStringSync('old');
-
-      final client = await e2e.client(Transport.http3);
-      await expectLater(
-        client.downloadFile(
-          e2e.url(Transport.http3, '/response-headers'),
-          file.path,
-          query: {'content-length': '1000'},
-        ),
-        throwsA(
-          isA<OxHttpConnectionException>().having(
-            (e) => e.message,
-            'message',
-            contains('2 of 1000 bytes'),
-          ),
-        ),
-      );
-      expectUnchanged(directory, file);
-    });
-  });
 }

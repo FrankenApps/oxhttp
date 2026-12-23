@@ -90,8 +90,9 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `utils/tls.rs`: certificate verifiers that reqwest does not offer. `pinned_config` builds the whole rustls
   configuration for `TlsSettings::certificate_pins`, because reqwest ignores its own TLS options with a
   preconfigured one: new TLS settings must be added in both places.
-- `utils/read_timeout.rs`: replaces the body of a response with one that observes the read timeout. The one of
-  reqwest is not used, because it also limits uploads and a request cannot replace it.
+- `utils/response_body.rs`: replaces the body of a response with one that observes the read timeout, or that must be
+  as long as announced (HTTP/3). The read timeout of reqwest is not used, because it also limits uploads and a request
+  cannot replace it.
 - `utils/socket_addr.rs`: appends the fallback port `0` to bare IPv4/IPv6 addresses.
 
 ### Dart package (`oxhttp/lib`)
