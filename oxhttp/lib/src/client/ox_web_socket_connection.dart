@@ -2,11 +2,20 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
 import 'package:oxhttp/src/isolate.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/model/websocket.dart';
 import 'package:oxhttp/src/rust/api/web_socket.dart' as rust;
+
+/// The number of consumed messages that are reported to Rust at once: reporting
+/// each message is slower.
+const _consumedMessagesBatch = 64;
+
+/// The total length of consumed messages that is reported to Rust at once. Even
+/// with 3 bytes per code unit, this must stay below `MAX_UNREAD` in `web_socket.rs`.
+const _consumedLengthBatch = 1024 * 1024;
 
 /// One WebSocket connection. Initialize OxHttp before calling [connect].
 ///
@@ -62,11 +71,51 @@ class OxWebSocketConnection {
   bool get isClosed => _closed;
 
   /// A single-subscription stream of text and binary messages, in wire order.
-  /// Messages arriving before listening or while paused are buffered. Consume
-  /// promptly; canceling the subscription aborts the connection.
-  Stream<OxWebSocketMessage> get stream => _controller.stream;
+  /// Canceling the subscription aborts the connection.
+  ///
+  /// Up to 64 MiB of messages arriving before listening or while paused are
+  /// buffered. Then nothing more is read, which slows down the server, until
+  /// messages are consumed or [close] is called. Meanwhile, pings are not
+  /// answered and it is not noticed if the server closes the connection.
+  late final Stream<OxWebSocketMessage> stream = _controller.stream.map((
+    message,
+  ) {
+    messageConsumed(switch (message) {
+      OxWebSocketText(:final text) => text.length,
+      OxWebSocketBinary(:final bytes) => bytes.length,
+    });
+    return message;
+  });
 
-  /// Completes when the transport is released, even without a stream listener.
+  /// Like [stream], but [messageConsumed] must be called for each message.
+  @internal
+  Stream<OxWebSocketMessage> get unacknowledgedStream => _controller.stream;
+
+  /// The number of consumed messages that are not reported to Rust yet.
+  int _consumedMessages = 0;
+
+  /// The total length of the messages in [_consumedMessages].
+  int _consumedLength = 0;
+
+  /// Allows Rust to read more messages in place of a consumed one, whose bytes
+  /// or UTF-16 code units number [length].
+  @internal
+  void messageConsumed(int length) {
+    // Buffered messages are also delivered after the handle is disposed.
+    if (_closed) return;
+    _consumedMessages++;
+    _consumedLength += length;
+    if (_consumedMessages < _consumedMessagesBatch &&
+        _consumedLength < _consumedLengthBatch) {
+      return;
+    }
+    rust.webSocketConsumed(handle: _handle, messages: _consumedMessages);
+    _consumedMessages = 0;
+    _consumedLength = 0;
+  }
+
+  /// Completes when the transport is released, even without a stream listener
+  /// unless the buffer of [stream] is full.
   /// Failures are reported through [stream] and [error], not this future.
   Future<void> get done => _done.future;
 

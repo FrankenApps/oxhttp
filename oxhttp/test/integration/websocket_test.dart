@@ -49,6 +49,94 @@ void main() {
     return connection;
   }
 
+  /// The number of MiB sent by [flood].
+  const floodMiB = 200;
+
+  /// Starts a server that sends [floodMiB] in messages of [size] bytes, as fast as the client
+  /// reads them.
+  ///
+  /// The bytes of each message are its index modulo 256. The returned function waits until
+  /// the client stops reading and returns the number of MiB sent by then.
+  Future<(HttpServer, Future<int> Function())> flood(int size) async {
+    final count = floodMiB * 1024 * 1024 ~/ size;
+    var sent = 0;
+    final server = await serve((request) async {
+      final socket = await WebSocketTransformer.upgrade(
+        request,
+        compression: CompressionOptions.compressionOff,
+      );
+      socket.listen((_) {}, onError: (Object _) {});
+      await socket.addStream(
+        Stream.fromIterable(Iterable.generate(count)).map((i) {
+          sent++;
+          return Uint8List(size)..fillRange(0, size, i);
+        }),
+      );
+      await socket.close();
+    });
+
+    /// Waits until [sent] does not change anymore.
+    Future<int> stalled() async {
+      var previous = -1;
+      while (sent == 0 || sent != previous) {
+        previous = sent;
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      return sent * size ~/ (1024 * 1024);
+    }
+
+    return (server, stalled);
+  }
+
+  for (final size in [1024 * 1024, 10 * 1024]) {
+    test('Should stop reading messages of $size bytes while paused', () async {
+      final (server, stalled) = await flood(size);
+      final connection = await connect(server);
+      var received = 0;
+      var intact = true;
+      final done = Completer<void>();
+      final subscription = connection.stream.listen((message) {
+        final bytes = (message as OxWebSocketBinary).bytes;
+        intact &= bytes.length == size;
+        intact &= bytes.first == received % 256 && bytes.last == bytes.first;
+        received++;
+      }, onDone: done.complete);
+      subscription.pause();
+
+      // The limit of 64 MiB and the socket buffers of both sides.
+      expect(await stalled(), inInclusiveRange(60, floodMiB ~/ 2));
+      expect(received, 0);
+
+      subscription.resume();
+      await done.future.timeout(const Duration(seconds: 20));
+      expect(received, floodMiB * 1024 * 1024 ~/ size);
+      expect(intact, isTrue);
+      expect(connection.closeCode, 1005);
+    });
+  }
+
+  test('Should stop reading without a stream listener', () async {
+    final (server, stalled) = await flood(1024 * 1024);
+    final connection = await connect(server);
+
+    expect(await stalled(), inInclusiveRange(60, floodMiB ~/ 2));
+
+    expect(await connection.stream.length, floodMiB);
+  });
+
+  test('Should close while too many messages are unread', () async {
+    final (server, stalled) = await flood(1024 * 1024);
+    final connection = await connect(server);
+    expect(await stalled(), lessThan(floodMiB));
+
+    await connection.close().timeout(const Duration(seconds: 20));
+
+    expect(connection.error, isNull);
+    expect(connection.closeCode, 1000);
+    // The messages received before are still delivered.
+    expect(await connection.stream.length, greaterThanOrEqualTo(60));
+  });
+
   test('preserves early, text, empty and arbitrary binary messages', () async {
     final server = await serve((request) async {
       final socket = await WebSocketTransformer.upgrade(request);

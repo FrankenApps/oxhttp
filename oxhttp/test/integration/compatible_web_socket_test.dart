@@ -44,6 +44,46 @@ void main() {
     (await request.response.detachSocket()).destroy();
   });
 
+  test(
+    'Should stop reading while the events of a WebSocket are paused',
+    () async {
+      const count = 200;
+      var sent = 0;
+      final socket = await OxCompatibleWebSocket.connect(
+        await serveSockets((socket) async {
+          socket.listen((_) {}, onError: (Object _) {});
+          await socket.addStream(
+            Stream.fromIterable(Iterable.generate(count)).map((_) {
+              sent++;
+              return Uint8List(1024 * 1024);
+            }),
+          );
+          await socket.close(4000, 'bye');
+        }),
+        settings: localSettings,
+      );
+      final events = <WebSocketEvent>[];
+      final done = Completer<void>();
+      final subscription = socket.events.listen(
+        events.add,
+        onDone: done.complete,
+      )..pause();
+
+      var previous = -1;
+      while (sent == 0 || sent != previous) {
+        previous = sent;
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      // The limit of 64 MiB and the socket buffers of both sides.
+      expect(sent, inInclusiveRange(60, count ~/ 2));
+
+      subscription.resume();
+      await done.future.timeout(const Duration(seconds: 20));
+      expect(events, hasLength(count + 1));
+      expect(events.last, CloseReceived(4000, 'bye'));
+    },
+  );
+
   group('OxCompatibleWebSocketChannel', () {
     test('Should exchange text and binary messages in order', () async {
       final WebSocketChannel channel = OxCompatibleWebSocketChannel.connect(

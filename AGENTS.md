@@ -59,7 +59,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `api/web_socket.rs`: WebSockets implemented manually as an HTTP/1.1 `Upgrade` through
   reqwest (so TLS, proxy and DNS settings apply), then `tokio-tungstenite` on the upgraded
   connection. `OxWebSocketHandle` owns a session task (`run_session`) that receives commands over a
-  channel and emits `OxWebSocketEvent`s. Redirects are forced off and HTTP/1.1 is forced.
+  channel and emits `OxWebSocketEvent`s. Dart reports consumed messages with `web_socket_consumed`: the
+  session stops reading while more than `MAX_UNREAD` bytes are unread. Redirects are forced off and HTTP/1.1 is forced.
 - `api/isolate.rs`: `IsolateHandle`, kept by each Dart isolate until it exits and passed with every
   request. Its native finalizer cancels the requests of the isolate, e.g. on a hot restart.
 - `api/log.rs`: `LogLevel`, `LogRecord` and the registration of Dart loggers (`create_logger_id`,
