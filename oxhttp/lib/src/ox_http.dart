@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/isolate.dart';
+import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
@@ -235,6 +236,84 @@ class OxHttp {
       onReceiveProgress: onReceiveProgress,
     );
     return response as HttpStreamResponse;
+  }
+
+  /// Sends the file at [path] as the request body and returns the response as text.
+  ///
+  /// The file is read while it is sent, without passing through Dart. Its size is sent as
+  /// Content-Length. Set the Content-Type with [headers] if the server needs it.
+  /// Redirects that repeat the body (307 and 308) are not followed.
+  ///
+  /// Use [HttpBody.file] with other methods for other response types.
+  ///
+  /// Throws an [OxHttpFileException] if the file cannot be opened.
+  static Future<HttpTextResponse> uploadFile(
+    String url,
+    String path, {
+    ClientSettings? settings,
+    List<Interceptor>? interceptors,
+    HttpMethod method = HttpMethod.put,
+    Map<String, String>? query,
+    List<(String, String)>? queryRaw,
+    HttpHeaders? headers,
+    Future<void>? abortTrigger,
+    ProgressCallback? onSendProgress,
+  }) => requestText(
+    settings: settings,
+    interceptors: interceptors,
+    method: method,
+    url: url,
+    query: query,
+    queryRaw: queryRaw,
+    headers: headers,
+    body: HttpBody.file(path),
+    abortTrigger: abortTrigger,
+    onSendProgress: onSendProgress,
+  );
+
+  /// Saves the response body as the file at [path], whose directory must exist, without
+  /// passing it through Dart.
+  ///
+  /// The file only appears once the download is complete: until then, a temporary file in
+  /// the same directory is written, which is deleted if the download fails or is
+  /// cancelled. An existing file is replaced. If [overwrite] is false, an
+  /// [OxHttpFileExistsException] is thrown instead: before the request is sent, or after
+  /// the download if the file appeared meanwhile.
+  ///
+  /// Every status but 2xx throws an [OxHttpStatusCodeException], even if
+  /// [ClientSettings.throwOnStatusCode] is false, so that an error page is never saved.
+  /// Throws an [OxHttpFileException] if the file cannot be written.
+  static Future<HttpFileResponse> downloadFile(
+    String url,
+    String path, {
+    bool overwrite = true,
+    ClientSettings? settings,
+    List<Interceptor>? interceptors,
+    HttpMethod method = HttpMethod.get,
+    Map<String, String>? query,
+    List<(String, String)>? queryRaw,
+    HttpHeaders? headers,
+    HttpBody? body,
+    Future<void>? abortTrigger,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final response = await send(
+      BaseHttpRequest(
+        method: method,
+        url: url,
+        query: query,
+        queryRaw: queryRaw,
+        headers: headers,
+        body: body,
+        expectBody: HttpExpectBody.file,
+        downloadTarget: DownloadTarget(path, overwrite: overwrite),
+        abortTrigger: abortTrigger,
+        onReceiveProgress: onReceiveProgress,
+      ),
+      settings: settings,
+      interceptors: interceptors,
+    );
+    return response as HttpFileResponse;
   }
 
   /// Alias for [getText].

@@ -56,13 +56,14 @@ extension HttpBodyPatterns on HttpBody {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( HttpBody_Text value)?  text,TResult Function( HttpBody_Bytes value)?  bytes,TResult Function( HttpBody_BytesStream value)?  bytesStream,TResult Function( HttpBody_Form value)?  form,TResult Function( HttpBody_Multipart value)?  multipart,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( HttpBody_Text value)?  text,TResult Function( HttpBody_Bytes value)?  bytes,TResult Function( HttpBody_BytesStream value)?  bytesStream,TResult Function( HttpBody_File value)?  file,TResult Function( HttpBody_Form value)?  form,TResult Function( HttpBody_Multipart value)?  multipart,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case HttpBody_Text() when text != null:
 return text(_that);case HttpBody_Bytes() when bytes != null:
 return bytes(_that);case HttpBody_BytesStream() when bytesStream != null:
-return bytesStream(_that);case HttpBody_Form() when form != null:
+return bytesStream(_that);case HttpBody_File() when file != null:
+return file(_that);case HttpBody_Form() when form != null:
 return form(_that);case HttpBody_Multipart() when multipart != null:
 return multipart(_that);case _:
   return orElse();
@@ -82,13 +83,14 @@ return multipart(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( HttpBody_Text value)  text,required TResult Function( HttpBody_Bytes value)  bytes,required TResult Function( HttpBody_BytesStream value)  bytesStream,required TResult Function( HttpBody_Form value)  form,required TResult Function( HttpBody_Multipart value)  multipart,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( HttpBody_Text value)  text,required TResult Function( HttpBody_Bytes value)  bytes,required TResult Function( HttpBody_BytesStream value)  bytesStream,required TResult Function( HttpBody_File value)  file,required TResult Function( HttpBody_Form value)  form,required TResult Function( HttpBody_Multipart value)  multipart,}){
 final _that = this;
 switch (_that) {
 case HttpBody_Text():
 return text(_that);case HttpBody_Bytes():
 return bytes(_that);case HttpBody_BytesStream():
-return bytesStream(_that);case HttpBody_Form():
+return bytesStream(_that);case HttpBody_File():
+return file(_that);case HttpBody_Form():
 return form(_that);case HttpBody_Multipart():
 return multipart(_that);}
 }
@@ -104,13 +106,14 @@ return multipart(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( HttpBody_Text value)?  text,TResult? Function( HttpBody_Bytes value)?  bytes,TResult? Function( HttpBody_BytesStream value)?  bytesStream,TResult? Function( HttpBody_Form value)?  form,TResult? Function( HttpBody_Multipart value)?  multipart,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( HttpBody_Text value)?  text,TResult? Function( HttpBody_Bytes value)?  bytes,TResult? Function( HttpBody_BytesStream value)?  bytesStream,TResult? Function( HttpBody_File value)?  file,TResult? Function( HttpBody_Form value)?  form,TResult? Function( HttpBody_Multipart value)?  multipart,}){
 final _that = this;
 switch (_that) {
 case HttpBody_Text() when text != null:
 return text(_that);case HttpBody_Bytes() when bytes != null:
 return bytes(_that);case HttpBody_BytesStream() when bytesStream != null:
-return bytesStream(_that);case HttpBody_Form() when form != null:
+return bytesStream(_that);case HttpBody_File() when file != null:
+return file(_that);case HttpBody_Form() when form != null:
 return form(_that);case HttpBody_Multipart() when multipart != null:
 return multipart(_that);case _:
   return null;
@@ -129,12 +132,13 @@ return multipart(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String field0)?  text,TResult Function( Uint8List field0)?  bytes,TResult Function()?  bytesStream,TResult Function( List<(String, String,)> field0)?  form,TResult Function( MultipartPayload field0)?  multipart,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String field0)?  text,TResult Function( Uint8List field0)?  bytes,TResult Function()?  bytesStream,TResult Function( String field0)?  file,TResult Function( List<(String, String,)> field0)?  form,TResult Function( MultipartPayload field0)?  multipart,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HttpBody_Text() when text != null:
 return text(_that.field0);case HttpBody_Bytes() when bytes != null:
 return bytes(_that.field0);case HttpBody_BytesStream() when bytesStream != null:
-return bytesStream();case HttpBody_Form() when form != null:
+return bytesStream();case HttpBody_File() when file != null:
+return file(_that.field0);case HttpBody_Form() when form != null:
 return form(_that.field0);case HttpBody_Multipart() when multipart != null:
 return multipart(_that.field0);case _:
   return orElse();
@@ -154,12 +158,13 @@ return multipart(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String field0)  text,required TResult Function( Uint8List field0)  bytes,required TResult Function()  bytesStream,required TResult Function( List<(String, String,)> field0)  form,required TResult Function( MultipartPayload field0)  multipart,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String field0)  text,required TResult Function( Uint8List field0)  bytes,required TResult Function()  bytesStream,required TResult Function( String field0)  file,required TResult Function( List<(String, String,)> field0)  form,required TResult Function( MultipartPayload field0)  multipart,}) {final _that = this;
 switch (_that) {
 case HttpBody_Text():
 return text(_that.field0);case HttpBody_Bytes():
 return bytes(_that.field0);case HttpBody_BytesStream():
-return bytesStream();case HttpBody_Form():
+return bytesStream();case HttpBody_File():
+return file(_that.field0);case HttpBody_Form():
 return form(_that.field0);case HttpBody_Multipart():
 return multipart(_that.field0);}
 }
@@ -175,12 +180,13 @@ return multipart(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String field0)?  text,TResult? Function( Uint8List field0)?  bytes,TResult? Function()?  bytesStream,TResult? Function( List<(String, String,)> field0)?  form,TResult? Function( MultipartPayload field0)?  multipart,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String field0)?  text,TResult? Function( Uint8List field0)?  bytes,TResult? Function()?  bytesStream,TResult? Function( String field0)?  file,TResult? Function( List<(String, String,)> field0)?  form,TResult? Function( MultipartPayload field0)?  multipart,}) {final _that = this;
 switch (_that) {
 case HttpBody_Text() when text != null:
 return text(_that.field0);case HttpBody_Bytes() when bytes != null:
 return bytes(_that.field0);case HttpBody_BytesStream() when bytesStream != null:
-return bytesStream();case HttpBody_Form() when form != null:
+return bytesStream();case HttpBody_File() when file != null:
+return file(_that.field0);case HttpBody_Form() when form != null:
 return form(_that.field0);case HttpBody_Multipart() when multipart != null:
 return multipart(_that.field0);case _:
   return null;
@@ -357,6 +363,74 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class HttpBody_File extends HttpBody {
+  const HttpBody_File(this.field0): super._();
+  
+
+ final  String field0;
+
+/// Create a copy of HttpBody
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$HttpBody_FileCopyWith<HttpBody_File> get copyWith => _$HttpBody_FileCopyWithImpl<HttpBody_File>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is HttpBody_File&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'HttpBody.file(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $HttpBody_FileCopyWith<$Res> implements $HttpBodyCopyWith<$Res> {
+  factory $HttpBody_FileCopyWith(HttpBody_File value, $Res Function(HttpBody_File) _then) = _$HttpBody_FileCopyWithImpl;
+@useResult
+$Res call({
+ String field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$HttpBody_FileCopyWithImpl<$Res>
+    implements $HttpBody_FileCopyWith<$Res> {
+  _$HttpBody_FileCopyWithImpl(this._self, this._then);
+
+  final HttpBody_File _self;
+  final $Res Function(HttpBody_File) _then;
+
+/// Create a copy of HttpBody
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
+  return _then(HttpBody_File(
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
 
 /// @nodoc
 

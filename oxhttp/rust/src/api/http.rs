@@ -7,6 +7,8 @@ use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH, CONTEN
 use reqwest::{Method, Response, Url, Version};
 use std::collections::HashMap;
 use std::error::Error;
+use std::future::Future;
+use std::io;
 use std::str::FromStr;
 use tokio_util::sync::CancellationToken;
 
@@ -15,11 +17,12 @@ use crate::api::client::{
 };
 use crate::api::error::OxHttpError;
 use crate::api::isolate::{self, IsolateHandle};
+use crate::api::progress::TransferProgress;
 use crate::api::response_stream::ResponseStreamMonitor;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
 use crate::utils::connection_error::{cause, is_connection_lost, is_http3_connect_error};
-use crate::utils::file_part::file_part;
+use crate::utils::file_body::{file_body, file_part};
 use crate::utils::logger;
 use crate::utils::read_timeout::with_read_timeout;
 
@@ -38,6 +41,8 @@ pub struct OxHttpRequest {
     pub body: Option<HttpBody>,
     /// The chunks of the body if `body` is `HttpBody::BytesStream`.
     pub body_stream: Option<stream::Dart2RustStreamReceiver>,
+    /// Receives the number of sent bytes if `body` is `HttpBody::File`.
+    pub send_progress: Option<RustAutoOpaque<TransferProgress>>,
     /// Replaces the redirect settings of the client.
     pub redirect_settings: Option<RedirectSettings>,
     /// Replaces the total timeout of the client.
@@ -80,6 +85,8 @@ pub enum HttpBody {
     Bytes(Vec<u8>),
     /// A body streamed from Dart through `OxHttpRequest::body_stream`.
     BytesStream,
+    /// The path of a file whose content is streamed.
+    File(String),
     /// An `application/x-www-form-urlencoded` body with its fields in order.
     Form(Vec<(String, String)>),
     /// A `multipart/form-data` body.
@@ -225,7 +232,7 @@ pub fn register_client_sync(settings: ClientSettings) -> Result<RequestClient, O
 }
 
 /// Returns the logger of `client`, or of `settings` if there is no client.
-fn logger_id_of(
+pub(crate) fn logger_id_of(
     client: Option<&RustAutoOpaque<RequestClient>>,
     settings: Option<&ClientSettings>,
 ) -> Option<u32> {
@@ -258,8 +265,29 @@ pub async fn make_http_request(
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
 ) -> Result<HttpResponse, OxHttpError> {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
-    let isolate_exited = isolate::exit_token(request.isolate.take());
-    let cancel_tokens = build_cancel_tokens(client.clone(), cancel_token).await;
+    let isolate = request.isolate.take();
+
+    run_cancellable(
+        logger_id,
+        isolate,
+        client.clone(),
+        cancel_token,
+        make_http_request_inner(client, settings, request, expect_body),
+    )
+    .await
+}
+
+/// Runs `request` with the logger `logger_id` until it completes, `isolate` exits, or the
+/// token of `client` or `cancel_token` is cancelled.
+pub(crate) async fn run_cancellable<T>(
+    logger_id: Option<u32>,
+    isolate: Option<RustAutoOpaque<IsolateHandle>>,
+    client: Option<RustAutoOpaque<RequestClient>>,
+    cancel_token: Option<RustAutoOpaque<CancellationToken>>,
+    request: impl Future<Output = Result<T, OxHttpError>>,
+) -> Result<T, OxHttpError> {
+    let isolate_exited = isolate::exit_token(isolate);
+    let cancel_tokens = build_cancel_tokens(client, cancel_token).await;
 
     logger::scope(logger_id, async move {
         tokio::select! {
@@ -268,12 +296,7 @@ pub async fn make_http_request(
             _ = isolate_exited.cancelled() => Err(OxHttpError::OxHttpCancelError),
             _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
             _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
-            response = make_http_request_inner(
-                client,
-                settings,
-                request,
-                expect_body,
-            ) => response,
+            response = request => response,
         }
     })
     .await
@@ -319,12 +342,7 @@ async fn make_http_request_inner(
     expect_body: HttpExpectBody,
 ) -> Result<HttpResponse, OxHttpError> {
     let response = make_http_request_helper(client, settings, request, Some(expect_body)).await?;
-
-    let url = response.url().to_string();
-    let remote_ip = extract_ip(&response);
-    let headers = header_to_vec(response.headers());
-    let version = HttpVersion::from_version(response.version());
-    let status_code = response.status().as_u16();
+    let head = response_head(&response);
 
     let (body, large_body) = match expect_body {
         HttpExpectBody::Text => {
@@ -346,14 +364,23 @@ async fn make_http_request_inner(
     };
 
     Ok(HttpResponse {
-        url,
-        remote_ip,
-        headers,
-        version,
-        status_code,
         body,
         large_body: large_body.map(|bytes| RustAutoOpaque::new(LargeBody(bytes))),
+        ..head
     })
+}
+
+/// Returns `response` without its body, which is `Stream`.
+pub(crate) fn response_head(response: &Response) -> HttpResponse {
+    HttpResponse {
+        url: response.url().to_string(),
+        remote_ip: extract_ip(response),
+        headers: header_to_vec(response.headers()),
+        version: HttpVersion::from_version(response.version()),
+        status_code: response.status().as_u16(),
+        body: HttpResponseBody::Stream,
+        large_body: None,
+    }
 }
 
 /// Sends a request and streams the response body into `stream_sink`.
@@ -436,17 +463,7 @@ async fn make_http_request_receive_stream_inner(
         }
     };
 
-    let http_response = HttpResponse {
-        url: response.url().to_string(),
-        remote_ip: extract_ip(&response),
-        headers: header_to_vec(response.headers()),
-        version: HttpVersion::from_version(response.version()),
-        status_code: response.status().as_u16(),
-        body: HttpResponseBody::Stream,
-        large_body: None,
-    };
-
-    on_response(http_response).await;
+    on_response(response_head(&response)).await;
 
     let mut stream = response.bytes_stream();
 
@@ -486,7 +503,7 @@ async fn make_http_request_receive_stream_inner(
 ///
 /// Returns `OxHttpStatusCodeError` for a 4xx or 5xx status if the client throws on
 /// status codes; its body is read as `expect_body`, or not at all if `None`.
-async fn make_http_request_helper(
+pub(crate) async fn make_http_request_helper(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
     request: OxHttpRequest,
@@ -508,6 +525,7 @@ async fn make_http_request_helper(
         headers,
         body,
         body_stream,
+        send_progress,
         redirect_settings,
         timeout,
         read_timeout,
@@ -563,6 +581,7 @@ async fn make_http_request_helper(
         };
 
         let is_multipart = matches!(body, Some(HttpBody::Multipart(_)));
+        let mut file_length = None;
         request = match body {
             Some(HttpBody::Text(text)) => request.body(text),
             Some(HttpBody::Bytes(bytes)) => request.body(bytes),
@@ -574,6 +593,14 @@ async fn make_http_request_helper(
                 let body = reqwest::Body::wrap_stream(stream);
                 request.body(body)
             }
+            Some(HttpBody::File(path)) => {
+                let progress = send_progress.map(|p| p.try_read().unwrap().clone());
+                let (body, length) = file_body(&path, progress)
+                    .await
+                    .map_err(|e| open_error(&path, e))?;
+                file_length = length;
+                request.body(body)
+            }
             Some(HttpBody::Form(form)) => request.form(&form),
             Some(HttpBody::Multipart(body)) => {
                 let mut form = reqwest::multipart::Form::new();
@@ -581,11 +608,9 @@ async fn make_http_request_helper(
                     let mut part = match v.value {
                         MultipartValue::Text(text) => reqwest::multipart::Part::text(text),
                         MultipartValue::Bytes(bytes) => reqwest::multipart::Part::bytes(bytes),
-                        MultipartValue::File(path) => file_part(&path).await.map_err(|e| {
-                            OxHttpError::OxHttpUnknownError(format!(
-                                "Failed to open file {path:?}: {e:?}"
-                            ))
-                        })?,
+                        MultipartValue::File(path) => {
+                            file_part(&path).await.map_err(|e| open_error(&path, e))?
+                        }
                     };
 
                     if let Some(file_name) = v.file_name {
@@ -613,6 +638,9 @@ async fn make_http_request_helper(
             // reqwest appends its own headers of the form to those of the user.
             keep_last_value(request.headers_mut(), CONTENT_TYPE);
             keep_last_value(request.headers_mut(), CONTENT_LENGTH);
+        }
+        if let Some(length) = file_length {
+            request.headers_mut().insert(CONTENT_LENGTH, length.into());
         }
         request
     };
@@ -659,23 +687,38 @@ async fn make_http_request_helper(
     if client.throw_on_status_code {
         let status = response.status();
         if status.is_client_error() || status.is_server_error() {
-            return Err(OxHttpError::OxHttpStatusCodeError(
-                response.status().as_u16(),
-                header_to_vec(response.headers()),
-                match expect_body {
-                    Some(HttpExpectBody::Text) => {
-                        HttpResponseBody::Text(response.text().await.map_err(body_error)?)
-                    }
-                    Some(HttpExpectBody::Bytes) => HttpResponseBody::Bytes(
-                        response.bytes().await.map_err(body_error)?.to_vec(),
-                    ),
-                    _ => HttpResponseBody::Stream,
-                },
-            ));
+            return Err(status_code_error(response, expect_body).await);
         }
     }
 
     Ok(response)
+}
+
+/// Returns the error for the status of `response` with its body read as `expect_body`, or
+/// the error that occurred while reading it.
+pub(crate) async fn status_code_error(
+    response: Response,
+    expect_body: Option<HttpExpectBody>,
+) -> OxHttpError {
+    let status_code = response.status().as_u16();
+    let headers = header_to_vec(response.headers());
+    let body = match expect_body {
+        Some(HttpExpectBody::Text) => response.text().await.map(HttpResponseBody::Text),
+        Some(HttpExpectBody::Bytes) => response
+            .bytes()
+            .await
+            .map(|bytes| HttpResponseBody::Bytes(bytes.to_vec())),
+        None => Ok(HttpResponseBody::Stream),
+    };
+    match body {
+        Ok(body) => OxHttpError::OxHttpStatusCodeError(status_code, headers, body),
+        Err(e) => body_error(e),
+    }
+}
+
+/// Converts a failure to open the file `path` of a request body.
+fn open_error(path: &str, error: io::Error) -> OxHttpError {
+    OxHttpError::OxHttpFileError(format!("Failed to open file {path:?}: {error:?}"))
 }
 
 /// Removes all values of the header `name` except the last one.
@@ -707,7 +750,7 @@ fn is_redirect_error(error: &reqwest::Error) -> bool {
 }
 
 /// Logs and converts an error that occurred while reading the response body.
-fn body_error(error: reqwest::Error) -> OxHttpError {
+pub(crate) fn body_error(error: reqwest::Error) -> OxHttpError {
     log::debug!("Reading the response body failed: {error:?}");
     if error.is_timeout() {
         OxHttpError::OxHttpTimeoutError

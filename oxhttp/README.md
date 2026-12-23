@@ -46,6 +46,7 @@ Web is currently not supported.
   - [Request Headers](#-request-headers)
   - [Request Body](#-request-body)
   - [Response Body](#-response-body)
+  - [Upload and Download Files](#-upload-and-download-files)
 - [Request Lifecycle](#request-lifecycle)
   - [Cancel Requests](#-cancel-requests)
   - [Progress](#-progress)
@@ -277,6 +278,20 @@ await OxHttp.post(
 );
 ```
 
+**File**
+
+Pass the path of a file to the `HttpBody.file` constructor, or use
+[`uploadFile`](#-upload-and-download-files).
+
+The file is read while it is sent. The `Content-Length` header is set to its size.
+
+```dart
+await OxHttp.post(
+  'https://example.com',
+  body: const HttpBody.file('/path/to/video.mp4'),
+);
+```
+
 **Form**
 
 Pass a flat map to the `HttpBody.form` constructor.
@@ -338,6 +353,9 @@ subscription is paused, the download waits. This time counts towards the `timeou
 `readTimeout` (see [Timeout](#-timeout)).
 Cancel the subscription to stop the download and close its connection.
 
+`downloadFile` returns an `HttpFileResponse` with the `path` of the saved file
+(see [Upload and Download Files](#-upload-and-download-files)).
+
 They all extend the `HttpResponse` class, which contains the following properties:
 
 | Property                                  | Description                                                     |
@@ -350,6 +368,39 @@ They all extend the `HttpResponse` class, which contains the following propertie
 | `List<(String, String)> headers`          | The HTTP headers of this response.                              |
 | `Map<String, String> headerMap`           | Response headers converted as a map.                            |
 | `Map<String, List<String>> headerMapList` | Response headers converted as a map respecting multiple values. |
+
+### ➤ Upload and Download Files
+
+Transfer files of any size without loading them into memory. Rust reads and writes the file itself, only the progress
+passes through Dart.
+
+```dart
+await client.uploadFile(
+  'https://example.com/video.mp4',
+  '/path/to/video.mp4',
+  headers: const HttpHeaders.rawMap({'Content-Type': 'video/mp4'}),
+  onSendProgress: (sent, total) => print('$sent of $total'),
+);
+
+await client.downloadFile(
+  'https://example.com/video.mp4',
+  '/path/to/video.mp4',
+  onReceiveProgress: (received, total) => print('$received of $total'),
+);
+```
+
+`uploadFile` sends the file as the body of a `PUT` request, or of another `method`. To send it as a form field, use
+`MultipartItem.file` instead. Redirects that repeat the body (307 and 308) are not followed.
+
+`downloadFile` writes to a temporary file (`.oxhttp-*.part`) in the same directory and renames it once the download is
+complete. If the download fails or is cancelled, the temporary file is deleted and an existing file stays as it was.
+Only if the app is killed meanwhile, the temporary file is left behind.
+
+- An existing file is replaced. Set `overwrite: false` to throw an `OxHttpFileExistsException` instead.
+- The directory must exist.
+- Every status code but 2xx throws an `OxHttpStatusCodeException`, even if `throwOnStatusCode` is `false`, so that an
+  error page is never saved.
+- Interrupted downloads start from the beginning. Transfers also stop while the operating system suspends the app.
 
 ## Request Lifecycle
 
@@ -383,7 +434,7 @@ await request;
 
 You can observe the progress of the request, by providing `onSendProgress` and `onReceiveProgress` callbacks.
 
-Please note that request and response bodies must be either `Stream` or `Uint8List`.
+Please note that request and response bodies must be either `Stream`, `Uint8List` or a file.
 
 The parameter `total` can be `-1` if the total size is unknown.
 
@@ -1135,9 +1186,11 @@ The following exceptions can be thrown:
 | `OxHttpCancelException`             | Request was canceled.                                                  |
 | `OxHttpTimeoutException`            | Request timed out.                                                     |
 | `OxHttpRedirectException`           | Too many redirects.                                                    |
-| `OxHttpStatusCodeException`         | Response has 4xx or 5xx status code.                                   |
+| `OxHttpStatusCodeException`         | Response has 4xx or 5xx status code. `downloadFile`: any but 2xx.      |
 | `OxHttpInvalidCertificateException` | Server certificate is invalid.                                         |
 | `OxHttpConnectionException`         | Connection error. (no internet, server not reachable, connection lost) |
+| `OxHttpFileException`               | File could not be read or written.                                     |
+| `OxHttpFileExistsException`         | File of `downloadFile` with `overwrite: false` already exists.         |
 | `OxHttpClientDisposedException`     | Client is already disposed.                                            |
 | `OxHttpInterceptorException`        | Interceptor threw an exception.                                        |
 | `OxHttpUnknownException`            | Unknown error occurred.                                                |

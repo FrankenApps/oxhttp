@@ -7,6 +7,7 @@ import 'package:oxhttp/oxhttp.dart'
     show
         BaseHttpRequest,
         ClientSettings,
+        DownloadTarget,
         HttpExpectBody,
         HttpMethod,
         HttpRequest,
@@ -236,10 +237,17 @@ void main() {
             .copyWith(baseUrl: 'http://127.0.0.1:${server.port}'),
       );
       addTearDown(client.dispose);
+      final directory = Directory.systemTemp.createTempSync('oxhttp_redirect');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final downloadTarget = DownloadTarget('${directory.path}/file');
 
       for (final expectBody in HttpExpectBody.values) {
         final redirected = await client.send(
-          BaseHttpRequest(url: '/2', expectBody: expectBody),
+          BaseHttpRequest(
+            url: '/2',
+            expectBody: expectBody,
+            downloadTarget: downloadTarget,
+          ),
         );
         expect(redirected.url, '${url(0)}');
         final direct = await client.send(
@@ -247,6 +255,7 @@ void main() {
             url: '/0#part',
             query: {'a': 'b c'},
             expectBody: expectBody,
+            downloadTarget: downloadTarget,
           ),
         );
         expect(direct.url, '${url(0)}?a=b+c');

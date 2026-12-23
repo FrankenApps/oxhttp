@@ -46,6 +46,7 @@ HttpClientRequestProfile? createDevToolsProfile({
     HttpBodyJson json => utf8.encode(jsonEncode(json.json)),
     HttpBodyBytes bytes => bytes.bytes,
     HttpBodyBytesStream _ => utf8.encode('<stream>'),
+    HttpBodyFile file => utf8.encode('<file ${file.path}>'),
     HttpBodyForm form => utf8.encode(
       form.form.entries.map((e) => '${e.key}=${e.value}').join('&'),
     ),
@@ -75,6 +76,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
       body: switch (response) {
         HttpTextResponse() => utf8.encode(response.body),
         HttpBytesResponse() => response.body,
+        HttpFileResponse() => utf8.encode('<saved to ${response.path}>'),
         HttpStreamResponse() => throw 'Should not happen. Report this issue.',
       },
     );

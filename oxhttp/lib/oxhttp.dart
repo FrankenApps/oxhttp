@@ -33,6 +33,8 @@ export 'src/model/exception.dart'
         OxHttpStatusCodeException,
         OxHttpInvalidCertificateException,
         OxHttpConnectionException,
+        OxHttpFileException,
+        OxHttpFileExistsException,
         OxHttpClientDisposedException,
         OxHttpClientCreationException,
         OxHttpInterceptorException,
@@ -44,6 +46,7 @@ export 'src/model/request.dart'
         BaseHttpRequest,
         HttpRequest,
         HttpExpectBody,
+        DownloadTarget,
         HttpMethod,
         HttpVersionPref,
         HttpHeaders,
@@ -55,6 +58,7 @@ export 'src/model/request.dart'
         HttpBodyJson,
         HttpBodyBytes,
         HttpBodyBytesStream,
+        HttpBodyFile,
         HttpBodyForm,
         HttpBodyMultipart,
         MultipartItem,
@@ -82,5 +86,6 @@ export 'src/model/response.dart'
         HttpTextResponse,
         HttpBytesResponse,
         HttpStreamResponse,
+        HttpFileResponse,
         HttpVersion;
 export 'src/ox_http.dart' show OxHttp;

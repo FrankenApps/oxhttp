@@ -27,7 +27,7 @@ const HttpBody _keepBody = HttpBody.text('__oxhttp_keep__');
 /// [total] might be -1 when it is unknown (e.g. missing Content-Length header).
 ///
 /// Note:
-/// This is currently only implemented for byte(stream) requests and responses.
+/// This is currently only implemented for byte(stream) and file requests and responses.
 typedef ProgressCallback = void Function(int count, int total);
 
 /// An HTTP request that can be used
@@ -58,6 +58,9 @@ class BaseHttpRequest {
   /// The expected body type of the response.
   final HttpExpectBody expectBody;
 
+  /// Where to save the response body if [expectBody] is [HttpExpectBody.file].
+  final DownloadTarget? downloadTarget;
+
   /// Cancels the request when it completes, like `Abortable.abortTrigger` of
   /// `package:http`; the request then fails with an [OxHttpCancelException].
   ///
@@ -87,7 +90,8 @@ class BaseHttpRequest {
   /// This is not const to allow for modifications.
   final Map<String, dynamic> additionalData = {};
 
-  /// Creates a request; throws an [ArgumentError] if both [query] and [queryRaw] are given.
+  /// Creates a request; throws an [ArgumentError] if both [query] and [queryRaw] are
+  /// given, or if [expectBody] is [HttpExpectBody.file] without a [downloadTarget].
   BaseHttpRequest({
     this.method = HttpMethod.get,
     required this.url,
@@ -96,6 +100,7 @@ class BaseHttpRequest {
     this.headers,
     this.body,
     this.expectBody = HttpExpectBody.stream,
+    this.downloadTarget,
     this.abortTrigger,
     this.redirectSettings,
     this.timeout,
@@ -105,6 +110,9 @@ class BaseHttpRequest {
   }) {
     if (query != null && queryRaw != null) {
       throw ArgumentError('Cannot specify both query and queryRaw parameters');
+    }
+    if (expectBody == HttpExpectBody.file && downloadTarget == null) {
+      throw ArgumentError('HttpExpectBody.file requires a downloadTarget');
     }
   }
 }
@@ -133,6 +141,7 @@ class HttpRequest extends BaseHttpRequest {
     super.headers,
     super.body,
     super.expectBody,
+    super.downloadTarget,
     super.abortTrigger,
     super.redirectSettings,
     super.timeout,
@@ -158,6 +167,7 @@ class HttpRequest extends BaseHttpRequest {
     headers: request.headers,
     body: request.body,
     expectBody: request.expectBody,
+    downloadTarget: request.downloadTarget,
     abortTrigger: request.abortTrigger,
     redirectSettings: request.redirectSettings,
     timeout: request.timeout,
@@ -182,6 +192,7 @@ class HttpRequest extends BaseHttpRequest {
     HttpHeaders? headers = _keepHeaders,
     HttpBody? body = _keepBody,
     HttpExpectBody? expectBody,
+    DownloadTarget? downloadTarget,
     Future<void>? abortTrigger,
     RedirectSettings? redirectSettings,
     Duration? timeout,
@@ -198,6 +209,7 @@ class HttpRequest extends BaseHttpRequest {
       headers: identical(headers, _keepHeaders) ? this.headers : headers,
       body: identical(body, _keepBody) ? this.body : body,
       expectBody: expectBody ?? this.expectBody,
+      downloadTarget: downloadTarget ?? this.downloadTarget,
       abortTrigger: abortTrigger ?? this.abortTrigger,
       redirectSettings: redirectSettings ?? this.redirectSettings,
       timeout: timeout ?? this.timeout,
@@ -233,6 +245,22 @@ enum HttpExpectBody {
 
   /// The response body is a stream of bytes.
   stream,
+
+  /// The response body is saved to [BaseHttpRequest.downloadTarget].
+  file,
+}
+
+/// Where the response body of a request is saved, see [HttpExpectBody.file].
+class DownloadTarget {
+  /// The path of the file, whose directory must exist.
+  final String path;
+
+  /// Whether to replace the file if it exists, once the download is complete.
+  /// Otherwise, the request fails with an [OxHttpFileExistsException].
+  final bool overwrite;
+
+  /// Creates the target [path].
+  const DownloadTarget(this.path, {this.overwrite = true});
 }
 
 /// The HTTP method to use.
@@ -490,6 +518,12 @@ sealed class HttpBody {
   const factory HttpBody.stream(Stream<List<int>> stream, {int? length}) =
       HttpBodyBytesStream._;
 
+  /// The content of the file at [path], which is read while it is sent, without
+  /// passing through Dart. The Content-Length header is set to its size.
+  ///
+  /// The request fails with an [OxHttpFileException] if the file cannot be opened.
+  const factory HttpBody.file(String path) = HttpBodyFile._;
+
   /// A www-form-urlencoded body.
   /// The Content-Type header will be set to `application/x-www-form-urlencoded`
   /// if not provided.
@@ -538,6 +572,15 @@ class HttpBodyBytesStream extends HttpBody {
   final Stream<List<int>> stream;
 
   const HttpBodyBytesStream._(this.stream, {this.length});
+}
+
+/// The content of a file, which is read while it is sent, without passing through Dart.
+/// The Content-Length header is set to its size.
+class HttpBodyFile extends HttpBody {
+  /// The path of the file.
+  final String path;
+
+  const HttpBodyFile._(this.path);
 }
 
 /// A www-form-urlencoded body.
@@ -644,12 +687,14 @@ class MultiPartFile extends MultipartItem {
 /// Conversion to the Rust type.
 @internal
 extension HttpExpectBodyExt on HttpExpectBody {
-  /// Returns the Rust type; [HttpExpectBody.stream] has none and throws.
+  /// Returns the Rust type; [HttpExpectBody.stream] and [HttpExpectBody.file] have none
+  /// and throw.
   rust.HttpExpectBody toRustType() {
     return switch (this) {
       HttpExpectBody.text => rust.HttpExpectBody.text,
       HttpExpectBody.bytes => rust.HttpExpectBody.bytes,
-      HttpExpectBody.stream => throw UnimplementedError(),
+      HttpExpectBody.stream ||
+      HttpExpectBody.file => throw UnimplementedError(),
     };
   }
 }

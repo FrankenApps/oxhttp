@@ -14,6 +14,7 @@ import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
+import 'package:oxhttp/src/rust/api/download.dart' as rust_download;
 import 'package:oxhttp/src/rust/api/error.dart' as rust_error;
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/rust/api/response_stream.dart'
@@ -26,6 +27,7 @@ import 'package:oxhttp/src/util/collection.dart';
 import 'package:oxhttp/src/util/progress_notifier.dart';
 import 'package:oxhttp/src/util/stream_listener.dart';
 import 'package:oxhttp/src/util/strings.dart';
+import 'package:oxhttp/src/util/transfer_progress_poller.dart';
 
 /// Sends [request] through its interceptors and the Rust client: the one request
 /// pipeline behind `OxHttp` and every client.
@@ -68,6 +70,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   HttpBody? body = request.body;
 
   final ProgressNotifier? sendNotifier;
+  TransferProgressPoller? sendPoller;
   if (request.onSendProgress != null) {
     switch (body) {
       case HttpBodyBytesStream():
@@ -79,6 +82,10 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
           length: bytes.length,
         );
         sendNotifier = ProgressNotifier(request.onSendProgress!);
+        break;
+      case HttpBodyFile():
+        sendNotifier = null;
+        sendPoller = TransferProgressPoller(request.onSendProgress!);
         break;
       default:
         sendNotifier = null;
@@ -110,6 +117,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   HttpExpectBody expectBody = request.expectBody;
 
   final ProgressNotifier? receiveNotifier;
+  TransferProgressPoller? receivePoller;
   final bool convertBackToBytes;
   if (request.onReceiveProgress != null) {
     switch (expectBody) {
@@ -121,6 +129,11 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         expectBody = HttpExpectBody.stream;
         receiveNotifier = ProgressNotifier(request.onReceiveProgress!);
         convertBackToBytes = true;
+        break;
+      case HttpExpectBody.file:
+        receiveNotifier = null;
+        receivePoller = TransferProgressPoller(request.onReceiveProgress!);
+        convertBackToBytes = false;
         break;
       default:
         receiveNotifier = null;
@@ -155,6 +168,9 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   );
 
   try {
+    sendPoller?.start();
+    receivePoller?.start();
+
     final rustRequest = rust.OxHttpRequest(
       method: request.method._toRustType(),
       url: url,
@@ -164,6 +180,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       headers: headers?._toRustType(),
       body: body?._toRustType(),
       bodyStream: requestBodyStream,
+      sendProgress: sendPoller?.progress,
       redirectSettings: request.redirectSettings?.toRustType(),
       timeout: request.timeout,
       readTimeout: request.readTimeout,
@@ -184,6 +201,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       );
 
       final rustResponse = await head;
+      sendPoller?.complete();
       final profileByteStream = profile == null || convertBackToBytes
           ? null
           : ByteStreamSubscription();
@@ -277,27 +295,38 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
       return response;
     } else {
-      final responseFuture = rust.makeHttpRequest(
-        client: request.client?.ref,
-        settings: _rustSettings(request),
-        request: rustRequest,
-        expectBody: expectBody.toRustType(),
-        cancelToken: cancelToken,
-      );
-
-      final rustResponse = await responseFuture;
-
-      HttpResponse response = parseHttpResponse(
-        request,
-        switch (rustResponse.largeBody) {
+      HttpResponse response;
+      if (expectBody == HttpExpectBody.file) {
+        final target = request.downloadTarget!;
+        final rustResponse = await rust_download.downloadFile(
+          client: request.client?.ref,
+          settings: _rustSettings(request),
+          request: rustRequest,
+          path: target.path,
+          overwrite: target.overwrite,
+          progress: receivePoller?.progress,
+          cancelToken: cancelToken,
+        );
+        response = parseFileResponse(request, rustResponse, target.path);
+      } else {
+        final rustResponse = await rust.makeHttpRequest(
+          client: request.client?.ref,
+          settings: _rustSettings(request),
+          request: rustRequest,
+          expectBody: expectBody.toRustType(),
+          cancelToken: cancelToken,
+        );
+        response = parseHttpResponse(request, switch (rustResponse.largeBody) {
           final largeBody? => await _takeLargeBody(
             rustResponse,
             largeBody,
             expectBody,
           ),
           null => rustResponse,
-        },
-      );
+        });
+      }
+      sendPoller?.complete();
+      receivePoller?.complete();
       logResponse(response);
 
       profile?.trackResponse(response);
@@ -326,6 +355,8 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       return response;
     }
   } catch (e, st) {
+    sendPoller?.stop();
+    receivePoller?.stop();
     if (exceptionByInterceptor) {
       rethrow;
     }
@@ -542,6 +573,7 @@ extension on HttpBody {
       HttpBodyJson json => rust.HttpBody.text(jsonEncode(json.json)),
       HttpBodyBytes bytes => rust.HttpBody.bytes(bytes.bytes),
       HttpBodyBytesStream _ => const rust.HttpBody.bytesStream(),
+      HttpBodyFile file => rust.HttpBody.file(file.path),
       HttpBodyForm form => rust.HttpBody.form([
         for (final MapEntry(:key, :value) in form.form.entries) (key, value),
       ]),
