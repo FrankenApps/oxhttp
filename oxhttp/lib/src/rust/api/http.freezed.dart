@@ -129,7 +129,7 @@ return multipart(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String field0)?  text,TResult Function( Uint8List field0)?  bytes,TResult Function()?  bytesStream,TResult Function( Map<String, String> field0)?  form,TResult Function( MultipartPayload field0)?  multipart,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String field0)?  text,TResult Function( Uint8List field0)?  bytes,TResult Function()?  bytesStream,TResult Function( List<(String, String,)> field0)?  form,TResult Function( MultipartPayload field0)?  multipart,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HttpBody_Text() when text != null:
 return text(_that.field0);case HttpBody_Bytes() when bytes != null:
@@ -154,7 +154,7 @@ return multipart(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String field0)  text,required TResult Function( Uint8List field0)  bytes,required TResult Function()  bytesStream,required TResult Function( Map<String, String> field0)  form,required TResult Function( MultipartPayload field0)  multipart,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String field0)  text,required TResult Function( Uint8List field0)  bytes,required TResult Function()  bytesStream,required TResult Function( List<(String, String,)> field0)  form,required TResult Function( MultipartPayload field0)  multipart,}) {final _that = this;
 switch (_that) {
 case HttpBody_Text():
 return text(_that.field0);case HttpBody_Bytes():
@@ -175,7 +175,7 @@ return multipart(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String field0)?  text,TResult? Function( Uint8List field0)?  bytes,TResult? Function()?  bytesStream,TResult? Function( Map<String, String> field0)?  form,TResult? Function( MultipartPayload field0)?  multipart,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String field0)?  text,TResult? Function( Uint8List field0)?  bytes,TResult? Function()?  bytesStream,TResult? Function( List<(String, String,)> field0)?  form,TResult? Function( MultipartPayload field0)?  multipart,}) {final _that = this;
 switch (_that) {
 case HttpBody_Text() when text != null:
 return text(_that.field0);case HttpBody_Bytes() when bytes != null:
@@ -362,14 +362,14 @@ String toString() {
 
 
 class HttpBody_Form extends HttpBody {
-  const HttpBody_Form( Map<String, String> field0): _field0 = field0,super._();
+  const HttpBody_Form( List<(String, String,)> field0): _field0 = field0,super._();
   
 
- final  Map<String, String> _field0;
- Map<String, String> get field0 {
-  if (_field0 is EqualUnmodifiableMapView) return _field0;
+ final  List<(String, String,)> _field0;
+ List<(String, String,)> get field0 {
+  if (_field0 is EqualUnmodifiableListView) return _field0;
   // ignore: implicit_dynamic_type
-  return EqualUnmodifiableMapView(_field0);
+  return EqualUnmodifiableListView(_field0);
 }
 
 
@@ -405,7 +405,7 @@ abstract mixin class $HttpBody_FormCopyWith<$Res> implements $HttpBodyCopyWith<$
   factory $HttpBody_FormCopyWith(HttpBody_Form value, $Res Function(HttpBody_Form) _then) = _$HttpBody_FormCopyWithImpl;
 @useResult
 $Res call({
- Map<String, String> field0
+ List<(String, String,)> field0
 });
 
 
@@ -425,7 +425,7 @@ class _$HttpBody_FormCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
   return _then(HttpBody_Form(
 null == field0 ? _self._field0 : field0 // ignore: cast_nullable_to_non_nullable
-as Map<String, String>,
+as List<(String, String,)>,
   ));
 }
 

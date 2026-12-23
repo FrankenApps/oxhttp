@@ -97,6 +97,25 @@ void defineHeaderTests(E2eContext e2e) {
         },
       );
 
+      e2e.test('Should send the fields of a form in order', () async {
+        final client = await e2e.client(transport);
+        // Enough fields that a random order is never the right one by chance.
+        final form = {for (var i = 20; i > 0; i--) 'field $i': 'ü&$i'};
+        final echo = Echo.of(
+          await client.post(
+            e2e.url(transport, '/echo'),
+            body: HttpBody.form(form),
+          ),
+        );
+        expect(echo.header('content-type'), [
+          'application/x-www-form-urlencoded',
+        ]);
+        expect(
+          echo.body,
+          [for (var i = 20; i > 0; i--) 'field+$i=%C3%BC%26$i'].join('&'),
+        );
+      });
+
       e2e.test(
         'Should receive duplicate and custom response headers',
         () async {

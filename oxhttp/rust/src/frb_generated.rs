@@ -2004,8 +2004,7 @@ impl SseDecode for crate::api::http::HttpBody {
                 return crate::api::http::HttpBody::BytesStream;
             }
             3 => {
-                let mut var_field0 =
-                    <std::collections::HashMap<String, String>>::sse_decode(deserializer);
+                let mut var_field0 = <Vec<(String, String)>>::sse_decode(deserializer);
                 return crate::api::http::HttpBody::Form(var_field0);
             }
             4 => {
@@ -4545,7 +4544,7 @@ impl SseEncode for crate::api::http::HttpBody {
             }
             crate::api::http::HttpBody::Form(field0) => {
                 <i32>::sse_encode(3, serializer);
-                <std::collections::HashMap<String, String>>::sse_encode(field0, serializer);
+                <Vec<(String, String)>>::sse_encode(field0, serializer);
             }
             crate::api::http::HttpBody::Multipart(field0) => {
                 <i32>::sse_encode(4, serializer);

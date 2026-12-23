@@ -79,8 +79,8 @@ pub enum HttpBody {
     Bytes(Vec<u8>),
     /// A body streamed from Dart through `OxHttpRequest::body_stream`.
     BytesStream,
-    /// An `application/x-www-form-urlencoded` body.
-    Form(HashMap<String, String>),
+    /// An `application/x-www-form-urlencoded` body with its fields in order.
+    Form(Vec<(String, String)>),
     /// A `multipart/form-data` body.
     Multipart(MultipartPayload),
 }

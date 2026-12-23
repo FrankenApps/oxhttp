@@ -80,15 +80,15 @@ void main() {
 
     await OxHttp.post(
       'https://example.com',
-      body: const HttpBody.form({'a': '1', 'b': '2'}),
+      body: const HttpBody.form({'b': '2', 'a': '1'}),
     );
 
     expect(
       observedBody,
-      isA<rust_http.HttpBody_Form>().having((b) => b.field0, 'form', {
-        'a': '1',
-        'b': '2',
-      }),
+      isA<rust_http.HttpBody_Form>().having((b) => b.field0, 'form', [
+        ('b', '2'),
+        ('a', '1'),
+      ]),
     );
   });
 }

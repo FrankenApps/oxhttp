@@ -544,7 +544,7 @@ class HttpBodyBytesStream extends HttpBody {
 /// The Content-Type header will be set to `application/x-www-form-urlencoded`
 /// if not provided.
 class HttpBodyForm extends HttpBody {
-  /// The form fields.
+  /// The form fields, sent in the order of the map.
   final Map<String, String> form;
 
   const HttpBodyForm._(this.form);
