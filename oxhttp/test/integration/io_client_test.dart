@@ -56,6 +56,27 @@ void main() {
     return Uri.parse('http://127.0.0.1:$port/');
   }
 
+  test('Should reject callbacks it cannot apply', () {
+    expect(
+      () => client.badCertificateCallback = (_, _, _) => true,
+      throwsUnimplementedError,
+    );
+    expect(() => client.findProxy = (_) => 'DIRECT', throwsUnimplementedError);
+    expect(
+      () =>
+          client.connectionFactory = (url, _, _) =>
+              Socket.startConnect(url.host, url.port),
+      throwsUnimplementedError,
+    );
+  });
+
+  test('Should accept resetting unsupported callbacks', () {
+    client
+      ..badCertificateCallback = null
+      ..findProxy = null
+      ..connectionFactory = null;
+  });
+
   group('flush', () {
     test('Should complete before the request is closed', () async {
       final request = await client.postUrl(url());

@@ -1252,6 +1252,9 @@ void main() async {
 
 Like `HttpClient`, it returns 4xx and 5xx responses instead of throwing.
 
+TLS and proxies are configured with `ClientSettings` when creating the client. Setting `badCertificateCallback`,
+`findProxy`, or `connectionFactory` throws an `UnimplementedError`.
+
 ### ➤ WebSocketChannel
 
 `OxCompatibleWebSocketChannel` implements the `WebSocketChannel` of the

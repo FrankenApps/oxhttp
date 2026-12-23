@@ -53,6 +53,7 @@
 - Fix the documentation of certificate pinning, whose example did not pin anything: `trustedRootCertificates` only adds to the certificates of the `rootCertSource`. If you followed it, use `certificatePins`, or add `rootCertSource: RootCertSource.none`.
 - Fix WebSocket messages filling the memory while the stream is paused or not listened to: reading now stops once 64 MiB of messages are unread (see "WebSockets" in the README). This does not apply to `OxCompatibleWebSocketChannel`, whose base class buffers messages itself.
 - Fix `RetryInterceptor` reporting the failure of the first attempt if the retries fail as well: the request now ends with the exception or response of the last retry. Cancelled requests are no longer retried. By default, every other failure is still retried, including a `POST` or a 4xx status (see "RetryInterceptor" in the README).
+- **BREAKING**: `IoCompatibleClient` throws an `UnimplementedError` when setting `badCertificateCallback`, `findProxy` or `connectionFactory`, which were silently ignored. Use `ClientSettings.tlsSettings` and `ClientSettings.proxySettings` instead.
 
 ## 0.1.0
 
