@@ -114,6 +114,8 @@ pub struct ChunkStream {
     sent: usize,
     /// The delay before each chunk but the first.
     interval: Duration,
+    /// The minimum size of a chunk in bytes; shorter ones are padded with spaces.
+    chunk_bytes: usize,
     /// Whether `next` returned `None`, i.e. the body is complete.
     completed: bool,
 }
@@ -126,10 +128,11 @@ impl ChunkStream {
             self.state.update_stream(&self.id, |r| r.completed = true);
             return None;
         }
-        if self.sent > 0 {
+        if self.sent > 0 && !self.interval.is_zero() {
             tokio::time::sleep(self.interval).await;
         }
-        let chunk = Bytes::from(format!("chunk {}\n", self.sent));
+        let text = format!("chunk {}\n", self.sent);
+        let chunk = Bytes::from(format!("{text:<width$}", width = self.chunk_bytes));
         self.sent += 1;
         let sent = self.sent;
         self.state.update_stream(&self.id, |r| r.chunks_sent = sent);
@@ -177,7 +180,8 @@ impl Reply {
 /// - `/cookies?set=...&redirect=...`: one `Set-Cookie` per `set`, optionally
 ///   redirects with `302`, and echoes.
 /// - `/status?code=N`: responds with the status code.
-/// - `/stream?id=X&chunks=N&interval_ms=M`: streams N chunks.
+/// - `/stream?id=X&chunks=N&interval_ms=M&chunk_bytes=B`: streams N chunks of at least
+///   B bytes.
 /// - `/stream-stats?id=X`: what the server observed of the stream `id`.
 ///
 /// `/ws` (WebSocket) is handled by the HTTP/1.1 server before reaching here.
@@ -268,6 +272,7 @@ pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: By
                     total: number("chunks", 10) as usize,
                     sent: 0,
                     interval: Duration::from_millis(number("interval_ms", 100)),
+                    chunk_bytes: number("chunk_bytes", 0) as usize,
                     completed: false,
                 }),
             }

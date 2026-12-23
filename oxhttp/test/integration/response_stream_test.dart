@@ -103,6 +103,46 @@ void main() {
     expect(closed, isTrue);
   });
 
+  test('Should stop reading while the subscription is paused', () async {
+    const size = 64 * 1024 * 1024;
+    const chunkSize = 256 * 1024;
+    var sent = 0;
+
+    /// Sends a body of [size] bytes as fast as the client reads it.
+    Future<void> sendBody(Socket socket) async {
+      socket.write('HTTP/1.1 200 OK\r\ncontent-length: $size\r\n\r\n');
+      for (var i = 0; i < size ~/ chunkSize; i++) {
+        socket.add(Uint8List(chunkSize)..fillRange(0, chunkSize, i));
+        await socket.flush();
+        sent += chunkSize;
+      }
+    }
+
+    final (response, _) = await getStream((c) => sendBody(c.socket).ignore());
+    var received = 0;
+    var intact = true;
+    final done = Completer<void>();
+    final subscription = response.body.listen((chunk) {
+      for (final byte in chunk) {
+        intact &= byte == received++ ~/ chunkSize;
+      }
+    }, onDone: done.complete);
+    subscription.pause();
+
+    var previous = -1;
+    while (sent != previous) {
+      previous = sent;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    // The window of 4 MiB and the socket buffers of both sides.
+    expect(sent, lessThan(size ~/ 2));
+
+    subscription.resume();
+    await done.future.timeout(const Duration(seconds: 20));
+    expect(received, size);
+    expect(intact, isTrue);
+  });
+
   test('Should reuse the connection after the whole body was read', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(() => server.close(force: true));

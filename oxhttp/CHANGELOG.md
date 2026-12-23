@@ -48,6 +48,7 @@
 - `OxHttp.init()` can be called repeatedly, e.g. from a `build` method on a hot reload, instead of throwing a `StateError`.
 - Fix a crash of the whole app if the `resolver` of `DnsSettings.dynamic` throws. The request now throws an `OxHttpConnectionException` with the error.
 - Fix connections that stayed open after cancelling the subscription of a streamed response body until the server sent more data, e.g. with server-sent events or long polling. The connection is also closed once a streamed response is garbage collected without being read.
+- Fix streamed response bodies filling the memory if they are read slowly or the subscription is paused: the download now waits once about 4 MiB are unread. `TimeoutSettings.timeout` includes this waiting time, so a slow listener can now run into it.
 
 ## 0.1.0
 

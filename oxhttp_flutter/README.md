@@ -354,6 +354,10 @@ HttpStreamResponse response = await OxHttp.getStream('https://example.com');
 Stream<Uint8List> body = response.body;
 ```
 
+A streamed body is only downloaded as fast as you read it: once about 4 MiB are unread, e.g. because the
+subscription is paused, the download waits. This time counts towards the [timeout](#-timeout) of the request.
+Cancel the subscription to stop the download and close its connection.
+
 They all extend the `HttpResponse` class, which contains the following properties:
 
 | Property                                  | Description                                                     |

@@ -7,12 +7,23 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `released`
+// These functions are ignored because they are not marked as `pub`: `add_sent`, `ready`, `release_token`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `drop`
 
 /// Creates the connected handle and monitor of one response stream.
 (ResponseStreamHandle, ResponseStreamMonitor) createResponseStream() =>
     RustLib.instance.api.crateApiResponseStreamCreateResponseStream();
+
+/// Reports that the listener received `bytes` more bytes, so that as many can follow.
+///
+/// May be called for several chunks at once, but for less than `WINDOW` bytes.
+void responseStreamConsumed({
+  required ResponseStreamHandle handle,
+  required int bytes,
+}) => RustLib.instance.api.crateApiResponseStreamResponseStreamConsumed(
+  handle: handle,
+  bytes: bytes,
+);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResponseStreamHandle>>
 abstract class ResponseStreamHandle implements RustOpaqueInterface {}

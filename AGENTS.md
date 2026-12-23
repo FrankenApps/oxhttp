@@ -51,6 +51,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `api/response_stream.rs`: `create_response_stream`, which connects the Dart listener of a streamed
   response with its request. Dropping the `ResponseStreamHandle` (cancelled subscription or garbage
   collected response) ends the request, which observes it through its `ResponseStreamMonitor`.
+  Dart also reports the bytes it received there: the request stops reading while more than `WINDOW` bytes are
+  unread, because a `StreamSink` has no backpressure.
 - `api/cookie.rs`: `StoredCookie` and `get_cookies`, which reads a client's cookies. Cookies are
   supplied once, with `CookieSettings::cookies` when the client is created; persisting them is up
   to the user.
