@@ -1,5 +1,5 @@
-//! Checks of response bodies that reqwest does not offer.
-use futures_util::{stream, Stream, StreamExt};
+//! Checks of response bodies that reqwest does not offer, and the joining of their chunks.
+use futures_util::{stream, FutureExt, Stream, StreamExt};
 use hyper::body::Bytes;
 use reqwest::header::CONTENT_LENGTH;
 use reqwest::{Body, Response, ResponseBuilderExt};
@@ -75,6 +75,39 @@ pub(crate) fn with_checked_length(response: Response) -> Response {
     })
 }
 
+/// Joins chunks that have already arrived until they have `limit` bytes. Never waits for a
+/// chunk to join it, and passes on a failure after the bytes before it.
+// HTTP/3 yields one chunk per packet, and passing each to Dart costs more than copying it.
+pub(crate) fn join_ready_chunks<E>(
+    chunks: impl Stream<Item = Result<Bytes, E>> + Unpin,
+    limit: usize,
+) -> impl Stream<Item = Result<Vec<u8>, E>> {
+    stream::unfold(
+        (chunks.fuse(), None),
+        move |(mut chunks, failure)| async move {
+            if let Some(e) = failure {
+                return Some((Err(e), (chunks, None)));
+            }
+            let mut joined = match chunks.next().await? {
+                Ok(chunk) => Vec::from(chunk),
+                Err(e) => return Some((Err(e), (chunks, None))),
+            };
+            let mut failure = None;
+            while joined.len() < limit {
+                match chunks.next().now_or_never() {
+                    Some(Some(Ok(chunk))) => joined.extend_from_slice(&chunk),
+                    Some(Some(Err(e))) => {
+                        failure = Some(e);
+                        break;
+                    }
+                    Some(None) | None => break,
+                }
+            }
+            Some((Ok(joined), (chunks, failure)))
+        },
+    )
+}
+
 /// Returns `response` with its body replaced by `wrap`.
 fn replace_body<S>(mut response: Response, wrap: impl FnOnce(Chunks) -> S) -> Response
 where
@@ -102,6 +135,8 @@ where
 mod tests {
     use super::*;
     use crate::utils::connection_error::{cause, is_connection_lost};
+    use flutter_rust_bridge::for_generated::futures::channel::mpsc;
+    use std::pin::pin;
 
     /// Returns a response announcing `length` bytes whose body is `chunks`.
     fn response(length: &str, chunks: &[&'static str]) -> Response {
@@ -134,5 +169,32 @@ mod tests {
                 format!("WrongLength {{ received: {received}, announced: {length} }}")
             );
         }
+    }
+
+    #[tokio::test]
+    async fn joins_only_chunks_that_have_arrived() {
+        let (sender, receiver) = mpsc::unbounded();
+        let send = |chunk: Result<&'static str, &'static str>| {
+            sender.unbounded_send(chunk.map(Bytes::from)).unwrap();
+        };
+        let mut joined = pin!(join_ready_chunks(receiver, 4));
+
+        for chunk in ["a", "b", "cde", "f"] {
+            send(Ok(chunk));
+        }
+        assert_eq!(joined.next().await.unwrap().unwrap(), b"abcde");
+        assert_eq!(joined.next().await.unwrap().unwrap(), b"f");
+        assert!(joined.next().now_or_never().is_none());
+
+        // The bytes before a failure are not lost.
+        send(Ok("g"));
+        send(Err("failed"));
+        assert_eq!(joined.next().await.unwrap().unwrap(), b"g");
+        assert_eq!(joined.next().await.unwrap().unwrap_err(), "failed");
+
+        send(Ok("h"));
+        drop(sender);
+        assert_eq!(joined.next().await.unwrap().unwrap(), b"h");
+        assert!(joined.next().await.is_none());
     }
 }

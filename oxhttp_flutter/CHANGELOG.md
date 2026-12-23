@@ -91,6 +91,7 @@
 - DevTools: fix streamed responses never finishing in the Network tab if the subscription is cancelled, and show the error of those that fail. Their status, headers and received bytes are now shown while they are still running, e.g. for server-sent events.
 - Requests of `OxHttp` without `settings` (e.g. `OxHttp.get(url)`) now share one client, which makes them faster and reuses connections, instead of creating a new client each time. Pass `settings`, e.g. `const ClientSettings()`, for a separate client.
 - Sending large request bodies, multipart items, streams and WebSocket messages is faster and no longer blocks the UI thread for long, e.g. for about 1 ms instead of 27 ms with 10 MB of bytes.
+- HTTP/3: streamed responses and downloads with `onReceiveProgress` arrive in larger chunks, which needs less CPU time.
 
 ## 0.18.0
 

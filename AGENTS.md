@@ -96,7 +96,7 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   preconfigured one: new TLS settings must be added in both places.
 - `utils/response_body.rs`: replaces the body of a response with one that observes the read timeout, or that must be
   as long as announced (HTTP/3). The read timeout of reqwest is not used, because it also limits uploads and a request
-  cannot replace it.
+  cannot replace it. Also joins the chunks of a streamed response that have already arrived (`join_ready_chunks`).
 - `utils/socket_addr.rs`: parses the IP addresses of DNS settings, whose port defaults to `0`.
 
 ### Dart package (`oxhttp/lib`)
@@ -251,6 +251,8 @@ dependency lower bounds honest.
   against `isolate::exit_token`, and do not hold an `IsolateHandle` across an `await`.
 - A Dart callback that can throw must return `DartFnFuture<anyhow::Result<T>>`: without the `Result`, frb
   panics when it throws, which aborts the app in release builds.
+- Do not use `std::pin::pin!` in the crate outside of tests: frb's code generator cannot parse its expansion. Use
+  `Box::pin`.
 - frb keeps the arguments and callbacks of a call alive until it returns: do not pass an object whose garbage
   collection should end the call, nor create the callbacks in a function whose closures capture it
   (see `_sendForStream` in `request.dart`).
