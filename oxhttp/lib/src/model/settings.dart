@@ -496,11 +496,16 @@ class TimeoutSettings {
   /// Does not apply to WebSockets.
   final Duration? readTimeout;
 
-  /// Keep alive idle timeout. If not set, keep alive is disabled.
+  /// Detects idle connections that broke unnoticed: with HTTP/2, [keepAlivePing] is also
+  /// sent while a connection is idle, and the connection is closed if a ping is not
+  /// answered within this time. It also replaces the idle time, by default 15 seconds,
+  /// after which the operating system sends TCP keep-alive probes.
+  ///
+  /// Connections are kept open and reused even if it is not set. HTTP/3 ignores it.
   final Duration? keepAliveTimeout;
 
-  /// Keep alive ping interval.
-  /// Only valid if keepAliveTimeout is set and HTTP/2 is used.
+  /// The interval of HTTP/2 pings. Without [keepAliveTimeout], they are only sent while a
+  /// request is running.
   final Duration keepAlivePing;
 
   /// A duration that never ends in practice. As the timeout of a request, it lifts

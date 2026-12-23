@@ -583,12 +583,17 @@ final client = OxHttpClient.createSync();
 
 ### ➤ Keep-Alive
 
-By default, connections are not kept alive. On HTTP/2, the same connection
-is reused for multiple requests that are done on the same time, but the socket
-is closed immediately after the last request is finished.
+A client keeps a connection open after a request and reuses it for later requests to the same server, with every HTTP
+version. It is closed once it was idle for 90 seconds, or when the server closes it.
 
-Setting `keepAliveTimeout` to a value greater than `0` will keep the socket 
-open when idle for the specified duration, both in HTTP/1.1 and HTTP/2.
+Set `keepAliveTimeout` to detect idle connections that broke unnoticed, e.g. because the device changed networks:
+
+- HTTP/2: the client sends a ping every `keepAlivePing` even while the connection is idle, and closes the connection if
+  a ping is not answered within `keepAliveTimeout`.
+- HTTP/1.1 and HTTP/2: the operating system checks a connection with TCP keep-alive probes after it was idle for
+  `keepAliveTimeout`, by default 15 seconds.
+
+It does not change how long an idle connection stays open, and has no effect on HTTP/3.
 
 ```dart
 final client = await OxHttpClient.create(
@@ -1228,7 +1233,6 @@ This comes with some downsides, such as:
 
 - inferior type safety due to the flaw that `body` is of type `Object?` instead of an explicit type
 - body of type `Map` is implicitly interpreted as `x-www-form-urlencoded` that cannot be changed
-- no support for cancellation
 
 ```dart
 import 'package:oxhttp/oxhttp.dart';
