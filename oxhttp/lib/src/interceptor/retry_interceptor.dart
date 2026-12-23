@@ -5,6 +5,7 @@ import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
+import 'package:oxhttp/src/model/settings.dart';
 
 /// Decides from the response or the exception whether to retry.
 typedef RetryCondition = bool Function(HttpResponse?, OxHttpException?);
@@ -21,6 +22,14 @@ typedef BeforeRetry = Future<HttpRequest?> Function(
 );
 
 /// An interceptor that retries requests if they fail.
+///
+/// By default, every failed request is retried, whatever its method and status code:
+/// a `POST` may be processed twice by the server, and errors that a retry cannot fix,
+/// such as 400, are retried too. Set `shouldRetry` to restrict it. Cancelled requests
+/// are never retried.
+///
+/// If the retries fail as well, the request ends with the exception or response of the
+/// last one.
 ///
 /// Retries share the [HttpRequest.abortTrigger] of the original request: once it
 /// completes, the running retry is cancelled and a pending delay ends early, both
@@ -41,8 +50,12 @@ class RetryInterceptor extends Interceptor {
   /// The callback used by [beforeRetry].
   final BeforeRetry? beforeRetryFunc;
 
-  /// Creates an interceptor that retries once, without delay, on a 5xx status
-  /// or an exception unless configured otherwise.
+  /// Creates an interceptor that retries once, without delay, unless configured
+  /// otherwise.
+  ///
+  /// The default [shouldRetry] accepts every exception. This includes every 4xx and
+  /// 5xx status, unless [ClientSettings.throwOnStatusCode] is false: then only a 5xx
+  /// status is retried.
   RetryInterceptor({
     this.maxRetries = 1,
     RetryCondition? shouldRetry,
@@ -78,7 +91,8 @@ class RetryInterceptor extends Interceptor {
     return _retry(response, null);
   }
 
-  /// Retries if [shouldRetry] accepts the exception, unless it is a retry itself.
+  /// Retries if [shouldRetry] accepts the exception, unless it is a retry itself or
+  /// the request was cancelled.
   @override
   @nonVirtual
   Future<InterceptorResult<OxHttpException>> onError(
@@ -90,7 +104,7 @@ class RetryInterceptor extends Interceptor {
       return Interceptor.next();
     }
 
-    if (!shouldRetry(null, exception)) {
+    if (exception is OxHttpCancelException || !shouldRetry(null, exception)) {
       return Interceptor.next();
     }
 
@@ -124,14 +138,20 @@ class RetryInterceptor extends Interceptor {
     return null;
   }
 
-  /// Retries up to [maxRetries] times with the original abort trigger; resolves with
-  /// the first response [shouldRetry] accepts, otherwise continues unchanged.
+  /// Retries up to [maxRetries] times with the original abort trigger, as long as
+  /// [shouldRetry] accepts the result. Then resolves with the last response or throws
+  /// the last exception; continues unchanged if there was no retry.
   Future<InterceptorResult<T>> _retry<T>(
     HttpResponse? response,
     OxHttpException? exception,
   ) async {
     assert(response != null || exception != null);
+    if (maxRetries <= 0) {
+      return Interceptor.next();
+    }
+
     HttpRequest request = response?.request ?? exception!.request;
+    StackTrace? stackTrace;
     final abortTrigger = request.abortTrigger;
     final aborted = abortTrigger?.then((_) => true, onError: (_) => true);
 
@@ -162,23 +182,24 @@ class RetryInterceptor extends Interceptor {
         response = null;
         exception = null;
         response = await request.send();
-      } on OxHttpException catch (e) {
+      } on OxHttpException catch (e, st) {
         if (e is OxHttpCancelException) {
           rethrow;
         }
         exception = e;
+        stackTrace = st;
       }
 
       if (!shouldRetry(response, exception)) {
-        if (response != null) {
-          return Interceptor.resolve(response);
-        } else {
-          return Interceptor.next();
-        }
+        break;
       }
     }
 
-    return Interceptor.next();
+    // The other interceptors have already processed the result of the retry.
+    if (response != null) {
+      return Interceptor.resolve(response);
+    }
+    Error.throwWithStackTrace(exception!, stackTrace!);
   }
 }
 
@@ -203,7 +224,8 @@ Future<bool> _waitUnlessAborted(Duration delay, Future<bool>? aborted) {
   return completer.future;
 }
 
-/// Retries on a 5xx status or any exception.
+/// Retries on a 5xx status or any exception, which includes a 4xx status if
+/// [ClientSettings.throwOnStatusCode] is set.
 final RetryCondition _defaultRetryCondition = ((response, exception) {
   if (response != null) {
     return response.statusCode >= 500;

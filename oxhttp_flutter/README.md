@@ -1097,7 +1097,28 @@ final client = await OxHttpClient.create(
 
 There is a built-in `RetryInterceptor` that retries the request if it fails.
 
-During the retry, all interceptors except `RetryInterceptor` are called again.
+During the retry, all interceptors except `RetryInterceptor` are called again. If the retries fail as well, the request
+ends with the exception or response of the last one.
+
+By default, it retries once and on **every** failure except a cancellation, whatever the method and status code. This
+includes errors that a retry usually cannot fix, such as `400 Bad Request`, and methods such as `POST`, which the server
+may then process twice. If that is a problem, set `shouldRetry`:
+
+```dart
+RetryInterceptor(
+  maxRetries: 2,
+  shouldRetry: (response, exception) {
+    if (exception is OxHttpStatusCodeException) {
+      return exception.statusCode >= 500;
+    }
+    return exception is OxHttpConnectionException || exception is OxHttpTimeoutException;
+  },
+)
+```
+
+With `throwOnStatusCode: false`, a 4xx status is not an exception, so only a 5xx status is retried by default.
+
+Extend the class for more control, e.g. to refresh an access token:
 
 ```dart
 class RefreshTokenInterceptor extends RetryInterceptor {
