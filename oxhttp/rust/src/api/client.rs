@@ -6,6 +6,7 @@ use crate::utils::cookie_jar::CookieJar;
 use crate::utils::logger;
 use crate::utils::socket_addr::SocketAddrDigester;
 use chrono::Duration;
+use flutter_rust_bridge::for_generated::anyhow;
 use flutter_rust_bridge::{frb, DartFnFuture};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::{tls, Certificate};
@@ -141,10 +142,15 @@ pub struct StaticDnsSettings {
     pub fallback: Option<String>,
 }
 
+/// A Dart callback returning the IP addresses of a host name, or the error it threw.
+// Without a `Result`, frb panics if the callback throws, which aborts the whole app.
+type DartResolver =
+    dyn Fn(String) -> DartFnFuture<anyhow::Result<Vec<String>>> + 'static + Send + Sync;
+
 /// DNS resolution by a Dart callback.
 pub struct DynamicDnsSettings {
-    /// A function that takes a hostname and returns a future that resolves to an IP address.
-    resolver: Arc<dyn Fn(String) -> DartFnFuture<Vec<String>> + 'static + Send + Sync>,
+    /// A function that takes a hostname and returns a future that resolves to its IP addresses.
+    resolver: Arc<DartResolver>,
 }
 
 /// A client certificate and its private key, both in PEM format.
@@ -500,15 +506,21 @@ impl Resolve for StaticResolver {
 /// Resolves host names by calling back into Dart.
 struct DynamicResolver {
     /// The Dart callback returning the IP addresses of a host name.
-    resolver: Arc<dyn Fn(String) -> DartFnFuture<Vec<String>> + 'static + Send + Sync>,
+    resolver: Arc<DartResolver>,
 }
 
 impl Resolve for DynamicResolver {
-    /// Asks the Dart callback for the addresses of `name`, skipping invalid ones.
+    /// Asks the Dart callback for the addresses of `name`, skipping invalid ones; fails if
+    /// the callback throws.
     fn resolve(&self, name: Name) -> Resolving {
         let resolver = self.resolver.clone();
         Box::pin(async move {
-            let ip = resolver(name.as_str().to_owned()).await;
+            let ip = resolver(name.as_str().to_owned()).await.map_err(|e| {
+                // frb appends the Dart stack trace after an empty line.
+                let message = e.to_string();
+                let message = message.rsplit_once("\n\n").map_or(&*message, |(m, _)| m);
+                OxHttpError::OxHttpUnknownError(format!("The DNS resolver failed: {message}"))
+            })?;
             let ip = ip
                 .into_iter()
                 .map(|ip| {
@@ -538,7 +550,7 @@ pub fn create_static_resolver_sync(settings: StaticDnsSettings) -> DnsSettings {
 /// Creates DNS settings that resolve host names with the Dart `resolver`.
 #[frb(sync)]
 pub fn create_dynamic_resolver_sync(
-    resolver: impl Fn(String) -> DartFnFuture<Vec<String>> + 'static + Send + Sync,
+    resolver: impl Fn(String) -> DartFnFuture<anyhow::Result<Vec<String>>> + 'static + Send + Sync,
 ) -> DnsSettings {
     DnsSettings::DynamicDns(DynamicDnsSettings {
         resolver: Arc::new(resolver),

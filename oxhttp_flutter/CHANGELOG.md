@@ -55,6 +55,7 @@
 - Fix requests that kept running after a Flutter hot restart or the exit of their isolate, which left more connections open with every restart. They are now cancelled.
 - Fix a truncated upload on a hot restart or isolate exit while a `HttpBody.stream` is sent: the server received the bytes so far as a complete body. The request is now aborted.
 - `OxHttp.init()` can be called repeatedly, e.g. from a `build` method on a hot reload, instead of throwing a `StateError`.
+- Fix a crash of the whole app if the `resolver` of `DnsSettings.dynamic` throws. The request now throws an `OxHttpConnectionException` with the error.
 
 ## 0.18.0
 

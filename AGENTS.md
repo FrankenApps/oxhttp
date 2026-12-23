@@ -219,6 +219,8 @@ dependency lower bounds honest.
   and the `#[jni_mangle]` attributes in `init.rs`; change them together.
 - A Dart callback awaited in Rust never completes once its isolate has exited (hot restart): race it
   against `isolate::exit_token`, and do not hold an `IsolateHandle` across an `await`.
+- A Dart callback that can throw must return `DartFnFuture<anyhow::Result<T>>`: without the `Result`, frb
+  panics when it throws, which aborts the app in release builds.
 - Spawned tasks do not inherit the logger scope: wrap work spawned for a client in
   `logger::scope(logger_id, ...)` (see `web_socket_listen`), and sync entry points in `logger::sync_scope`.
 - `forceSameCodegenVersion: false` in `OxHttp.init` is deliberate so apps can use another frb version.

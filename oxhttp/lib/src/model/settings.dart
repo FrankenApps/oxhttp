@@ -505,7 +505,8 @@ class StaticDnsSettings extends DnsSettings {
 
 /// Dynamic DNS settings and resolver.
 class DynamicDnsSettings extends DnsSettings {
-  /// The function to resolve the IP address for a host.
+  /// The function to resolve the IP address for a host. If it throws, the
+  /// request fails with an `OxHttpConnectionException` containing the error.
   final Future<List<String>> Function(String host) resolver;
 
   const DynamicDnsSettings._({required this.resolver});

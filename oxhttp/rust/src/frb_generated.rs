@@ -1273,10 +1273,17 @@ fn wire__crate__api__web_socket__web_socket_send_impl(
 
 fn decode_DartFn_Inputs_String_Output_list_String_AnyhowException(
     dart_opaque: flutter_rust_bridge::DartOpaque,
-) -> impl Fn(String) -> flutter_rust_bridge::DartFnFuture<Vec<String>> {
+) -> impl Fn(
+    String,
+) -> flutter_rust_bridge::DartFnFuture<
+    std::result::Result<Vec<String>, flutter_rust_bridge::for_generated::anyhow::Error>,
+> {
     use flutter_rust_bridge::IntoDart;
 
-    async fn body(dart_opaque: flutter_rust_bridge::DartOpaque, arg0: String) -> Vec<String> {
+    async fn body(
+        dart_opaque: flutter_rust_bridge::DartOpaque,
+        arg0: String,
+    ) -> std::result::Result<Vec<String>, flutter_rust_bridge::for_generated::anyhow::Error> {
         let args = vec![arg0.into_into_dart().into_dart()];
         let message = FLUTTER_RUST_BRIDGE_HANDLER
             .dart_fn_invoke(dart_opaque, args)
@@ -1292,7 +1299,6 @@ fn decode_DartFn_Inputs_String_Output_list_String_AnyhowException(
             _ => unreachable!(),
         };
         deserializer.end();
-        let ans = ans.expect("Dart throws exception but Rust side assume it is not failable");
         ans
     }
 
