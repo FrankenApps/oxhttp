@@ -484,6 +484,18 @@ class TimeoutSettings {
   /// See [timeout] for the total timeout.
   final Duration? connectTimeout;
 
+  /// The longest time without receiving anything from the server: until the response
+  /// begins, and then for each part of its body.
+  ///
+  /// Unlike [timeout], it does not limit how long a download takes in total, and
+  /// the time in which the subscription of a streamed response is paused does not
+  /// count. Waiting for the response to begin includes connecting and following
+  /// redirects. It is only limited by [timeout] if the request has a body that is
+  /// streamed, multipart or larger than 64 KiB, as sending it can take long.
+  ///
+  /// Does not apply to WebSockets.
+  final Duration? readTimeout;
+
   /// Keep alive idle timeout. If not set, keep alive is disabled.
   final Duration? keepAliveTimeout;
 
@@ -491,10 +503,16 @@ class TimeoutSettings {
   /// Only valid if keepAliveTimeout is set and HTTP/2 is used.
   final Duration keepAlivePing;
 
-  /// Creates timeout settings; [timeout] and [connectTimeout] are unlimited if omitted.
+  /// A duration that never ends in practice. As the timeout of a request, it lifts
+  /// the one of the client.
+  static const Duration noTimeout = Duration(days: 36500);
+
+  /// Creates timeout settings; [timeout], [connectTimeout] and [readTimeout] are
+  /// unlimited if omitted.
   const TimeoutSettings({
     this.timeout,
     this.connectTimeout,
+    this.readTimeout,
     this.keepAliveTimeout,
     this.keepAlivePing = const Duration(seconds: 30),
   });
@@ -503,12 +521,14 @@ class TimeoutSettings {
   TimeoutSettings copyWith({
     Duration? timeout,
     Duration? connectTimeout,
+    Duration? readTimeout,
     Duration? keepAliveTimeout,
     Duration? keepAlivePing,
   }) {
     return TimeoutSettings(
       timeout: timeout ?? this.timeout,
       connectTimeout: connectTimeout ?? this.connectTimeout,
+      readTimeout: readTimeout ?? this.readTimeout,
       keepAliveTimeout: keepAliveTimeout ?? this.keepAliveTimeout,
       keepAlivePing: keepAlivePing ?? this.keepAlivePing,
     );
@@ -647,6 +667,7 @@ extension on TimeoutSettings {
     return rust_client.TimeoutSettings(
       timeout: timeout,
       connectTimeout: connectTimeout,
+      readTimeout: readTimeout,
       keepAliveTimeout: keepAliveTimeout,
       keepAlivePing: keepAlivePing,
     );

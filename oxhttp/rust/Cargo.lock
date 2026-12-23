@@ -1248,6 +1248,7 @@ dependencies = [
  "cookie_store",
  "flutter_rust_bridge",
  "futures-util",
+ "http",
  "jni",
  "log",
  "ndk-context",

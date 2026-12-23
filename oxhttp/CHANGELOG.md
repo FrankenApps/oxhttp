@@ -62,6 +62,8 @@
 - Send files with `MultipartItem.file` faster: they are read in chunks of 128 KiB instead of 4 KiB.
 - The exception for a `MultipartItem.file` that cannot be opened now contains the path and the cause.
 - Fix multipart requests being sent with two `Content-Type` or `Content-Length` headers if the request sets its own. As documented, the generated `Content-Type` replaces it.
+- Add `TimeoutSettings.readTimeout`, which limits the time without receiving anything from the server, e.g. to detect stalled downloads (see "Timeout" in the README).
+- Add `timeout` and `readTimeout` to `BaseHttpRequest` and to the request methods of `OxHttpClient` to replace the timeouts of the client for one request. `TimeoutSettings.noTimeout` lifts them.
 - Add `HttpResponse.url`, the URL that sent the response after following redirects. The responses of `OxHttpCompatibleClient.send` provide it as well by implementing `BaseResponseWithUrl`.
 
 ## 0.1.0

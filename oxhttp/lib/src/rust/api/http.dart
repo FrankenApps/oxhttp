@@ -17,7 +17,7 @@ import 'response_stream.dart';
 import 'stream.dart';
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `is_redirect_error`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
+// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
@@ -347,6 +347,13 @@ class OxHttpRequest {
   /// Replaces the redirect settings of the client.
   final RedirectSettings? redirectSettings;
 
+  /// Replaces the total timeout of the client.
+  final Duration? timeout;
+
+  /// Replaces the read timeout of the client: the longest time to wait for the response
+  /// to begin, unless a long body is sent, and for each part of the response body.
+  final Duration? readTimeout;
+
   /// The isolate that sends the request; its exit cancels the request.
   final IsolateHandle? isolate;
 
@@ -358,6 +365,8 @@ class OxHttpRequest {
     this.body,
     this.bodyStream,
     this.redirectSettings,
+    this.timeout,
+    this.readTimeout,
     this.isolate,
   });
 
@@ -370,6 +379,8 @@ class OxHttpRequest {
       body.hashCode ^
       bodyStream.hashCode ^
       redirectSettings.hashCode ^
+      timeout.hashCode ^
+      readTimeout.hashCode ^
       isolate.hashCode;
 
   @override
@@ -384,5 +395,7 @@ class OxHttpRequest {
           body == other.body &&
           bodyStream == other.bodyStream &&
           redirectSettings == other.redirectSettings &&
+          timeout == other.timeout &&
+          readTimeout == other.readTimeout &&
           isolate == other.isolate;
 }

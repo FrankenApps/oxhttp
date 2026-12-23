@@ -138,10 +138,19 @@ pub struct TimeoutSettings {
     pub timeout: Option<Duration>,
     /// The time to establish a connection.
     pub connect_timeout: Option<Duration>,
+    /// The time without a sign of the server, see `OxHttpRequest::read_timeout`.
+    pub read_timeout: Option<Duration>,
     /// The TCP and HTTP/2 keep-alive timeout; ignored if zero.
     pub keep_alive_timeout: Option<Duration>,
     /// The interval of HTTP/2 keep-alive pings.
     pub keep_alive_ping: Option<Duration>,
+}
+
+/// Converts a timeout; fails if it is negative.
+pub(crate) fn std_duration(duration: Duration) -> Result<std::time::Duration, OxHttpError> {
+    duration
+        .to_std()
+        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))
 }
 
 /// The TLS configuration of a client.
@@ -262,6 +271,8 @@ pub struct RequestClient {
     pub(crate) http_version_pref: HttpVersionPref,
     /// Whether a 4xx or 5xx status code is returned as an error.
     pub(crate) throw_on_status_code: bool,
+    /// The read timeout of requests without their own.
+    pub(crate) read_timeout: Option<std::time::Duration>,
 
     /// A token that can be used to cancel all requests made by this client.
     pub(crate) cancel_token: CancellationToken,
@@ -296,6 +307,7 @@ impl RequestClient {
 /// Builds the reqwest client and its cookie jar from `settings`.
 fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
     let mut cookie_jar = None;
+    let mut read_timeout = None;
     let client: reqwest::Client = {
         let mut client = reqwest::Client::builder();
         if let Some(proxy_settings) = settings.proxy_settings {
@@ -325,24 +337,20 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
 
         if let Some(timeout_settings) = settings.timeout_settings {
             if let Some(timeout) = timeout_settings.timeout {
-                client = client.timeout(
-                    timeout
-                        .to_std()
-                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
-                );
+                client = client.timeout(std_duration(timeout)?);
             }
             if let Some(timeout) = timeout_settings.connect_timeout {
-                client = client.connect_timeout(
-                    timeout
-                        .to_std()
-                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
-                );
+                client = client.connect_timeout(std_duration(timeout)?);
             }
+            // Not the read timeout of reqwest: it also limits the time to send the request
+            // body, and a request cannot replace it.
+            read_timeout = timeout_settings
+                .read_timeout
+                .map(std_duration)
+                .transpose()?;
 
             if let Some(keep_alive_timeout) = timeout_settings.keep_alive_timeout {
-                let timeout = keep_alive_timeout
-                    .to_std()
-                    .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
+                let timeout = std_duration(keep_alive_timeout)?;
                 if timeout.as_millis() > 0 {
                     client = client.tcp_keepalive(timeout);
                     client = client.http2_keep_alive_while_idle(true);
@@ -351,11 +359,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             }
 
             if let Some(keep_alive_ping) = timeout_settings.keep_alive_ping {
-                client = client.http2_keep_alive_interval(
-                    keep_alive_ping
-                        .to_std()
-                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
-                );
+                client = client.http2_keep_alive_interval(std_duration(keep_alive_ping)?);
             }
         }
 
@@ -522,6 +526,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
         client,
         http_version_pref: settings.http_version_pref,
         throw_on_status_code: settings.throw_on_status_code,
+        read_timeout,
         cancel_token: CancellationToken::new(),
         cookie_jar,
         logger_id: settings.logger_id,
