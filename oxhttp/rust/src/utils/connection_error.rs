@@ -3,11 +3,16 @@ use std::error::Error;
 use std::io::{self, ErrorKind};
 use std::iter;
 
+use crate::utils::response_body::WrongLength;
+
 /// Whether `error` occurred because the connection was lost, or because the server broke
 /// off the response, after the connection was established.
 pub(crate) fn is_connection_lost(error: &reqwest::Error) -> bool {
     let mut from_hyper = false;
     for source in sources(error) {
+        if source.is::<WrongLength>() {
+            return true;
+        }
         if let Some(error) = source.downcast_ref::<hyper::Error>() {
             if error.is_user() {
                 // Reading the request body failed, e.g. a file.

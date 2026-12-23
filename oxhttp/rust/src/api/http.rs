@@ -4,7 +4,7 @@ use flutter_rust_bridge::for_generated::{anyhow, DcoCodec};
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE};
-use reqwest::{Method, Response, Url, Version};
+use reqwest::{Method, Response, StatusCode, Url, Version};
 use std::collections::HashMap;
 use std::error::Error;
 use std::future::Future;
@@ -24,7 +24,7 @@ use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDL
 use crate::utils::connection_error::{cause, is_connection_lost, is_http3_connect_error};
 use crate::utils::file_body::{file_body, file_part};
 use crate::utils::logger;
-use crate::utils::read_timeout::with_read_timeout;
+use crate::utils::response_body::{with_checked_length, with_read_timeout};
 
 /// What to send: everything about a request except the client that sends it and how
 /// the response is received.
@@ -645,6 +645,7 @@ pub(crate) async fn make_http_request_helper(
         request
     };
 
+    let is_head = request.method() == Method::HEAD;
     // The timeout must not end a long upload.
     let head_timeout = read_timeout.filter(|_| is_sent_at_once(&request));
     let response = with_redirect_settings(redirect_settings, client.client.execute(request));
@@ -679,6 +680,13 @@ pub(crate) async fn make_http_request_helper(
         }
     })?;
 
+    // hyper and h2 check the length themselves, h3 does not.
+    let has_body = !is_head && response.status() != StatusCode::NOT_MODIFIED;
+    let response = if response.version() == Version::HTTP_3 && has_body {
+        with_checked_length(response)
+    } else {
+        response
+    };
     let response = match read_timeout {
         Some(timeout) => with_read_timeout(response, timeout),
         None => response,

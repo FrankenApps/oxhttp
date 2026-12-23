@@ -74,6 +74,7 @@
 - Add `uploadFile` and `downloadFile` to `OxHttpClient` and `OxHttp`: files are read and written by Rust without passing through Dart. A downloaded file only appears once it is complete and replaces an existing one unless `overwrite` is false (see "Upload and Download Files" in the README).
 - Add `HttpBody.file`, `HttpExpectBody.file` with `BaseHttpRequest.downloadTarget`, and `HttpFileResponse`, on which they are based. Exhaustive `switch`es over `HttpBody`, `HttpExpectBody` or `HttpResponse` need another case.
 - Add `OxHttpFileException` and its subclass `OxHttpFileExistsException`. A `MultipartItem.file` that cannot be opened throws the former instead of an `OxHttpUnknownException`.
+- HTTP/3: fix response bodies that end before their announced `Content-Length` being accepted as complete. They now throw an `OxHttpConnectionException`, as with the other HTTP versions.
 
 ## 0.1.0
 

@@ -1,7 +1,6 @@
 //! Downloads written directly to a file.
 use futures_util::StreamExt;
 use reqwest::header::CONTENT_LENGTH;
-use reqwest::Version;
 use std::io;
 use std::path::Path;
 use tokio_util::sync::CancellationToken;
@@ -71,31 +70,22 @@ async fn download_file_inner(
     }
 
     let head = response_head(&response);
-    // Not `Response::content_length`, which the read timeout loses.
+    // Not `Response::content_length`, which a replaced body loses.
     let length = response
         .headers()
         .get(CONTENT_LENGTH)
         .and_then(|length| length.to_str().ok()?.parse::<u64>().ok());
-    let is_http3 = response.version() == Version::HTTP_3;
     if let Some(progress) = &progress {
         progress.start(length);
     }
 
-    let mut received = 0;
     let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(body_error)?;
         file.write(&chunk).await.map_err(save_error)?;
-        received += chunk.len() as u64;
         if let Some(progress) = &progress {
             progress.add(chunk.len());
         }
-    }
-    // hyper and h2 check this themselves, h3 does not.
-    if let Some(length) = length.filter(|length| is_http3 && *length != received) {
-        return Err(OxHttpError::OxHttpConnectionError(format!(
-            "The response ended after {received} of {length} bytes"
-        )));
     }
 
     file.finish().await.map_err(save_error)?;
