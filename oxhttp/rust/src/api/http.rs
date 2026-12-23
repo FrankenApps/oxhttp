@@ -15,6 +15,7 @@ use crate::api::isolate::{self, IsolateHandle};
 use crate::api::response_stream::ResponseStreamMonitor;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
+use crate::utils::file_part::file_part;
 use crate::utils::logger;
 
 /// What to send: everything about a request except the client that sends it and how
@@ -551,14 +552,11 @@ async fn make_http_request_helper(
                     let mut part = match v.value {
                         MultipartValue::Text(text) => reqwest::multipart::Part::text(text),
                         MultipartValue::Bytes(bytes) => reqwest::multipart::Part::bytes(bytes),
-                        MultipartValue::File(file) => {
-                            let file = tokio::fs::File::open(file).await.map_err(|_| {
-                                OxHttpError::OxHttpUnknownError("Failed to open file".to_string())
-                            })?;
-                            reqwest::multipart::Part::stream(reqwest::Body::wrap_stream(
-                                tokio_util::io::ReaderStream::new(file),
+                        MultipartValue::File(path) => file_part(&path).await.map_err(|e| {
+                            OxHttpError::OxHttpUnknownError(format!(
+                                "Failed to open file {path:?}: {e:?}"
                             ))
-                        }
+                        })?,
                     };
 
                     if let Some(file_name) = v.file_name {

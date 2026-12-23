@@ -67,6 +67,9 @@
 - **BREAKING**: `OxHttpCompatibleClient` and `IoCompatibleClient` follow at most 5 redirects by default, like the clients they replace, instead of 10. Set `ClientSettings.redirectSettings` or `maxRedirects` to change it.
 - Add `redirectSettings` to `BaseHttpRequest` and to `request`, `requestText`, `requestBytes` and `requestStream` of `OxHttpClient` to replace the redirect settings of the client for one request.
 - HTTP/3: exceeding the maximum number of redirects now throws an `OxHttpRedirectException` instead of an `OxHttpUnknownException`.
+- Fix multipart bodies with a `MultipartItem.file` being sent without a `Content-Length` header, which some servers reject.
+- Send files with `MultipartItem.file` faster: they are read in chunks of 128 KiB instead of 4 KiB.
+- The exception for a `MultipartItem.file` that cannot be opened now contains the path and the cause.
 
 ## 0.18.0
 

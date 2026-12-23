@@ -578,7 +578,8 @@ sealed class MultipartItem {
     String? contentType,
   }) = MultiPartBytes._;
 
-  /// A file path.
+  /// The content of the file at the path [file], which is read while it is sent.
+  /// The request fails if the file cannot be read or becomes shorter meanwhile.
   const factory MultipartItem.file({
     required String file,
     String? fileName,

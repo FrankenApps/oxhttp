@@ -72,6 +72,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `utils/cookie_jar.rs`: `CookieJar`, a `cookie_store::CookieStore` (the store behind reqwest's
   `Jar`, already in the tree through reqwest's `cookies` feature) that implements reqwest's
   `CookieStore` trait and can be read and filled from Dart. Validates supplied cookies.
+- `utils/file_part.rs`: streams a file as a multipart part with a known length, so that the request has a
+  `Content-Length`.
 - `utils/logger.rs`: the global `log::Log` that forwards records to the registered Dart loggers.
   Client work runs in `logger::scope` (a tokio task-local holding `ClientSettings::logger_id`);
   records outside any scope (spawned connection tasks) go to every logger. `tracing` events of

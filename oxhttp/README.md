@@ -307,9 +307,16 @@ await OxHttp.post(
       bytes: Uint8List.fromList(bytes),
       fileName: 'image.jpeg',
     ),
+    'video': const MultipartItem.file(
+      file: '/path/to/video.mp4',
+      fileName: 'video.mp4',
+      contentType: 'video/mp4',
+    ),
   }),
 )
 ```
+
+`MultipartItem.file` reads the file while it is sent instead of loading it into memory.
 
 ### ➤ Response Body
 
