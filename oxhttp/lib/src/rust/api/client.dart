@@ -11,7 +11,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'client.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `new_default`, `new`, `policy`, `redirect_policy`, `webpki_root_certs`, `with_redirect_settings`
+// These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `new_default`, `new`, `policy`, `redirect_policy`, `std_duration`, `webpki_root_certs`, `with_redirect_settings`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `DynamicDnsSettings`, `DynamicResolver`, `StaticResolver`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`, `resolve`, `resolve`
 
@@ -303,6 +303,9 @@ class TimeoutSettings {
   /// The time to establish a connection.
   final Duration? connectTimeout;
 
+  /// The time without a sign of the server, see `OxHttpRequest::read_timeout`.
+  final Duration? readTimeout;
+
   /// The TCP and HTTP/2 keep-alive timeout; ignored if zero.
   final Duration? keepAliveTimeout;
 
@@ -312,6 +315,7 @@ class TimeoutSettings {
   const TimeoutSettings({
     this.timeout,
     this.connectTimeout,
+    this.readTimeout,
     this.keepAliveTimeout,
     this.keepAlivePing,
   });
@@ -320,6 +324,7 @@ class TimeoutSettings {
   int get hashCode =>
       timeout.hashCode ^
       connectTimeout.hashCode ^
+      readTimeout.hashCode ^
       keepAliveTimeout.hashCode ^
       keepAlivePing.hashCode;
 
@@ -330,6 +335,7 @@ class TimeoutSettings {
           runtimeType == other.runtimeType &&
           timeout == other.timeout &&
           connectTimeout == other.connectTimeout &&
+          readTimeout == other.readTimeout &&
           keepAliveTimeout == other.keepAliveTimeout &&
           keepAlivePing == other.keepAlivePing;
 }

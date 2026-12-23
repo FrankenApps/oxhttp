@@ -12,6 +12,7 @@ import 'package:oxhttp_e2e/src/tests/http3.dart';
 import 'package:oxhttp_e2e/src/tests/multipart.dart';
 import 'package:oxhttp_e2e/src/tests/query.dart';
 import 'package:oxhttp_e2e/src/tests/redirects.dart';
+import 'package:oxhttp_e2e/src/tests/timeouts.dart';
 import 'package:oxhttp_e2e/src/tests/websocket.dart';
 
 /// Declares all end-to-end tests with [harness].
@@ -32,6 +33,7 @@ void defineE2eTests(
   defineQueryTests(e2e);
   defineRedirectTests(e2e);
   defineMultipartTests(e2e);
+  defineTimeoutTests(e2e);
   defineCookieTests(e2e);
   defineCustomCaTests(e2e);
   defineHttp2Tests(e2e);

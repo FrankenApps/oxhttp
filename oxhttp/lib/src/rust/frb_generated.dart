@@ -2615,8 +2615,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OxHttpRequest dco_decode_ox_http_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return OxHttpRequest(
       method: dco_decode_http_method(arr[0]),
       url: dco_decode_String(arr[1]),
@@ -2628,9 +2628,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             arr[5],
           ),
       redirectSettings: dco_decode_opt_box_autoadd_redirect_settings(arr[6]),
+      timeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[7]),
+      readTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[8]),
       isolate:
           dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(
-            arr[7],
+            arr[9],
           ),
     );
   }
@@ -2838,13 +2840,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TimeoutSettings dco_decode_timeout_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return TimeoutSettings(
       timeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[0]),
       connectTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[1]),
-      keepAliveTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[2]),
-      keepAlivePing: dco_decode_opt_box_autoadd_Chrono_Duration(arr[3]),
+      readTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[2]),
+      keepAliveTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[3]),
+      keepAlivePing: dco_decode_opt_box_autoadd_Chrono_Duration(arr[4]),
     );
   }
 
@@ -4298,6 +4301,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_redirectSettings = sse_decode_opt_box_autoadd_redirect_settings(
       deserializer,
     );
+    var var_timeout = sse_decode_opt_box_autoadd_Chrono_Duration(deserializer);
+    var var_readTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
+      deserializer,
+    );
     var var_isolate =
         sse_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(
           deserializer,
@@ -4310,6 +4317,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       body: var_body,
       bodyStream: var_bodyStream,
       redirectSettings: var_redirectSettings,
+      timeout: var_timeout,
+      readTimeout: var_readTimeout,
       isolate: var_isolate,
     );
   }
@@ -4540,6 +4549,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_connectTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
       deserializer,
     );
+    var var_readTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
+      deserializer,
+    );
     var var_keepAliveTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
       deserializer,
     );
@@ -4549,6 +4561,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return TimeoutSettings(
       timeout: var_timeout,
       connectTimeout: var_connectTimeout,
+      readTimeout: var_readTimeout,
       keepAliveTimeout: var_keepAliveTimeout,
       keepAlivePing: var_keepAlivePing,
     );
@@ -6109,6 +6122,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.redirectSettings,
       serializer,
     );
+    sse_encode_opt_box_autoadd_Chrono_Duration(self.timeout, serializer);
+    sse_encode_opt_box_autoadd_Chrono_Duration(self.readTimeout, serializer);
     sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(
       self.isolate,
       serializer,
@@ -6314,6 +6329,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_box_autoadd_Chrono_Duration(self.timeout, serializer);
     sse_encode_opt_box_autoadd_Chrono_Duration(self.connectTimeout, serializer);
+    sse_encode_opt_box_autoadd_Chrono_Duration(self.readTimeout, serializer);
     sse_encode_opt_box_autoadd_Chrono_Duration(
       self.keepAliveTimeout,
       serializer,

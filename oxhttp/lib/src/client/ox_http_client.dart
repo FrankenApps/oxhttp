@@ -130,7 +130,8 @@ class OxHttpClient {
   /// Makes an HTTP request.
   /// Use [send] if you already have a [BaseHttpRequest] object.
   ///
-  /// [redirectSettings] replaces those of the client for this request.
+  /// [redirectSettings], [timeout] and [readTimeout] replace the settings of the
+  /// client for this request; [TimeoutSettings.noTimeout] lifts a timeout.
   Future<HttpResponse> request({
     required HttpMethod method,
     required String url,
@@ -141,6 +142,8 @@ class OxHttpClient {
     required HttpExpectBody expectBody,
     Future<void>? abortTrigger,
     RedirectSettings? redirectSettings,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestInternalGeneric(
@@ -157,6 +160,8 @@ class OxHttpClient {
       expectBody: expectBody,
       abortTrigger: abortTrigger,
       redirectSettings: redirectSettings,
+      timeout: timeout,
+      readTimeout: readTimeout,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     ),
@@ -183,6 +188,8 @@ class OxHttpClient {
     HttpBody? body,
     Future<void>? abortTrigger,
     RedirectSettings? redirectSettings,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -196,6 +203,8 @@ class OxHttpClient {
       expectBody: HttpExpectBody.text,
       abortTrigger: abortTrigger,
       redirectSettings: redirectSettings,
+      timeout: timeout,
+      readTimeout: readTimeout,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -212,6 +221,8 @@ class OxHttpClient {
     HttpBody? body,
     Future<void>? abortTrigger,
     RedirectSettings? redirectSettings,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -225,6 +236,8 @@ class OxHttpClient {
       expectBody: HttpExpectBody.bytes,
       abortTrigger: abortTrigger,
       redirectSettings: redirectSettings,
+      timeout: timeout,
+      readTimeout: readTimeout,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -241,6 +254,8 @@ class OxHttpClient {
     HttpBody? body,
     Future<void>? abortTrigger,
     RedirectSettings? redirectSettings,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -254,6 +269,8 @@ class OxHttpClient {
       expectBody: HttpExpectBody.stream,
       abortTrigger: abortTrigger,
       redirectSettings: redirectSettings,
+      timeout: timeout,
+      readTimeout: readTimeout,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -267,6 +284,8 @@ class OxHttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
     method: HttpMethod.get,
@@ -275,6 +294,8 @@ class OxHttpClient {
     queryRaw: queryRaw,
     headers: headers,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -285,6 +306,8 @@ class OxHttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
     method: HttpMethod.get,
@@ -293,6 +316,8 @@ class OxHttpClient {
     queryRaw: queryRaw,
     headers: headers,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -303,6 +328,8 @@ class OxHttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onReceiveProgress,
   }) => requestBytes(
     method: HttpMethod.get,
@@ -311,6 +338,8 @@ class OxHttpClient {
     queryRaw: queryRaw,
     headers: headers,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -321,6 +350,8 @@ class OxHttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onReceiveProgress,
   }) => requestStream(
     method: HttpMethod.get,
@@ -329,6 +360,8 @@ class OxHttpClient {
     queryRaw: queryRaw,
     headers: headers,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -341,6 +374,8 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -351,6 +386,8 @@ class OxHttpClient {
     headers: headers,
     body: body,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -364,6 +401,8 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -374,6 +413,8 @@ class OxHttpClient {
     headers: headers,
     body: body,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -387,6 +428,8 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -397,6 +440,8 @@ class OxHttpClient {
     headers: headers,
     body: body,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -409,6 +454,8 @@ class OxHttpClient {
     List<(String, String)>? queryRaw,
     HttpHeaders? headers,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
     method: HttpMethod.head,
@@ -417,6 +464,8 @@ class OxHttpClient {
     queryRaw: queryRaw,
     headers: headers,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onReceiveProgress: onReceiveProgress,
   );
 
@@ -429,6 +478,8 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -439,6 +490,8 @@ class OxHttpClient {
     headers: headers,
     body: body,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -452,6 +505,8 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -462,6 +517,8 @@ class OxHttpClient {
     headers: headers,
     body: body,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );
@@ -475,6 +532,8 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    Duration? timeout,
+    Duration? readTimeout,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestText(
@@ -485,6 +544,8 @@ class OxHttpClient {
     headers: headers,
     body: body,
     abortTrigger: abortTrigger,
+    timeout: timeout,
+    readTimeout: readTimeout,
     onSendProgress: onSendProgress,
     onReceiveProgress: onReceiveProgress,
   );

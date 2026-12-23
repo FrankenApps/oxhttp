@@ -68,6 +68,14 @@ class BaseHttpRequest {
   /// Replaces [ClientSettings.redirectSettings] for this request.
   final RedirectSettings? redirectSettings;
 
+  /// Replaces [TimeoutSettings.timeout] for this request;
+  /// [TimeoutSettings.noTimeout] lifts it.
+  final Duration? timeout;
+
+  /// Replaces [TimeoutSettings.readTimeout] for this request;
+  /// [TimeoutSettings.noTimeout] lifts it.
+  final Duration? readTimeout;
+
   /// Send progress callback.
   final ProgressCallback? onSendProgress;
 
@@ -90,6 +98,8 @@ class BaseHttpRequest {
     this.expectBody = HttpExpectBody.stream,
     this.abortTrigger,
     this.redirectSettings,
+    this.timeout,
+    this.readTimeout,
     this.onSendProgress,
     this.onReceiveProgress,
   }) {
@@ -125,6 +135,8 @@ class HttpRequest extends BaseHttpRequest {
     super.expectBody,
     super.abortTrigger,
     super.redirectSettings,
+    super.timeout,
+    super.readTimeout,
     super.onSendProgress,
     super.onReceiveProgress,
   });
@@ -148,6 +160,8 @@ class HttpRequest extends BaseHttpRequest {
     expectBody: request.expectBody,
     abortTrigger: request.abortTrigger,
     redirectSettings: request.redirectSettings,
+    timeout: request.timeout,
+    readTimeout: request.readTimeout,
     onSendProgress: request.onSendProgress,
     onReceiveProgress: request.onReceiveProgress,
   );
@@ -170,6 +184,8 @@ class HttpRequest extends BaseHttpRequest {
     HttpExpectBody? expectBody,
     Future<void>? abortTrigger,
     RedirectSettings? redirectSettings,
+    Duration? timeout,
+    Duration? readTimeout,
   }) {
     final request = HttpRequest(
       client: client ?? this.client,
@@ -184,6 +200,8 @@ class HttpRequest extends BaseHttpRequest {
       expectBody: expectBody ?? this.expectBody,
       abortTrigger: abortTrigger ?? this.abortTrigger,
       redirectSettings: redirectSettings ?? this.redirectSettings,
+      timeout: timeout ?? this.timeout,
+      readTimeout: readTimeout ?? this.readTimeout,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );

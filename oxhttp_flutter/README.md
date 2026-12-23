@@ -362,7 +362,8 @@ Stream<Uint8List> body = response.body;
 ```
 
 A streamed body is only downloaded as fast as you read it: once about 4 MiB are unread, e.g. because the
-subscription is paused, the download waits. This time counts towards the [timeout](#-timeout) of the request.
+subscription is paused, the download waits. This time counts towards the `timeout` of the request, but not towards its
+`readTimeout` (see [Timeout](#-timeout)).
 Cancel the subscription to stop the download and close its connection.
 
 They all extend the `HttpResponse` class, which contains the following properties:
@@ -564,19 +565,42 @@ final client = await OxHttpClient.create(
 
 ### ➤ Timeout
 
-You can specify the timeout for the request:
+`TimeoutSettings` limits how long the requests of a client can take:
 
 ```dart
-await OxHttp.get(
-  'https://example.com',
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     timeoutSettings: TimeoutSettings(
-      timeout: Duration(seconds: 10),
+      timeout: Duration(seconds: 30),
       connectTimeout: Duration(seconds: 5),
+      readTimeout: Duration(seconds: 10),
     ),
   ),
 );
 ```
+
+| Setting          | Limits                                                                                              |
+|------------------|-----------------------------------------------------------------------------------------------------|
+| `timeout`        | The whole request, from connecting until the response body is read.                                 |
+| `connectTimeout` | Establishing a connection.                                                                          |
+| `readTimeout`    | The time without receiving anything: until the response begins, and then for each part of its body. |
+
+Use `readTimeout` for large downloads or server-sent events: they can take as long as they need, but fail once the
+server stops sending. The time in which the subscription of a streamed response is paused does not count. Until the
+response begins, `readTimeout` does not apply to requests with a body that is streamed, multipart or larger than
+64 KiB, because sending it can take long. Set `timeout` as well to limit those.
+
+Every request can replace `timeout` and `readTimeout`, or lift them with `TimeoutSettings.noTimeout`:
+
+```dart
+final response = await client.getStream(
+  'https://example.com/events',
+  timeout: TimeoutSettings.noTimeout,
+  readTimeout: const Duration(minutes: 1),
+);
+```
+
+If a timeout expires, an `OxHttpTimeoutException` is thrown.
 
 ### ➤ Base URL
 

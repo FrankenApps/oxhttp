@@ -1,4 +1,5 @@
 //! HTTP requests: the request entry points and the request and response types.
+use chrono::Duration;
 use flutter_rust_bridge::for_generated::{anyhow, DcoCodec};
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
@@ -9,7 +10,9 @@ use std::error::Error;
 use std::str::FromStr;
 use tokio_util::sync::CancellationToken;
 
-use crate::api::client::{with_redirect_settings, ClientSettings, RedirectSettings, RequestClient};
+use crate::api::client::{
+    std_duration, with_redirect_settings, ClientSettings, RedirectSettings, RequestClient,
+};
 use crate::api::error::OxHttpError;
 use crate::api::isolate::{self, IsolateHandle};
 use crate::api::response_stream::ResponseStreamMonitor;
@@ -17,6 +20,7 @@ use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
 use crate::utils::file_part::file_part;
 use crate::utils::logger;
+use crate::utils::read_timeout::with_read_timeout;
 
 /// What to send: everything about a request except the client that sends it and how
 /// the response is received.
@@ -35,6 +39,11 @@ pub struct OxHttpRequest {
     pub body_stream: Option<stream::Dart2RustStreamReceiver>,
     /// Replaces the redirect settings of the client.
     pub redirect_settings: Option<RedirectSettings>,
+    /// Replaces the total timeout of the client.
+    pub timeout: Option<Duration>,
+    /// Replaces the read timeout of the client: the longest time to wait for the response
+    /// to begin, unless a long body is sent, and for each part of the response body.
+    pub read_timeout: Option<Duration>,
     /// The isolate that sends the request; its exit cancels the request.
     pub isolate: Option<RustAutoOpaque<IsolateHandle>>,
 }
@@ -496,8 +505,14 @@ async fn make_http_request_helper(
         body,
         body_stream,
         redirect_settings,
+        timeout,
+        read_timeout,
         isolate: _,
     } = request;
+    let read_timeout = match read_timeout {
+        Some(read_timeout) => Some(std_duration(read_timeout)?),
+        None => client.read_timeout,
+    };
 
     let request = {
         let mut request = client.client.request(
@@ -512,6 +527,10 @@ async fn make_http_request_helper(
             HttpVersionPref::Http3 => request.version(Version::HTTP_3),
             HttpVersionPref::All => request,
         };
+
+        if let Some(timeout) = timeout {
+            request = request.timeout(std_duration(timeout)?);
+        }
 
         if let Some(query) = query {
             request = request.query(&query);
@@ -594,8 +613,16 @@ async fn make_http_request_helper(
         request
     };
 
+    // The timeout must not end a long upload.
+    let head_timeout = read_timeout.filter(|_| is_sent_at_once(&request));
     let response = with_redirect_settings(redirect_settings, client.client.execute(request));
-    let response = response.await.map_err(|e| {
+    let response = match head_timeout {
+        Some(timeout) => tokio::time::timeout(timeout, response)
+            .await
+            .map_err(|_| OxHttpError::OxHttpTimeoutError)?,
+        None => response.await,
+    };
+    let response = response.map_err(|e| {
         log::debug!("Request failed: {e:?}");
         if is_redirect_error(&e) {
             OxHttpError::OxHttpRedirectError
@@ -629,6 +656,11 @@ async fn make_http_request_helper(
         }
     })?;
 
+    let response = match read_timeout {
+        Some(timeout) => with_read_timeout(response, timeout),
+        None => response,
+    };
+
     if client.throw_on_status_code {
         let status = response.status();
         if status.is_client_error() || status.is_server_error() {
@@ -656,6 +688,17 @@ fn keep_last_value(headers: &mut HeaderMap, name: HeaderName) {
     if let Some(value) = headers.get_all(&name).iter().next_back().cloned() {
         headers.insert(name, value);
     }
+}
+
+/// The largest request body in bytes that is assumed to fit into the buffers of the socket.
+const SMALL_BODY: usize = 64 * 1024;
+
+/// Whether sending `request` takes no noticeable time, because it has no or only a small body.
+fn is_sent_at_once(request: &reqwest::Request) -> bool {
+    request.body().is_none_or(|body| {
+        body.as_bytes()
+            .is_some_and(|bytes| bytes.len() <= SMALL_BODY)
+    })
 }
 
 /// Whether `error` occurred while following a redirect.

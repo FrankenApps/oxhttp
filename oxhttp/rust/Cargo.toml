@@ -41,6 +41,8 @@ rustls = { version = "0.23.40", default-features = false, features = ["aws_lc_rs
 # The platform verifier of reqwest, and the crypto library of rustls for certificate pins.
 rustls-platform-verifier = "0.7"
 aws-lc-rs = { version = "1.17", default-features = false, features = ["aws-lc-sys"] }
+# Same version as reqwest's, to replace the body of its responses.
+http = "1"
 cookie = "0.18"
 cookie_store = "0.22"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }

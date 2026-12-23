@@ -2678,6 +2678,8 @@ impl SseDecode for crate::api::http::OxHttpRequest {
         let mut var_bodyStream = <Option<Dart2RustStreamReceiver>>::sse_decode(deserializer);
         let mut var_redirectSettings =
             <Option<crate::api::client::RedirectSettings>>::sse_decode(deserializer);
+        let mut var_timeout = <Option<chrono::Duration>>::sse_decode(deserializer);
+        let mut var_readTimeout = <Option<chrono::Duration>>::sse_decode(deserializer);
         let mut var_isolate = <Option<RustAutoOpaqueMoi<IsolateHandle>>>::sse_decode(deserializer);
         return crate::api::http::OxHttpRequest {
             method: var_method,
@@ -2687,6 +2689,8 @@ impl SseDecode for crate::api::http::OxHttpRequest {
             body: var_body,
             body_stream: var_bodyStream,
             redirect_settings: var_redirectSettings,
+            timeout: var_timeout,
+            read_timeout: var_readTimeout,
             isolate: var_isolate,
         };
     }
@@ -2930,11 +2934,13 @@ impl SseDecode for crate::api::client::TimeoutSettings {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_timeout = <Option<chrono::Duration>>::sse_decode(deserializer);
         let mut var_connectTimeout = <Option<chrono::Duration>>::sse_decode(deserializer);
+        let mut var_readTimeout = <Option<chrono::Duration>>::sse_decode(deserializer);
         let mut var_keepAliveTimeout = <Option<chrono::Duration>>::sse_decode(deserializer);
         let mut var_keepAlivePing = <Option<chrono::Duration>>::sse_decode(deserializer);
         return crate::api::client::TimeoutSettings {
             timeout: var_timeout,
             connect_timeout: var_connectTimeout,
+            read_timeout: var_readTimeout,
             keep_alive_timeout: var_keepAliveTimeout,
             keep_alive_ping: var_keepAlivePing,
         };
@@ -3784,6 +3790,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::OxHttpRequest {
             self.body.into_into_dart().into_dart(),
             self.body_stream.into_into_dart().into_dart(),
             self.redirect_settings.into_into_dart().into_dart(),
+            self.timeout.into_into_dart().into_dart(),
+            self.read_timeout.into_into_dart().into_dart(),
             self.isolate.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -4057,6 +4065,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::client::TimeoutSettings {
         [
             self.timeout.into_into_dart().into_dart(),
             self.connect_timeout.into_into_dart().into_dart(),
+            self.read_timeout.into_into_dart().into_dart(),
             self.keep_alive_timeout.into_into_dart().into_dart(),
             self.keep_alive_ping.into_into_dart().into_dart(),
         ]
@@ -5138,6 +5147,8 @@ impl SseEncode for crate::api::http::OxHttpRequest {
             self.redirect_settings,
             serializer,
         );
+        <Option<chrono::Duration>>::sse_encode(self.timeout, serializer);
+        <Option<chrono::Duration>>::sse_encode(self.read_timeout, serializer);
         <Option<RustAutoOpaqueMoi<IsolateHandle>>>::sse_encode(self.isolate, serializer);
     }
 }
@@ -5355,6 +5366,7 @@ impl SseEncode for crate::api::client::TimeoutSettings {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<chrono::Duration>>::sse_encode(self.timeout, serializer);
         <Option<chrono::Duration>>::sse_encode(self.connect_timeout, serializer);
+        <Option<chrono::Duration>>::sse_encode(self.read_timeout, serializer);
         <Option<chrono::Duration>>::sse_encode(self.keep_alive_timeout, serializer);
         <Option<chrono::Duration>>::sse_encode(self.keep_alive_ping, serializer);
     }
