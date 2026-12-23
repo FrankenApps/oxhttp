@@ -251,4 +251,167 @@ void main() {
       [400, 401, 403],
     );
   });
+
+  group('result of failed retries', () {
+    /// The status codes of the attempts; a negative one is a connection error.
+    late List<int> attempts;
+
+    /// The number of requests sent.
+    late int sent;
+
+    setUp(() => sent = 0);
+
+    /// Answers with [attempts] one after the other, throwing status codes from 400 if
+    /// [throwing].
+    void answer({bool throwing = true}) {
+      if (throwing) {
+        mockApi.mockCustomResponse(
+          body: '',
+          onAnswer: (_) {
+            final status = attempts[sent++];
+            if (status < 0) {
+              throw const rust_error.OxHttpError_OxHttpConnectionError('down');
+            }
+            if (status >= 400) {
+              throw rust_error.OxHttpError_OxHttpStatusCodeError(
+                status,
+                [],
+                const rust_http.HttpResponseBody_Text(''),
+              );
+            }
+          },
+        );
+        return;
+      }
+      void next() {
+        if (sent < attempts.length) {
+          mockApi.mockCustomResponse(
+            body: '',
+            statusCode: attempts[sent],
+            onAnswer: (_) {
+              sent++;
+              next();
+            },
+          );
+        }
+      }
+
+      next();
+    }
+
+    /// Matches an [OxHttpStatusCodeException] with [statusCode].
+    Matcher throwsStatus(int statusCode) => throwsA(
+      isA<OxHttpStatusCodeException>().having(
+        (e) => e.statusCode,
+        'statusCode',
+        statusCode,
+      ),
+    );
+
+    test('Should throw the exception of the last retry', () async {
+      attempts = [503, 502, 500];
+      answer();
+
+      await expectLater(
+        OxHttp.get(
+          'https://example.com',
+          interceptors: [RetryInterceptor(maxRetries: 2)],
+        ),
+        throwsStatus(500),
+      );
+      expect(sent, 3);
+    });
+
+    test('Should throw the exception that ends the retries', () async {
+      attempts = [503, 404];
+      answer();
+
+      await expectLater(
+        OxHttp.get(
+          'https://example.com',
+          interceptors: [
+            RetryInterceptor(
+              maxRetries: 5,
+              shouldRetry: (response, exception) =>
+                  exception is OxHttpStatusCodeException &&
+                  exception.statusCode >= 500,
+            ),
+          ],
+        ),
+        throwsStatus(404),
+      );
+      expect(sent, 2);
+    });
+
+    test('Should return the response of the last retry', () async {
+      attempts = [503, 500];
+      answer(throwing: false);
+
+      final response = await OxHttp.get(
+        'https://example.com',
+        interceptors: [RetryInterceptor()],
+      );
+
+      expect(response.statusCode, 500);
+      expect(sent, 2);
+    });
+
+    test('Should retry a POST rejected with 400 by default', () async {
+      attempts = [400, 200];
+      answer();
+
+      final response = await OxHttp.post(
+        'https://example.com',
+        interceptors: [RetryInterceptor()],
+      );
+
+      expect(response.statusCode, 200);
+      expect(sent, 2);
+    });
+
+    test('Should not retry a cancelled request', () async {
+      sent = 0;
+      mockApi.mockCustomResponse(
+        onAnswer: (_) {
+          sent++;
+          throw fakeCancelError();
+        },
+      );
+
+      await expectLater(
+        OxHttp.get(
+          'https://example.com',
+          interceptors: [RetryInterceptor()],
+        ),
+        throwsA(isA<OxHttpCancelException>()),
+      );
+      expect(sent, 1);
+    });
+
+    test(
+      'Should pass only the last failure to a following interceptor',
+      () async {
+        attempts = [503, -1];
+        answer();
+        final observed = <OxHttpException>[];
+
+        await expectLater(
+          OxHttp.get(
+            'https://example.com',
+            interceptors: [
+              RetryInterceptor(),
+              SimpleInterceptor(
+                onError: (exception) async {
+                  observed.add(exception);
+                  return Interceptor.next();
+                },
+              ),
+            ],
+          ),
+          throwsA(isA<OxHttpConnectionException>()),
+        );
+        expect(observed, [isA<OxHttpConnectionException>()]);
+      },
+    );
+  });
 }
