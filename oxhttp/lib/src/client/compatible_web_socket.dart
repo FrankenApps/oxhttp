@@ -19,6 +19,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   a [TimeoutException].
 /// - The channel cannot report that sending failed or apply backpressure. Use
 ///   [OxWebSocketConnection] if you need either.
+/// - Messages arriving while the subscription of [stream] is paused are buffered
+///   without a limit.
 /// - Canceling the subscription of [stream] does not close the connection; close
 ///   the [sink] instead.
 class OxCompatibleWebSocketChannel extends AdapterWebSocketChannel {
@@ -67,13 +69,13 @@ class OxCompatibleWebSocket implements WebSocket {
   /// The actual connection, e.g. to inspect [OxWebSocketConnection.error].
   final OxWebSocketConnection connection;
 
-  /// Delivers [events]; closed once the socket is closed by either side.
+  /// Buffers [events]; closed once the socket is closed by either side.
   final _events = StreamController<WebSocketEvent>();
 
   /// Creates a socket from an existing [connection], whose stream must not have
   /// been listened to. Only for advanced use cases.
   OxCompatibleWebSocket.of(this.connection) {
-    connection.stream.listen(
+    connection.unacknowledgedStream.listen(
       (message) {
         if (_events.isClosed) return;
         _events.add(switch (message) {
@@ -132,8 +134,19 @@ class OxCompatibleWebSocket implements WebSocket {
     }
   }
 
+  /// Reading stops while too many events are buffered, see
+  /// [OxWebSocketConnection.stream].
   @override
-  Stream<WebSocketEvent> get events => _events.stream;
+  late final Stream<WebSocketEvent> events = _events.stream.map((event) {
+    switch (event) {
+      case TextDataReceived(:final text):
+        connection.messageConsumed(text.length);
+      case BinaryDataReceived(:final data):
+        connection.messageConsumed(data.length);
+      case CloseReceived():
+    }
+    return event;
+  });
 
   @override
   String get protocol => connection.protocol ?? '';

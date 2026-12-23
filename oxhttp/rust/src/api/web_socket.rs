@@ -1,10 +1,10 @@
 //! HTTP/1.1 WebSockets using the same TLS, proxy and DNS setup as HTTP requests.
-use std::{fmt, sync::Mutex, time::Duration};
+use std::{collections::VecDeque, fmt, sync::Mutex, time::Duration};
 
 use flutter_rust_bridge::frb;
 use futures_util::{SinkExt, StreamExt};
 use reqwest::header::{self, HeaderName, HeaderValue};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, watch};
 use tokio_tungstenite::{tungstenite, WebSocketStream};
 use tokio_util::sync::CancellationToken;
 use tungstenite::{
@@ -20,6 +20,14 @@ use crate::{
     frb_generated::{RustAutoOpaque, StreamSink},
     utils::logger,
 };
+
+/// The number of bytes of unread messages at which the session stops reading.
+// Generous: a session that does not read cannot answer pings or notice that the peer closed.
+const MAX_UNREAD: usize = 64 * 1024 * 1024;
+
+/// The bytes counted for each unread message in addition to its content, so that the number
+/// of tiny messages is limited too.
+const MESSAGE_OVERHEAD: usize = 64;
 
 /// The category of a WebSocket error.
 #[derive(Clone, Copy, Debug)]
@@ -125,12 +133,59 @@ struct Command {
     /// Receives the result of sending `message`.
     reply: oneshot::Sender<Result<(), OxWebSocketError>>,
 }
+/// The messages emitted to Dart that its listener has not received yet.
+struct Unread {
+    /// The counted size of each unread message, oldest first.
+    sizes: VecDeque<usize>,
+    /// The sum of `sizes`.
+    total: usize,
+    /// The `total` at which the session stops reading.
+    limit: usize,
+    /// The number of messages the listener has received.
+    consumed: watch::Receiver<u64>,
+    /// The number of messages already removed from `sizes`.
+    removed: u64,
+}
+
+impl Unread {
+    /// Creates an empty queue that is notified through `consumed`.
+    fn new(consumed: watch::Receiver<u64>) -> Self {
+        Self {
+            sizes: VecDeque::new(),
+            total: 0,
+            limit: MAX_UNREAD,
+            consumed,
+            removed: 0,
+        }
+    }
+
+    /// Records an emitted message with `bytes` bytes of content.
+    fn add(&mut self, bytes: usize) {
+        let size = bytes + MESSAGE_OVERHEAD;
+        self.sizes.push_back(size);
+        self.total += size;
+    }
+
+    /// Removes the messages consumed since the last call and returns whether the limit is
+    /// still reached.
+    fn is_full(&mut self) -> bool {
+        let consumed = *self.consumed.borrow_and_update();
+        while self.removed < consumed {
+            self.removed += 1;
+            self.total -= self.sizes.pop_front().unwrap_or(0);
+        }
+        self.total >= self.limit
+    }
+}
+
 /// The state owned by the session task.
 struct Session {
     /// The connection.
     socket: WebSocket,
     /// The commands from the handle.
     commands: mpsc::Receiver<Command>,
+    /// The messages Dart still has to consume.
+    unread: Unread,
 }
 
 /// An open WebSocket connection, referenced from Dart.
@@ -140,6 +195,8 @@ pub struct OxWebSocketHandle {
     session: Mutex<Option<Session>>,
     /// Sends commands to the session task.
     commands: mpsc::Sender<Command>,
+    /// The number of messages the listener has received.
+    consumed: watch::Sender<u64>,
     /// Aborts the session task.
     cancel: CancellationToken,
     /// The subprotocol selected by the server.
@@ -296,12 +353,15 @@ async fn connect(
         .max_frame_size(Some(max_message_size as usize));
     let socket = WebSocketStream::from_raw_socket(upgraded, Role::Client, Some(config)).await;
     let (commands, receiver) = mpsc::channel(32);
+    let (consumed, consumed_receiver) = watch::channel(0);
     Ok(OxWebSocketHandle {
         session: Mutex::new(Some(Session {
             socket,
             commands: receiver,
+            unread: Unread::new(consumed_receiver),
         })),
         commands,
+        consumed,
         cancel: CancellationToken::new(),
         protocol,
         close_timeout: Duration::from_millis(close_timeout_ms.into()),
@@ -374,6 +434,9 @@ pub fn web_socket_protocol(handle: &OxWebSocketHandle) -> Option<String> {
 }
 
 /// Starts the session task, which emits all events to `sink`; allowed only once.
+///
+/// Consumed messages must be reported with `web_socket_consumed`: the session stops reading
+/// while 64 MiB of messages are unread.
 // Install the sink before polling the socket: early server messages cannot be lost.
 pub async fn web_socket_listen(
     handle: &OxWebSocketHandle,
@@ -397,6 +460,16 @@ pub async fn web_socket_listen(
     Ok(())
 }
 
+/// Reports that the listener received `messages` more messages, so that others can follow.
+///
+/// May be called for several messages at once, but for less than 64 MiB.
+#[frb(sync)]
+pub fn web_socket_consumed(handle: &OxWebSocketHandle, messages: u32) {
+    handle
+        .consumed
+        .send_modify(|consumed| *consumed += u64::from(messages));
+}
+
 /// Sends commands and emits received messages until the connection ends or `cancel` fires.
 ///
 /// Stops early once `emit` returns `false`; a failure is emitted as the last event.
@@ -412,6 +485,8 @@ async fn run_session(
         loop {
             let deadline = close_deadline
                 .unwrap_or_else(|| tokio::time::Instant::now() + Duration::from_secs(86400));
+            // While closing, the peer's close frame may follow messages that nobody reads anymore.
+            let full = close_deadline.is_none() && session.unread.is_full();
             tokio::select! {
                 _ = tokio::time::sleep_until(deadline), if close_deadline.is_some() => {
                     return Err(error(OxWebSocketErrorKind::Timeout, "WebSocket close handshake timed out"));
@@ -432,12 +507,18 @@ async fn run_session(
                     let _ = command.reply.send(result.clone());
                     result?;
                 }
-                message = session.socket.next() => {
+                changed = session.unread.consumed.changed(), if full => {
+                    // Fails only if the handle was dropped, which aborts the session anyway.
+                    if changed.is_err() { return Ok(()) }
+                }
+                message = session.socket.next(), if !full => {
                     match message {
                         Some(Ok(Message::Text(text))) => {
+                            session.unread.add(text.len());
                             if !emit(OxWebSocketEvent::Message(OxWebSocketMessage::Text(text.as_str().to_owned()))) { return Ok(()) }
                         }
                         Some(Ok(Message::Binary(bytes))) => {
+                            session.unread.add(bytes.len());
                             if !emit(OxWebSocketEvent::Message(OxWebSocketMessage::Binary(bytes.to_vec()))) { return Ok(()) }
                         }
                         Some(Ok(Message::Ping(_))) => {
@@ -606,6 +687,112 @@ mod tests {
             .await;
         });
         (receiver, task)
+    }
+
+    /// Limits the unread messages of `handle`, before [`listen`], to `messages` messages of
+    /// `bytes` bytes.
+    fn limit_unread(handle: &OxWebSocketHandle, messages: usize, bytes: usize) {
+        let mut session = handle.session.lock().unwrap();
+        session.as_mut().unwrap().unread.limit = messages * (bytes + MESSAGE_OVERHEAD);
+    }
+
+    /// Receives `count` messages and asserts that no other event follows for now.
+    async fn receive_exactly(events: &mut mpsc::UnboundedReceiver<OxWebSocketEvent>, count: usize) {
+        for _ in 0..count {
+            let event = tokio::time::timeout(HANG_TIMEOUT, events.recv()).await;
+            assert!(matches!(event, Ok(Some(OxWebSocketEvent::Message(_)))));
+        }
+        let next = tokio::time::timeout(Duration::from_millis(200), events.recv()).await;
+        assert!(next.is_err(), "received more than {count} messages");
+    }
+
+    #[tokio::test]
+    async fn stops_reading_until_messages_are_consumed() {
+        let (handle, server) = server(|mut socket| {
+            for i in 0..6 {
+                // Empty messages count too.
+                let size = if i % 2 == 0 { 0 } else { 10 };
+                socket.send(FrameMessage::Binary(vec![i; size].into())).unwrap();
+            }
+            socket.close(None).unwrap();
+            assert!(matches!(socket.read().unwrap(), FrameMessage::Text(text) if text == "still sending"));
+            assert!(matches!(socket.read().unwrap(), FrameMessage::Close(_)));
+        })
+        .await;
+        limit_unread(&handle, 2, 5);
+        let (mut events, task) = listen(&handle);
+
+        receive_exactly(&mut events, 2).await;
+        web_socket_send(&handle, OxWebSocketMessage::Text("still sending".into()))
+            .await
+            .unwrap();
+        web_socket_consumed(&handle, 1);
+        receive_exactly(&mut events, 1).await;
+        web_socket_consumed(&handle, 2);
+        receive_exactly(&mut events, 2).await;
+        web_socket_consumed(&handle, 2);
+        assert!(matches!(
+            events.recv().await,
+            Some(OxWebSocketEvent::Message(OxWebSocketMessage::Binary(bytes))) if bytes == [5; 10]
+        ));
+        web_socket_consumed(&handle, 1);
+        assert!(matches!(
+            events.recv().await,
+            Some(OxWebSocketEvent::Closed { code: 1005, .. })
+        ));
+        task.await.unwrap();
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn closes_while_messages_are_unread() {
+        let (handle, server) = server(|mut socket| {
+            for _ in 0..5 {
+                socket.send(FrameMessage::text("unread")).unwrap();
+            }
+            assert!(matches!(socket.read().unwrap(), FrameMessage::Close(_)));
+            // Sends the queued close reply.
+            let _ = socket.flush();
+        })
+        .await;
+        limit_unread(&handle, 2, 6);
+        let (mut events, task) = listen(&handle);
+
+        receive_exactly(&mut events, 2).await;
+        web_socket_close(&handle, Some(1000), "done".into())
+            .await
+            .unwrap();
+        for _ in 0..3 {
+            assert!(matches!(
+                events.recv().await,
+                Some(OxWebSocketEvent::Message(_))
+            ));
+        }
+        assert!(matches!(
+            events.recv().await,
+            Some(OxWebSocketEvent::Closed { code: 1000, .. })
+        ));
+        task.await.unwrap();
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn aborts_while_messages_are_unread() {
+        let (handle, server) = server(|mut socket| {
+            for _ in 0..5 {
+                socket.send(FrameMessage::text("unread")).unwrap();
+            }
+            assert!(socket.read().is_err());
+        })
+        .await;
+        limit_unread(&handle, 2, 6);
+        let (mut events, task) = listen(&handle);
+
+        receive_exactly(&mut events, 2).await;
+        web_socket_abort(&handle);
+        assert!(events.recv().await.is_none());
+        task.await.unwrap();
+        server.await.unwrap();
     }
 
     #[tokio::test]

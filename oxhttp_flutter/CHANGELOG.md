@@ -60,6 +60,7 @@
 - Fix streamed response bodies filling the memory if they are read slowly or the subscription is paused: the download now waits once about 4 MiB are unread. `TimeoutSettings.timeout` includes this waiting time, so a slow listener can now run into it.
 - Add certificate pinning with `TlsSettings.certificatePins`: `CertificatePin.publicKey` pins the public key (SPKI) and `CertificatePin.certificate` the fingerprint. With `RootCertSource.none`, the pins alone are trusted, e.g. for self-signed certificates (see "Certificate Pinning" in the README).
 - Fix the documentation of certificate pinning, whose example did not pin anything: `trustedRootCertificates` only adds to the certificates of the `rootCertSource`. If you followed it, use `certificatePins`, or add `rootCertSource: RootCertSource.none`.
+- Fix WebSocket messages filling the memory while the stream is paused or not listened to: reading now stops once 64 MiB of messages are unread (see "WebSockets" in the README). This does not apply to `OxCompatibleWebSocketChannel`, whose base class buffers messages itself.
 
 ## 0.18.0
 

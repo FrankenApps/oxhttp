@@ -13,8 +13,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'web_socket.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `closed`, `command`, `connect`, `error`, `is_token`, `map_error`, `map_reqwest_error`, `run_session`, `valid_close_code`, `validate_handshake`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Session`
+// These functions are ignored because they are not marked as `pub`: `add`, `closed`, `command`, `connect`, `error`, `is_full`, `is_token`, `map_error`, `map_reqwest_error`, `new`, `run_session`, `valid_close_code`, `validate_handshake`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Session`, `Unread`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `drop`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
@@ -46,8 +46,22 @@ String? webSocketProtocol({required OxWebSocketHandle handle}) =>
     RustLib.instance.api.crateApiWebSocketWebSocketProtocol(handle: handle);
 
 /// Starts the session task, which emits all events to `sink`; allowed only once.
+///
+/// Consumed messages must be reported with `web_socket_consumed`: the session stops reading
+/// while 64 MiB of messages are unread.
 Stream<OxWebSocketEvent> webSocketListen({required OxWebSocketHandle handle}) =>
     RustLib.instance.api.crateApiWebSocketWebSocketListen(handle: handle);
+
+/// Reports that the listener received `messages` more messages, so that others can follow.
+///
+/// May be called for several messages at once, but for less than 64 MiB.
+void webSocketConsumed({
+  required OxWebSocketHandle handle,
+  required int messages,
+}) => RustLib.instance.api.crateApiWebSocketWebSocketConsumed(
+  handle: handle,
+  messages: messages,
+);
 
 /// Sends `message` and waits until it is written.
 Future<void> webSocketSend({

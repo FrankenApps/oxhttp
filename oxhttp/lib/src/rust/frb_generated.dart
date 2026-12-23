@@ -78,7 +78,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 562540838;
+  int get rustContentHash => 44827613;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -194,6 +194,11 @@ abstract class RustLibApi extends BaseApi {
     required int closeTimeoutMs,
     required int sendTimeoutMs,
     IsolateHandle? isolate,
+  });
+
+  void crateApiWebSocketWebSocketConsumed({
+    required OxWebSocketHandle handle,
+    required int messages,
   });
 
   Stream<OxWebSocketEvent> crateApiWebSocketWebSocketListen({
@@ -1211,6 +1216,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  void crateApiWebSocketWebSocketConsumed({
+    required OxWebSocketHandle handle,
+    required int messages,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+            handle,
+            serializer,
+          );
+          sse_encode_u_32(messages, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiWebSocketWebSocketConsumedConstMeta,
+        argValues: [handle, messages],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWebSocketWebSocketConsumedConstMeta =>
+      const TaskConstMeta(
+        debugName: "web_socket_consumed",
+        argNames: ["handle", "messages"],
+      );
+
+  @override
   Stream<OxWebSocketEvent> crateApiWebSocketWebSocketListen({
     required OxWebSocketHandle handle,
   }) {
@@ -1228,7 +1266,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 27,
+              funcId: 28,
               port: port_,
             );
           },
@@ -1263,7 +1301,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             handle,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -1299,7 +1337,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 30,
             port: port_,
           );
         },

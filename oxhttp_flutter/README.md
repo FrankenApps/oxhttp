@@ -451,9 +451,14 @@ await connection.close(code: 1000, reason: 'Finished');
 ```
 
 Import `dart:typed_data` for `Uint8List`. Binary messages retain arbitrary bytes
-and snapshot the input buffer. The single-subscription stream buffers early
-messages and messages received while paused; consume it promptly. Canceling the
-subscription aborts the transport. Ping/pong control frames are handled internally.
+and snapshot the input buffer. Canceling the subscription aborts the transport.
+Ping/pong control frames are handled internally.
+
+The single-subscription stream buffers up to 64 MiB of messages that arrive early
+or while it is paused. Then nothing more is read, which makes the server wait, until
+messages are consumed or `close` is called. Meanwhile, pings are not answered and a
+close by the server is not noticed, so the server may drop the connection. Always
+listen to the stream, even if you only send.
 
 `send`, `sendText`, and `sendBytes` complete after flushing to the transport, in
 call order; await them to apply backpressure. They do not acknowledge peer receipt.
@@ -1275,6 +1280,7 @@ Compared to [`OxWebSocketConnection`](#websockets), these APIs have some downsid
 - sending neither reports failures nor applies backpressure
 - a lost connection is not an error: the stream just ends, with the close code 1006
 - canceling the stream subscription does not close the connection; close the `sink` instead
+- messages are buffered without a limit while the stream is paused (`WebSocketChannel` only)
 
 Compared to the default `WebSocketChannel`, there are a few differences:
 
