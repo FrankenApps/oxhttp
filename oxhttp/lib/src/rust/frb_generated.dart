@@ -2163,7 +2163,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return HttpBody_BytesStream();
       case 3:
-        return HttpBody_Form(dco_decode_Map_String_String_None(raw[1]));
+        return HttpBody_Form(dco_decode_list_record_string_string(raw[1]));
       case 4:
         return HttpBody_Multipart(
           dco_decode_box_autoadd_multipart_payload(raw[1]),
@@ -3631,7 +3631,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 2:
         return HttpBody_BytesStream();
       case 3:
-        var var_field0 = sse_decode_Map_String_String_None(deserializer);
+        var var_field0 = sse_decode_list_record_string_string(deserializer);
         return HttpBody_Form(var_field0);
       case 4:
         var var_field0 = sse_decode_box_autoadd_multipart_payload(deserializer);
@@ -5479,7 +5479,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(2, serializer);
       case HttpBody_Form(field0: final field0):
         sse_encode_i_32(3, serializer);
-        sse_encode_Map_String_String_None(field0, serializer);
+        sse_encode_list_record_string_string(field0, serializer);
       case HttpBody_Multipart(field0: final field0):
         sse_encode_i_32(4, serializer);
         sse_encode_box_autoadd_multipart_payload(field0, serializer);

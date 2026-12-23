@@ -542,7 +542,9 @@ extension on HttpBody {
       HttpBodyJson json => rust.HttpBody.text(jsonEncode(json.json)),
       HttpBodyBytes bytes => rust.HttpBody.bytes(bytes.bytes),
       HttpBodyBytesStream _ => const rust.HttpBody.bytesStream(),
-      HttpBodyForm form => rust.HttpBody.form(form.form),
+      HttpBodyForm form => rust.HttpBody.form([
+        for (final MapEntry(:key, :value) in form.form.entries) (key, value),
+      ]),
       HttpBodyMultipart multipart => rust.HttpBody.multipart(
         rust.MultipartPayload(
           parts: multipart.parts.map((e) {

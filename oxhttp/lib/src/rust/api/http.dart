@@ -107,8 +107,8 @@ sealed class HttpBody with _$HttpBody {
   /// A body streamed from Dart through `OxHttpRequest::body_stream`.
   const factory HttpBody.bytesStream() = HttpBody_BytesStream;
 
-  /// An `application/x-www-form-urlencoded` body.
-  const factory HttpBody.form(Map<String, String> field0) = HttpBody_Form;
+  /// An `application/x-www-form-urlencoded` body with its fields in order.
+  const factory HttpBody.form(List<(String, String)> field0) = HttpBody_Form;
 
   /// A `multipart/form-data` body.
   const factory HttpBody.multipart(MultipartPayload field0) =
