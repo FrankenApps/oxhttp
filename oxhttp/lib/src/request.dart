@@ -22,7 +22,6 @@ import 'package:oxhttp/src/rust/api/response_stream.dart'
 import 'package:oxhttp/src/rust/api/stream.dart' as rust_stream;
 import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 import 'package:oxhttp/src/util/byte_stream_converter.dart';
-import 'package:oxhttp/src/util/byte_stream_subscription.dart';
 import 'package:oxhttp/src/util/collection.dart';
 import 'package:oxhttp/src/util/progress_notifier.dart';
 import 'package:oxhttp/src/util/stream_listener.dart';
@@ -202,42 +201,36 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
       final rustResponse = await head;
       sendPoller?.complete();
-      final profileByteStream = profile == null || convertBackToBytes
-          ? null
-          : ByteStreamSubscription();
+      // The profile of a response converted to bytes is reported as a whole.
+      final streamProfile = convertBackToBytes ? null : profile;
+      streamProfile?.trackStreamHead(
+        statusCode: rustResponse.statusCode,
+        headers: rustResponse.headers,
+      );
+      final contentLength = switch (rustResponse.headers.firstWhereOrNull(
+        (e) => e.$1.toLowerCase() == 'content-length',
+      )) {
+        (_, final value) => int.tryParse(value) ?? -1,
+        null => -1,
+      };
 
-      final Stream<Uint8List> stream;
-      if (receiveNotifier != null) {
-        final contentLengthStr =
-            rustResponse.headers
-                .firstWhereOrNull((e) => e.$1.toLowerCase() == 'content-length')
-                ?.$2 ??
-            '-1';
-        final contentLength = int.tryParse(contentLengthStr) ?? -1;
-
-        // Type promotion of [receiveNotifier] does not reach into the closures.
-        final receiveNotifierNotNull = receiveNotifier;
-
-        stream = _createBodyStream(
-          request: request,
-          stream: rustStream,
-          handle: streamHandle,
-          onData: (chunk) {
-            receiveNotifierNotNull.notify(chunk.length, contentLength);
-            profileByteStream?.addBytes(chunk);
-          },
-          onComplete: receiveNotifierNotNull.notifyDone,
-          onDone: profileByteStream?.close,
-        );
-      } else {
-        stream = _createBodyStream(
-          request: request,
-          stream: rustStream,
-          handle: streamHandle,
-          onData: profileByteStream?.addBytes,
-          onDone: profileByteStream?.close,
-        );
-      }
+      final stream = _createBodyStream(
+        request: request,
+        stream: rustStream,
+        handle: streamHandle,
+        onData: receiveNotifier == null && streamProfile == null
+            ? null
+            : (chunk) {
+                receiveNotifier?.notify(chunk.length, contentLength);
+                streamProfile?.trackStreamChunk(chunk);
+              },
+        onEnd: (error) {
+          if (error == null) {
+            receiveNotifier?.notifyDone();
+          }
+          streamProfile?.trackStreamEnd(error);
+        },
+      );
 
       HttpResponse response = parseHttpResponse(
         request,
@@ -258,14 +251,6 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
         );
 
         profile?.trackResponse(response);
-      } else if (profile != null && profileByteStream != null) {
-        // `then` instead of `await`: return the response before the body is read.
-        profileByteStream.waitForBytes().then((bytes) {
-          profile.trackStreamResponse(
-            response: response as HttpStreamResponse,
-            streamBody: bytes,
-          );
-        });
       }
 
       if (interceptors != null) {
@@ -635,8 +620,8 @@ const _consumedBatch = 256 * 1024;
 /// Returns the response body received through [stream] from Rust, with its errors
 /// mapped to [OxHttpException]s.
 ///
-/// Calls [onComplete] once the whole body is received, and [onDone] once the stream
-/// ends, also after an error.
+/// Calls [onEnd] once when the stream ends: with null if the whole body is received,
+/// otherwise with the error, an [OxHttpCancelException] if the subscription is cancelled.
 ///
 /// Reports received chunks to [handle], so Rust stops reading while the listener
 /// is paused.
@@ -649,13 +634,21 @@ Stream<Uint8List> _createBodyStream({
   required Stream<Uint8List> stream,
   required rust_response_stream.ResponseStreamHandle handle,
   void Function(Uint8List chunk)? onData,
-  void Function()? onComplete,
-  void Function()? onDone,
+  required void Function(OxHttpException? error) onEnd,
 }) {
   final controller = StreamController<Uint8List>(sync: true);
   controller.onListen = () {
     var consumed = 0;
-    var failed = false;
+    var ended = false;
+
+    /// Calls [onEnd] unless it was called before.
+    void end(OxHttpException? error) {
+      if (!ended) {
+        ended = true;
+        onEnd(error);
+      }
+    }
+
     final subscription = stream.listen(
       (chunk) {
         consumed += chunk.length;
@@ -671,14 +664,12 @@ Stream<Uint8List> _createBodyStream({
         controller.add(chunk);
       },
       onError: (Object error) {
-        failed = true;
-        controller.addError(_mapStreamError(request, error));
+        final exception = _mapStreamError(request, error);
+        end(exception);
+        controller.addError(exception);
       },
       onDone: () {
-        if (!failed) {
-          onComplete?.call();
-        }
-        onDone?.call();
+        end(null);
         controller.close();
       },
     );
@@ -687,6 +678,7 @@ Stream<Uint8List> _createBodyStream({
       ..onResume = subscription.resume
       // Also called after the stream is done.
       ..onCancel = () {
+        end(OxHttpCancelException(request));
         // Before cancelling: the subscription only ends with the next event.
         handle.dispose();
         return subscription.cancel();
