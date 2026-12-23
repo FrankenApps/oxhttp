@@ -93,7 +93,7 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `utils/response_body.rs`: replaces the body of a response with one that observes the read timeout, or that must be
   as long as announced (HTTP/3). The read timeout of reqwest is not used, because it also limits uploads and a request
   cannot replace it.
-- `utils/socket_addr.rs`: appends the fallback port `0` to bare IPv4/IPv6 addresses.
+- `utils/socket_addr.rs`: parses the IP addresses of DNS settings, whose port defaults to `0`.
 
 ### Dart package (`oxhttp/lib`)
 
