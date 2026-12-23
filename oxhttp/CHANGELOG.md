@@ -65,6 +65,7 @@
 - Add `TimeoutSettings.readTimeout`, which limits the time without receiving anything from the server, e.g. to detect stalled downloads (see "Timeout" in the README).
 - Add `timeout` and `readTimeout` to `BaseHttpRequest` and to the request methods of `OxHttpClient` to replace the timeouts of the client for one request. `TimeoutSettings.noTimeout` lifts them.
 - Add `HttpResponse.url`, the URL that sent the response after following redirects. The responses of `OxHttpCompatibleClient.send` provide it as well by implementing `BaseResponseWithUrl`.
+- Fix response headers with non-ASCII values being dropped, e.g. a `content-disposition` with `filename="ü.txt"`. Values are decoded as UTF-8, or as Latin-1 if they are not valid UTF-8.
 
 ## 0.1.0
 

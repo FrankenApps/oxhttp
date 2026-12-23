@@ -173,7 +173,7 @@ pub struct HttpResponse {
     pub url: String,
     /// The IP address of the server, if known.
     pub remote_ip: Option<String>,
-    /// The headers in order; headers with non-text values are skipped.
+    /// The headers in order. Values that are not UTF-8 are decoded as Latin-1.
     pub headers: Vec<(String, String)>,
     /// The HTTP version of the response.
     pub version: HttpVersion,
@@ -541,7 +541,7 @@ async fn make_http_request_helper(
                 for (k, v) in map {
                     let header_name = HeaderName::from_str(&k)
                         .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
-                    let header_value = HeaderValue::from_str(&v)
+                    let header_value = HeaderValue::from_bytes(v.as_bytes())
                         .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                     request = request.header(header_name, header_value);
                 }
@@ -550,7 +550,7 @@ async fn make_http_request_helper(
                 for (k, v) in list {
                     let header_name = HeaderName::from_str(&k)
                         .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
-                    let header_value = HeaderValue::from_str(&v)
+                    let header_value = HeaderValue::from_bytes(v.as_bytes())
                         .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
                     request = request.header(header_name, header_value);
                 }
@@ -721,15 +721,21 @@ fn body_error(error: reqwest::Error) -> OxHttpError {
     }
 }
 
-/// Returns the headers as name-value pairs, skipping values that are not valid text.
+/// Returns the headers as name-value pairs.
 fn header_to_vec(headers: &HeaderMap) -> Vec<(String, String)> {
     headers
         .iter()
-        .filter_map(|(k, v)| match v.to_str() {
-            Ok(v_str) => Some((k.as_str().to_string(), v_str.to_string())),
-            Err(_) => None,
-        })
+        .map(|(name, value)| (name.to_string(), header_value_to_string(value)))
         .collect()
+}
+
+/// Decodes `value` as UTF-8, or as Latin-1 if it is not valid UTF-8.
+// HTTP leaves the encoding open: servers send UTF-8, the historical one is Latin-1.
+fn header_value_to_string(value: &HeaderValue) -> String {
+    match std::str::from_utf8(value.as_bytes()) {
+        Ok(text) => text.to_string(),
+        Err(_) => value.as_bytes().iter().copied().map(char::from).collect(),
+    }
 }
 
 /// Creates a token that cancels the requests it is passed to; Dart creates it
@@ -759,6 +765,16 @@ mod tests {
             http_version_pref: HttpVersionPref::Http3,
             ..ClientSettings::default()
         })
+    }
+
+    #[test]
+    fn decodes_header_values_that_are_not_ascii() {
+        let mut headers = HeaderMap::new();
+        for value in ["ascii".as_bytes(), "ü 🌍".as_bytes(), b"\xfc.txt"] {
+            headers.append("x-test", HeaderValue::from_bytes(value).unwrap());
+        }
+        let values: Vec<_> = header_to_vec(&headers).into_iter().map(|h| h.1).collect();
+        assert_eq!(values, ["ascii", "ü 🌍", "ü.txt"]);
     }
 
     #[cfg(feature = "http3")]

@@ -322,7 +322,7 @@ async fn connect(
                 "WebSocket handshake headers are managed by oxhttp",
             ));
         }
-        let value = HeaderValue::from_str(&value)
+        let value = HeaderValue::from_bytes(value.as_bytes())
             .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
         request = request.header(name, value);
     }

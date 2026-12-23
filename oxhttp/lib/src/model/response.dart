@@ -34,7 +34,8 @@ sealed class HttpResponse {
   /// The HTTP status code of this response.
   final int statusCode;
 
-  /// The HTTP headers of this response.
+  /// The HTTP headers of this response. Values are decoded as UTF-8, or as Latin-1 if
+  /// they are not valid UTF-8.
   final List<(String, String)> headers;
 
   /// Response headers converted as a map.

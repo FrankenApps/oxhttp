@@ -234,7 +234,7 @@ pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: By
             for (name, value) in &query {
                 match (
                     HeaderName::try_from(name.as_str()),
-                    HeaderValue::try_from(value.as_str()),
+                    HeaderValue::from_bytes(value.as_bytes()),
                 ) {
                     (Ok(name), Ok(value)) => reply.headers.push((name, value)),
                     _ => {
@@ -250,7 +250,7 @@ pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: By
         "/cookies" => {
             let mut reply = Reply::json(echo(conn, parts, &query, &body));
             for (name, value) in &query {
-                let Ok(value) = HeaderValue::try_from(value.as_str()) else {
+                let Ok(value) = HeaderValue::from_bytes(value.as_bytes()) else {
                     return Reply::text(StatusCode::BAD_REQUEST, "invalid header value");
                 };
                 match name.as_str() {
