@@ -52,6 +52,24 @@ void defineHeaderTests(E2eContext e2e) {
         expect(raw.header('x-raw-name'), ['raw value']);
       });
 
+      e2e.test('Should send and receive values that are not ASCII', () async {
+        const value = 'attachment; filename="übung 🌍.txt"';
+        final client = await e2e.client(transport);
+        final echo = Echo.of(
+          await client.get(
+            e2e.url(transport, '/echo'),
+            headers: const HttpHeaders.rawMap({'x-text': value}),
+          ),
+        );
+        expect(echo.header('x-text'), [value]);
+
+        final response = await client.get(
+          e2e.url(transport, '/response-headers'),
+          queryRaw: const [('content-disposition', value)],
+        );
+        expect(response.headerMap['content-disposition'], value);
+      });
+
       e2e.test('Should send the user agent of the settings', () async {
         final client = await e2e.client(transport, userAgent: 'oxhttp-e2e/1');
         final echo = Echo.of(await client.get(e2e.url(transport, '/echo')));
