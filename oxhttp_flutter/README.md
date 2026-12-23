@@ -466,7 +466,7 @@ Please note that request and response bodies must be either `Stream`, `Uint8List
 
 The parameter `total` can be `-1` if the total size is unknown.
 
-It always emits the final value with `sent` / `received` and `total` being equal after the request is finished.
+Unless the transfer fails, the final value is always emitted, with `sent` / `received` and `total` being equal.
 
 ```dart
 final request = OxHttp.post(

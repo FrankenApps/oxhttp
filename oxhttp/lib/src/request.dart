@@ -226,12 +226,8 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
             receiveNotifierNotNull.notify(chunk.length, contentLength);
             profileByteStream?.addBytes(chunk);
           },
-          onDone: () {
-            if (contentLength != -1) {
-              receiveNotifierNotNull.notifyDone(contentLength);
-            }
-            profileByteStream?.close();
-          },
+          onComplete: receiveNotifierNotNull.notifyDone,
+          onDone: profileByteStream?.close,
         );
       } else {
         stream = _createBodyStream(
@@ -526,7 +522,7 @@ Future<rust_stream.Dart2RustStreamReceiver> _createDart2RustStream({
             await sender.add(data: data);
           },
     onDone: () async {
-      sendNotifier?.notifyDone(bodyLength);
+      sendNotifier?.notifyDone();
       await sender.close();
     },
   ).catchError((Object e) async {
@@ -639,6 +635,9 @@ const _consumedBatch = 256 * 1024;
 /// Returns the response body received through [stream] from Rust, with its errors
 /// mapped to [OxHttpException]s.
 ///
+/// Calls [onComplete] once the whole body is received, and [onDone] once the stream
+/// ends, also after an error.
+///
 /// Reports received chunks to [handle], so Rust stops reading while the listener
 /// is paused.
 ///
@@ -650,11 +649,13 @@ Stream<Uint8List> _createBodyStream({
   required Stream<Uint8List> stream,
   required rust_response_stream.ResponseStreamHandle handle,
   void Function(Uint8List chunk)? onData,
+  void Function()? onComplete,
   void Function()? onDone,
 }) {
   final controller = StreamController<Uint8List>(sync: true);
   controller.onListen = () {
     var consumed = 0;
+    var failed = false;
     final subscription = stream.listen(
       (chunk) {
         consumed += chunk.length;
@@ -669,9 +670,14 @@ Stream<Uint8List> _createBodyStream({
         onData?.call(chunk);
         controller.add(chunk);
       },
-      onError: (Object error) =>
-          controller.addError(_mapStreamError(request, error)),
+      onError: (Object error) {
+        failed = true;
+        controller.addError(_mapStreamError(request, error));
+      },
       onDone: () {
+        if (!failed) {
+          onComplete?.call();
+        }
         onDone?.call();
         controller.close();
       },

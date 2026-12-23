@@ -84,6 +84,8 @@
 - Add `HttpBody.file`, `HttpExpectBody.file` with `BaseHttpRequest.downloadTarget`, and `HttpFileResponse`, on which they are based. Exhaustive `switch`es over `HttpBody`, `HttpExpectBody` or `HttpResponse` need another case.
 - Add `OxHttpFileException` and its subclass `OxHttpFileExistsException`. A `MultipartItem.file` that cannot be opened throws the former instead of an `OxHttpUnknownException`.
 - HTTP/3: fix response bodies that end before their announced `Content-Length` being accepted as complete. They now throw an `OxHttpConnectionException`, as with the other HTTP versions.
+- Fix the final call of `onSendProgress` and `onReceiveProgress` if the length of the body is unknown: sending ended with `-1` bytes, and receiving could miss the last bytes. It now has the transferred bytes as `count` and `total`.
+- Fix `onReceiveProgress` reporting a streamed response as complete if the connection is lost.
 
 ## 0.18.0
 
