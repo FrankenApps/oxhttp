@@ -51,7 +51,10 @@ final class _IsolateGuard implements Finalizable {
 /// The guard of this isolate, created by the first [OxHttp.init].
 _IsolateGuard? _isolateGuard;
 
-/// Initialization and static one-off requests, each with a new client.
+/// Initialization and static requests without a client of their own.
+///
+/// Requests without `settings` share one client, and so its open connections. With
+/// `settings`, each request creates a new client: reuse an [OxHttpClient] instead.
 class OxHttp {
   /// Not instantiable.
   const OxHttp._();

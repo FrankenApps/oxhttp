@@ -16,6 +16,7 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use tokio::sync::OnceCell;
 pub use tokio_util::sync::CancellationToken;
 
 /// The settings a client is created with. `None` keeps the reqwest default.
@@ -283,10 +284,16 @@ pub struct RequestClient {
     pub(crate) logger_id: Option<u32>,
 }
 
+/// The client of all requests without a client and settings, created by the first of them.
+static DEFAULT_CLIENT: OnceCell<RequestClient> = OnceCell::const_new();
+
 impl RequestClient {
-    /// Creates a client with the default settings.
-    pub(crate) fn new_default() -> Self {
-        create_client(ClientSettings::default()).unwrap()
+    /// Returns the client with the default settings, which all isolates share.
+    pub(crate) async fn shared_default() -> Result<Self, OxHttpError> {
+        DEFAULT_CLIENT
+            .get_or_try_init(|| async { RequestClient::new(ClientSettings::default()) })
+            .await
+            .cloned()
     }
 
     /// Creates a client from `settings`.

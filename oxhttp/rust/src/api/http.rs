@@ -255,8 +255,9 @@ pub fn cancel_running_requests(client: &RequestClient) {
 
 /// Sends a request and returns the response with its complete body.
 ///
-/// Uses `client` if given, otherwise a new client from `settings`. Cancelling
-/// `cancel_token` (from `create_cancel_token`), even before the call, cancels it.
+/// Uses `client` if given, otherwise a new client from `settings`, or the shared default
+/// client without both. Cancelling `cancel_token` (from `create_cancel_token`), even before
+/// the call, cancels it.
 pub async fn make_http_request(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
@@ -514,7 +515,7 @@ pub(crate) async fn make_http_request_helper(
         None => match settings {
             Some(settings) => RequestClient::new(settings)
                 .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?,
-            None => RequestClient::new_default(),
+            None => RequestClient::shared_default().await?,
         },
     };
 
