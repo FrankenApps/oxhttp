@@ -73,6 +73,7 @@ export 'src/model/settings.dart'
         RedirectSettings,
         TlsSettings,
         RootCertSource,
+        CertificatePin,
         ClientCertificate,
         DnsSettings;
 export 'src/model/response.dart'

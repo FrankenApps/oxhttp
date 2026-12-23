@@ -3,7 +3,8 @@
 //! Serves the same routes (see `routes::handle`) over plain HTTP/1.1 and h2c,
 //! HTTP/1.1 and HTTP/2 over TLS, and HTTP/3, plus WebSockets on `/ws`. The TLS
 //! certificate is signed by a CA generated on every start. Once listening, it
-//! prints one JSON line to stdout: `{"httpPort", "httpsPort", "h3Port", "ca", "unrelatedCa"}`.
+//! prints one JSON line to stdout: `{"httpPort", "httpsPort", "h3Port", "ca", "unrelatedCa",
+//! "publicKeySha256"}`.
 
 mod quic;
 mod routes;
@@ -148,6 +149,7 @@ async fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
     let state = Arc::new(State::new(
         certificates.ca_pem.clone(),
         certificates.unrelated_ca_pem.clone(),
+        certificates.public_key_sha256.clone(),
         ports,
         options.verbose,
     ));
@@ -170,6 +172,7 @@ async fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
             "h3Port": ports.h3,
             "ca": certificates.ca_pem,
             "unrelatedCa": certificates.unrelated_ca_pem,
+            "publicKeySha256": certificates.public_key_sha256,
         })
     )?;
     stdout.flush()?;

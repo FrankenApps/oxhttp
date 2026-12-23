@@ -2031,6 +2031,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CertificatePin dco_decode_certificate_pin(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return CertificatePin(
+      kind: dco_decode_certificate_pin_kind(arr[0]),
+      sha256: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
+  CertificatePinKind dco_decode_certificate_pin_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CertificatePinKind.values[raw as int];
+  }
+
+  @protected
   ClientCertificate dco_decode_client_certificate(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2213,6 +2231,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<CertificatePin> dco_decode_list_certificate_pin(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_certificate_pin).toList();
   }
 
   @protected
@@ -2788,16 +2812,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TlsSettings dco_decode_tls_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return TlsSettings(
       rootCertSource: dco_decode_root_cert_source(arr[0]),
       trustedRootCertificates: dco_decode_list_list_prim_u_8_strict(arr[1]),
       verifyCertificates: dco_decode_bool(arr[2]),
-      clientCertificate: dco_decode_opt_box_autoadd_client_certificate(arr[3]),
-      minTlsVersion: dco_decode_opt_box_autoadd_tls_version(arr[4]),
-      maxTlsVersion: dco_decode_opt_box_autoadd_tls_version(arr[5]),
-      sni: dco_decode_bool(arr[6]),
+      certificatePins: dco_decode_list_certificate_pin(arr[3]),
+      clientCertificate: dco_decode_opt_box_autoadd_client_certificate(arr[4]),
+      minTlsVersion: dco_decode_opt_box_autoadd_tls_version(arr[5]),
+      maxTlsVersion: dco_decode_opt_box_autoadd_tls_version(arr[6]),
+      sni: dco_decode_bool(arr[7]),
     );
   }
 
@@ -3453,6 +3478,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CertificatePin sse_decode_certificate_pin(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_certificate_pin_kind(deserializer);
+    var var_sha256 = sse_decode_list_prim_u_8_strict(deserializer);
+    return CertificatePin(kind: var_kind, sha256: var_sha256);
+  }
+
+  @protected
+  CertificatePinKind sse_decode_certificate_pin_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return CertificatePinKind.values[inner];
+  }
+
+  @protected
   ClientCertificate sse_decode_client_certificate(
     SseDeserializer deserializer,
   ) {
@@ -3668,6 +3710,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CertificatePin> sse_decode_list_certificate_pin(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CertificatePin>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_certificate_pin(deserializer));
     }
     return ans_;
   }
@@ -4460,6 +4516,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       deserializer,
     );
     var var_verifyCertificates = sse_decode_bool(deserializer);
+    var var_certificatePins = sse_decode_list_certificate_pin(deserializer);
     var var_clientCertificate = sse_decode_opt_box_autoadd_client_certificate(
       deserializer,
     );
@@ -4474,6 +4531,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rootCertSource: var_rootCertSource,
       trustedRootCertificates: var_trustedRootCertificates,
       verifyCertificates: var_verifyCertificates,
+      certificatePins: var_certificatePins,
       clientCertificate: var_clientCertificate,
       minTlsVersion: var_minTlsVersion,
       maxTlsVersion: var_maxTlsVersion,
@@ -5266,6 +5324,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_certificate_pin(
+    CertificatePin self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_certificate_pin_kind(self.kind, serializer);
+    sse_encode_list_prim_u_8_strict(self.sha256, serializer);
+  }
+
+  @protected
+  void sse_encode_certificate_pin_kind(
+    CertificatePinKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_client_certificate(
     ClientCertificate self,
     SseSerializer serializer,
@@ -5449,6 +5526,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_certificate_pin(
+    List<CertificatePin> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_certificate_pin(item, serializer);
     }
   }
 
@@ -6190,6 +6279,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serializer,
     );
     sse_encode_bool(self.verifyCertificates, serializer);
+    sse_encode_list_certificate_pin(self.certificatePins, serializer);
     sse_encode_opt_box_autoadd_client_certificate(
       self.clientCertificate,
       serializer,

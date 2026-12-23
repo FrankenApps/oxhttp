@@ -600,25 +600,56 @@ await OxHttp.get(
 
 ### ➤ Certificate Pinning
 
-To improve security, you can specify the expected server certificate.
-
-Due to limitations on Rust's side ([Github Issue](https://github.com/seanmonstar/reqwest/issues/298)),
-you need to either provide the full certificate chain, or the root certificate.
+Pin the certificate of your server to reject all others, even if they were issued by a trusted certificate authority:
 
 ```dart
-await OxHttp.get(
-  'https://example.com',
+final client = await OxHttpClient.create(
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
-      trustedRootCertificates: [
-        '''-----BEGIN CERTIFICATE-----
-some certificate
------END CERTIFICATE-----''',
-],
+      certificatePins: [
+        CertificatePin.publicKey('sha256/...'), // current key
+        CertificatePin.publicKey('sha256/...'), // backup key
+      ],
     ),
   ),
 );
 ```
+
+One of the pins must match, otherwise the request throws an `OxHttpInvalidCertificateException` that contains the
+hashes of the rejected certificate. There are two kinds of pins, both SHA-256 hashes in base64 or hexadecimal:
+
+| Pin                          | Description                                                                                                       |
+|------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `CertificatePin.publicKey`   | The public key (SPKI). Stays valid if the certificate is renewed with the same key.                               |
+| `CertificatePin.certificate` | The whole certificate (fingerprint). Changes with every renewal.                                                  |
+
+Get them from your server with OpenSSL:
+
+```shell
+openssl s_client -connect example.com:443 -servername example.com </dev/null | openssl x509 -out server.pem
+# Public key
+openssl x509 -in server.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64
+# Fingerprint
+openssl x509 -in server.pem -noout -fingerprint -sha256
+```
+
+**An app with outdated pins cannot connect anymore until it is updated.** Always pin the key of a backup certificate
+too, and check whether your server keeps its key on renewal: Certbot, for example, creates a new one unless it runs with
+`--reuse-key`.
+
+What a pin is combined with depends on the trusted root certificates:
+
+| `TlsSettings`                                                     | Accepted certificates                                                                                             |
+|-------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| `certificatePins`                                                 | Pinned, and valid according to the [root certificates](#-root-certificate-source).                                |
+| `certificatePins` with `RootCertSource.none`                      | Pinned, e.g. self-signed. The host name and validity period are not checked, because the pin identifies the server. |
+| `trustedRootCertificates` with `RootCertSource.none`, but no pins | Issued by your certificate authority. This pins the authority, so certificates can be renewed with any key.       |
+
+Only the certificate of the server itself is compared with the pins, not those of its issuers.
+The pins apply to every server the client connects to, including redirect targets and `https` proxies.
+They cannot be combined with `verifyCertificates: false`.
+
+`trustedRootCertificates` alone is not pinning: it adds certificates to those of the `rootCertSource`.
 
 ### ➤ Root certificate source
 
@@ -630,14 +661,14 @@ You can configure which root certificates are trusted by setting `TlsSettings.ro
 | Mode       | Description                                             | Notes                                                                                                   |
 |------------|---------------------------------------------------------|---------------------------------------------------------------------------------------------------------|                                              |
 | `webpki`   | Use root certificates provided by Mozilla. (default)    | Consistent across platforms, but requires manual app updates. Root certs are valid for around 15 years. |
-| `none`     | Don't trust any root certificates.                      | Special use cases                                                                                       |
+| `none`     | Don't trust any root certificates.                      | For `trustedRootCertificates` or [pins](#-certificate-pinning) only; otherwise every server is rejected. |
 
 ```dart
 await OxHttp.get(
   'https://example.com',
   settings: const ClientSettings(
     tlsSettings: TlsSettings(
-      rootCertSource: RootCertSource.none,
+      rootCertSource: RootCertSource.platform,
     ),
   ),
 );

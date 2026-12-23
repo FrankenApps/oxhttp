@@ -642,6 +642,7 @@ dependencies = [
  "hyper-util",
  "quinn",
  "rcgen",
+ "ring",
  "rustls",
  "serde_json",
  "time",

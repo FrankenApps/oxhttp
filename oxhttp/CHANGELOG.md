@@ -49,6 +49,8 @@
 - Fix a crash of the whole app if the `resolver` of `DnsSettings.dynamic` throws. The request now throws an `OxHttpConnectionException` with the error.
 - Fix connections that stayed open after cancelling the subscription of a streamed response body until the server sent more data, e.g. with server-sent events or long polling. The connection is also closed once a streamed response is garbage collected without being read.
 - Fix streamed response bodies filling the memory if they are read slowly or the subscription is paused: the download now waits once about 4 MiB are unread. `TimeoutSettings.timeout` includes this waiting time, so a slow listener can now run into it.
+- Add certificate pinning with `TlsSettings.certificatePins`: `CertificatePin.publicKey` pins the public key (SPKI) and `CertificatePin.certificate` the fingerprint. With `RootCertSource.none`, the pins alone are trusted, e.g. for self-signed certificates (see "Certificate Pinning" in the README).
+- Fix the documentation of certificate pinning, whose example did not pin anything: `trustedRootCertificates` only adds to the certificates of the `rootCertSource`. If you followed it, use `certificatePins`, or add `rootCertSource: RootCertSource.none`.
 
 ## 0.1.0
 

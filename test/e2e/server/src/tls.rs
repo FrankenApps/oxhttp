@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use rcgen::{
     BasicConstraints, CertificateParams, CertifiedIssuer, DnType, ExtendedKeyUsagePurpose, IsCa,
-    KeyPair, KeyUsagePurpose,
+    KeyPair, KeyUsagePurpose, PublicKeyData,
 };
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use time::{Duration, OffsetDateTime};
@@ -17,6 +17,8 @@ pub struct Certificates {
     /// Another CA certificate in PEM format that signed nothing, for testing
     /// that trusting the wrong CA fails.
     pub unrelated_ca_pem: String,
+    /// The SHA-256 hash of the server's public key in hexadecimal, for certificate pins.
+    pub public_key_sha256: String,
     /// The server certificate followed by the CA certificate.
     chain: Vec<CertificateDer<'static>>,
     /// The private key of the server certificate (PKCS#8 DER).
@@ -49,6 +51,14 @@ pub fn generate(sans: &[String]) -> Result<Certificates, rcgen::Error> {
     Ok(Certificates {
         ca_pem: ca.pem(),
         unrelated_ca_pem: unrelated_ca.pem(),
+        public_key_sha256: ring::digest::digest(
+            &ring::digest::SHA256,
+            &key.subject_public_key_info(),
+        )
+        .as_ref()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect(),
         chain: vec![certificate.der().clone(), ca.der().clone()],
         key: key.serialize_der(),
     })

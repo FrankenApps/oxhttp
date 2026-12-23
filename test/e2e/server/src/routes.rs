@@ -28,6 +28,8 @@ pub struct State {
     pub ca_pem: String,
     /// The PEM of a generated CA that signed nothing.
     pub unrelated_ca_pem: String,
+    /// The SHA-256 hash of the server's public key in hexadecimal.
+    pub public_key_sha256: String,
     /// The ports of all listeners, reported by `/info`.
     pub ports: Ports,
     /// Logs every request and connection error to stderr.
@@ -38,10 +40,17 @@ pub struct State {
 
 impl State {
     /// Creates the state of a server with no streams recorded yet.
-    pub fn new(ca_pem: String, unrelated_ca_pem: String, ports: Ports, verbose: bool) -> Self {
+    pub fn new(
+        ca_pem: String,
+        unrelated_ca_pem: String,
+        public_key_sha256: String,
+        ports: Ports,
+        verbose: bool,
+    ) -> Self {
         Self {
             ca_pem,
             unrelated_ca_pem,
+            public_key_sha256,
             ports,
             verbose,
             streams: Mutex::new(HashMap::new()),
@@ -213,6 +222,7 @@ pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: By
             "h3Port": state.ports.h3,
             "ca": state.ca_pem,
             "unrelatedCa": state.unrelated_ca_pem,
+            "publicKeySha256": state.public_key_sha256,
         })),
         "/echo" => Reply::json(echo(conn, parts, &query, &body)),
         "/delay" => {

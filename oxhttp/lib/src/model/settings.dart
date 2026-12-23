@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:logging/logging.dart';
@@ -362,15 +363,28 @@ class TlsSettings {
 
   /// The trusted root certificates in PEM format.
   /// Either specify the root certificate or the full
-  /// certificate chain.
-  /// The Rust API currently doesn't support trusting a single leaf certificate.
+  /// certificate chain. They are trusted in addition to [rootCertSource].
+  /// To trust a single server certificate, use [certificatePins].
   /// Hint: PEM format starts with `-----BEGIN CERTIFICATE-----`.
   final List<String> trustedRootCertificates;
 
   /// Verify the server's certificate.
   /// If set to `false`, the client will accept any certificate.
-  /// This is insecure and should only be used for testing.
+  /// This is insecure and should only be used for testing. Cannot be combined
+  /// with [certificatePins].
   final bool verifyCertificates;
+
+  /// If not empty, the certificate of the server must match one of these pins,
+  /// in addition to the usual verification with the root certificates.
+  ///
+  /// With [RootCertSource.none] and no [trustedRootCertificates], a matching pin
+  /// alone is sufficient, e.g. for a self-signed certificate. The host name and
+  /// the validity period of the certificate are not checked then.
+  ///
+  /// The pins apply to every server of the client, including redirect targets
+  /// and `https` proxies. Creating the client throws an [ArgumentError] for a
+  /// malformed pin.
+  final List<CertificatePin> certificatePins;
 
   /// The client certificate to use.
   /// This is used for client authentication / mutual TLS.
@@ -390,11 +404,39 @@ class TlsSettings {
     this.rootCertSource = RootCertSource.webpki,
     this.trustedRootCertificates = const [],
     this.verifyCertificates = true,
+    this.certificatePins = const [],
     this.clientCertificate,
     this.minTlsVersion,
     this.maxTlsVersion,
     this.sni = true,
   });
+}
+
+/// Identifies an accepted server certificate by a SHA-256 hash.
+///
+/// The hash is either base64, optionally prefixed with `sha256/`, or hexadecimal,
+/// optionally with colons between the bytes.
+///
+/// Only the certificate of the server itself is compared, not those of its
+/// issuers. To pin a certificate authority, trust only its certificate with
+/// [RootCertSource.none] and [TlsSettings.trustedRootCertificates].
+class CertificatePin {
+  /// The hash as given.
+  final String sha256;
+
+  /// Whether the public key is hashed instead of the whole certificate.
+  final bool _isPublicKey;
+
+  /// Pins the public key (`SubjectPublicKeyInfo`) of the certificate. The pin
+  /// stays valid if the certificate is renewed with the same key.
+  const CertificatePin.publicKey(this.sha256) : _isPublicKey = true;
+
+  /// Pins the certificate by its fingerprint, which changes with every renewal.
+  const CertificatePin.certificate(this.sha256) : _isPublicKey = false;
+
+  @override
+  String toString() =>
+      'CertificatePin.${_isPublicKey ? 'publicKey' : 'certificate'}($sha256)';
 }
 
 /// The source of the trusted root certificates.
@@ -411,8 +453,9 @@ enum RootCertSource {
   webpki,
 
   /// Don't trust any root certificates.
-  /// Should be used in combination with [trustedRootCertificates]
-  /// to specify custom root certificates.
+  /// Should be used in combination with [TlsSettings.trustedRootCertificates]
+  /// to specify custom root certificates, or with [TlsSettings.certificatePins]
+  /// to trust only the pinned certificates. Otherwise, every server is rejected.
   none,
 }
 
@@ -619,10 +662,51 @@ extension on TlsSettings {
           .map((e) => Uint8List.fromList(e.codeUnits))
           .toList(),
       verifyCertificates: verifyCertificates,
+      certificatePins: certificatePins.map((e) => e._toRustType()).toList(),
       clientCertificate: clientCertificate?._toRustType(),
       minTlsVersion: minTlsVersion,
       maxTlsVersion: maxTlsVersion,
       sni: sni,
+    );
+  }
+}
+
+/// A SHA-256 hash in hexadecimal, optionally with colons between the bytes.
+final _hexHash = RegExp(r'^[0-9a-fA-F]{2}(:?[0-9a-fA-F]{2}){31}$');
+
+/// Conversion to the Rust type.
+extension on CertificatePin {
+  /// Returns the Rust type; throws an [ArgumentError] for a malformed hash.
+  rust_client.CertificatePin _toRustType() {
+    return rust_client.CertificatePin(
+      kind: _isPublicKey
+          ? rust_client.CertificatePinKind.publicKey
+          : rust_client.CertificatePinKind.certificate,
+      sha256: _decodeHash(),
+    );
+  }
+
+  /// Decodes [sha256]; throws an [ArgumentError] unless it is a SHA-256 hash.
+  Uint8List _decodeHash() {
+    if (_hexHash.hasMatch(sha256)) {
+      final digits = sha256.replaceAll(':', '');
+      return Uint8List.fromList([
+        for (var i = 0; i < digits.length; i += 2)
+          int.parse(digits.substring(i, i + 2), radix: 16),
+      ]);
+    }
+    try {
+      final bytes = base64.decode(
+        sha256.startsWith('sha256/') ? sha256.substring(7) : sha256,
+      );
+      if (bytes.length == 32) return bytes;
+    } on FormatException {
+      // Reported below.
+    }
+    throw ArgumentError.value(
+      sha256,
+      'sha256',
+      'Must be a SHA-256 hash in base64 or hexadecimal',
     );
   }
 }

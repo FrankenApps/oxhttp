@@ -5,11 +5,12 @@ use crate::api::http::HttpVersionPref;
 use crate::utils::cookie_jar::CookieJar;
 use crate::utils::logger;
 use crate::utils::socket_addr::SocketAddrDigester;
+use crate::utils::tls;
 use chrono::Duration;
 use flutter_rust_bridge::for_generated::anyhow;
 use flutter_rust_bridge::{frb, DartFnFuture};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
-use reqwest::{tls, Certificate};
+use reqwest::Certificate;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::str::FromStr;
@@ -106,6 +107,9 @@ pub struct TlsSettings {
     pub trusted_root_certificates: Vec<Vec<u8>>,
     /// Whether server certificates are verified; `false` is insecure.
     pub verify_certificates: bool,
+    /// If not empty, the server certificate must also match one of these pins. With
+    /// `RootCertSource::None` and no trusted roots, a pin replaces the other checks.
+    pub certificate_pins: Vec<CertificatePin>,
     /// The certificate used for client authentication (mTLS).
     pub client_certificate: Option<ClientCertificate>,
     /// The lowest accepted TLS version.
@@ -114,6 +118,23 @@ pub struct TlsSettings {
     pub max_tls_version: Option<TlsVersion>,
     /// Whether Server Name Indication is sent.
     pub sni: bool,
+}
+
+/// Identifies an accepted server certificate by a SHA-256 hash.
+pub struct CertificatePin {
+    /// What is hashed.
+    pub kind: CertificatePinKind,
+    /// The SHA-256 hash.
+    pub sha256: Vec<u8>,
+}
+
+/// The part of a certificate that a pin hashes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CertificatePinKind {
+    /// The public key (`SubjectPublicKeyInfo`), which can outlive the certificate.
+    PublicKey,
+    /// The whole certificate, its fingerprint.
+    Certificate,
 }
 
 /// The source of the trusted root certificates.
@@ -303,7 +324,17 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             }
         }
 
-        if let Some(tls_settings) = settings.tls_settings {
+        let pinned_config = match &settings.tls_settings {
+            Some(tls_settings) if !tls_settings.certificate_pins.is_empty() => Some(
+                tls::pinned_config(tls_settings, settings.http_version_pref)?,
+            ),
+            _ => None,
+        };
+
+        if let Some(config) = pinned_config {
+            // reqwest ignores its own TLS options then, so `config` covers all settings.
+            client = client.tls_backend_preconfigured(config);
+        } else if let Some(tls_settings) = settings.tls_settings {
             // Caller-supplied custom roots (PEM), always layered on top.
             let custom_certs = tls_settings
                 .trusted_root_certificates
@@ -327,17 +358,15 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
                     // The platform verifier cannot load extra roots on Android.
                     #[cfg(target_os = "android")]
                     if !custom_certs.is_empty() && tls_settings.verify_certificates {
-                        let provider = crate::utils::tls::crypto_provider();
+                        let provider = tls::crypto_provider();
                         let platform = rustls_platform_verifier::Verifier::new(provider.clone())
                             .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?;
-                        client = client.tls_backend_preconfigured(
-                            crate::utils::tls::either_verifier_config(
-                                Arc::new(platform),
-                                provider,
-                                &tls_settings,
-                                settings.http_version_pref,
-                            )?,
-                        );
+                        client = client.tls_backend_preconfigured(tls::either_verifier_config(
+                            Arc::new(platform),
+                            provider,
+                            &tls_settings,
+                            settings.http_version_pref,
+                        )?);
                     }
                 }
                 RootCertSource::Webpki => {
@@ -370,15 +399,15 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
 
             if let Some(min_tls_version) = tls_settings.min_tls_version {
                 client = client.min_tls_version(match min_tls_version {
-                    TlsVersion::Tls1_2 => tls::Version::TLS_1_2,
-                    TlsVersion::Tls1_3 => tls::Version::TLS_1_3,
+                    TlsVersion::Tls1_2 => reqwest::tls::Version::TLS_1_2,
+                    TlsVersion::Tls1_3 => reqwest::tls::Version::TLS_1_3,
                 });
             }
 
             if let Some(max_tls_version) = tls_settings.max_tls_version {
                 client = client.max_tls_version(match max_tls_version {
-                    TlsVersion::Tls1_2 => tls::Version::TLS_1_2,
-                    TlsVersion::Tls1_3 => tls::Version::TLS_1_3,
+                    TlsVersion::Tls1_2 => reqwest::tls::Version::TLS_1_2,
+                    TlsVersion::Tls1_3 => reqwest::tls::Version::TLS_1_3,
                 });
             }
 

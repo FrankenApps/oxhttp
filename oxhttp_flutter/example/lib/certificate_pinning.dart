@@ -4,13 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp_flutter_example/widgets/response_card.dart';
 
-/// Initializes oxhttp and starts the demo of certificate pinning with custom root certificates.
+/// Initializes oxhttp and starts the demo of certificate pinning.
 Future<void> main() async {
   await OxHttp.init();
   runApp(const MyApp());
 }
 
-/// The demo screen of certificate pinning with custom root certificates.
+/// The demo screen of certificate pinning.
 class MyApp extends StatefulWidget {
   /// Creates the demo screen.
   const MyApp({super.key});
@@ -23,6 +23,9 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   /// The last response, shown below the button.
   HttpTextResponse? response;
+
+  /// The last error, shown below the button.
+  Object? error;
 
   @override
   Widget build(BuildContext context) {
@@ -42,28 +45,34 @@ class _MyAppState extends State<MyApp> {
                       'https://example.com',
                       settings: const ClientSettings(
                         tlsSettings: TlsSettings(
-                          verifyCertificates: false,
-                          trustedRootCertificates: [
-                            '''
------BEGIN CERTIFICATE-----
-replace with your certificate
------END CERTIFICATE-----
-''',
+                          certificatePins: [
+                            // Replace it with the hash of the public key, which
+                            // the error contains. Until then, the server is
+                            // rejected although its certificate is valid.
+                            CertificatePin.publicKey(
+                              'sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+                            ),
                           ],
                         ),
                       ),
                     );
                     setState(() {
                       response = res;
+                      error = null;
                     });
                   } catch (e, st) {
                     print(e);
                     print(st);
+                    setState(() {
+                      response = null;
+                      error = e;
+                    });
                   }
                 },
                 child: const Text('Test'),
               ),
               if (response != null) ResponseCard(response: response!),
+              if (error != null) SelectableText('$error'),
             ],
           ),
         ),
