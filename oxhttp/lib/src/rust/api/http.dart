@@ -338,6 +338,9 @@ class OxHttpRequest {
   /// The chunks of the body if `body` is `HttpBody::BytesStream`.
   final Dart2RustStreamReceiver? bodyStream;
 
+  /// Replaces the redirect settings of the client.
+  final RedirectSettings? redirectSettings;
+
   /// The isolate that sends the request; its exit cancels the request.
   final IsolateHandle? isolate;
 
@@ -348,6 +351,7 @@ class OxHttpRequest {
     this.headers,
     this.body,
     this.bodyStream,
+    this.redirectSettings,
     this.isolate,
   });
 
@@ -359,6 +363,7 @@ class OxHttpRequest {
       headers.hashCode ^
       body.hashCode ^
       bodyStream.hashCode ^
+      redirectSettings.hashCode ^
       isolate.hashCode;
 
   @override
@@ -372,5 +377,6 @@ class OxHttpRequest {
           headers == other.headers &&
           body == other.body &&
           bodyStream == other.bodyStream &&
+          redirectSettings == other.redirectSettings &&
           isolate == other.isolate;
 }

@@ -308,7 +308,7 @@ enum ProxyCondition {
   all,
 }
 
-/// The redirect policy of a client.
+/// The redirect policy of a client or a single request.
 sealed class RedirectSettings {
   /// Base constructor for the redirect variants.
   const RedirectSettings();
@@ -567,7 +567,7 @@ extension ClientSettingsExt on ClientSettings {
       timeoutSettings: timeoutSettings?._toRustType(),
       throwOnStatusCode: throwOnStatusCode,
       proxySettings: proxySettings?._toRustType(),
-      redirectSettings: redirectSettings?._toRustType(),
+      redirectSettings: redirectSettings?.toRustType(),
       tlsSettings: tlsSettings?._toRustType(),
       dnsSettings: dnsSettings?._toRustType(),
       userAgent: userAgent,
@@ -625,9 +625,10 @@ extension on CustomProxy {
 }
 
 /// Conversion to the Rust type.
-extension on RedirectSettings {
+@internal
+extension RedirectSettingsExt on RedirectSettings {
   /// Returns the Rust type.
-  rust_client.RedirectSettings _toRustType() {
+  rust_client.RedirectSettings toRustType() {
     return switch (this) {
       NoRedirectSetting() => const rust_client.RedirectSettings.noRedirect(),
       UnlimitedRedirects() =>

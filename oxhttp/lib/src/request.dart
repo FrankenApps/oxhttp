@@ -164,6 +164,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       headers: headers?._toRustType(),
       body: body?._toRustType(),
       bodyStream: requestBodyStream,
+      redirectSettings: request.redirectSettings?.toRustType(),
       isolate: isolateHandle,
     );
 

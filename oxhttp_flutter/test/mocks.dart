@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
+import 'package:oxhttp/src/model/settings.dart' as oxhttp;
 import 'package:oxhttp/src/rust/api/client.dart';
 import 'package:oxhttp/src/rust/frb_generated.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
@@ -145,6 +146,9 @@ class MockRustLibApi extends Mock implements RustLibApi {
 
 /// A mock of [OxHttpClient], e.g. for the compatible clients.
 class MockOxHttpClient extends Mock implements OxHttpClient {
+  @override
+  final oxhttp.ClientSettings settings = const oxhttp.ClientSettings();
+
   /// Creates the mock and registers the fallback values for `any()` matchers.
   MockOxHttpClient.createAndRegister() {
     registerFallbackValue(HttpMethod.get);
@@ -167,6 +171,7 @@ class MockOxHttpClient extends Mock implements OxHttpClient {
         headers: any(named: 'headers'),
         body: any(named: 'body'),
         abortTrigger: any(named: 'abortTrigger'),
+        redirectSettings: any(named: 'redirectSettings'),
         onSendProgress: any(named: 'onSendProgress'),
         onReceiveProgress: any(named: 'onReceiveProgress'),
       ),

@@ -66,6 +66,7 @@ void main() {
           headers: captureAny(named: 'headers'),
           body: captureAny(named: 'body'),
           abortTrigger: any(named: 'abortTrigger'),
+          redirectSettings: any(named: 'redirectSettings'),
         ),
       ).captured;
       final headers = captured[0] as HttpHeaders;
@@ -142,6 +143,7 @@ void main() {
           headers: any(named: 'headers'),
           body: any(named: 'body'),
           abortTrigger: captureAny(named: 'abortTrigger'),
+          redirectSettings: any(named: 'redirectSettings'),
         ),
       ).captured.single;
       return (captured,);

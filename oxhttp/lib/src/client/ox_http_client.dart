@@ -129,6 +129,8 @@ class OxHttpClient {
 
   /// Makes an HTTP request.
   /// Use [send] if you already have a [BaseHttpRequest] object.
+  ///
+  /// [redirectSettings] replaces those of the client for this request.
   Future<HttpResponse> request({
     required HttpMethod method,
     required String url,
@@ -138,6 +140,7 @@ class OxHttpClient {
     HttpBody? body,
     required HttpExpectBody expectBody,
     Future<void>? abortTrigger,
+    RedirectSettings? redirectSettings,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) => requestInternalGeneric(
@@ -153,6 +156,7 @@ class OxHttpClient {
       body: body,
       expectBody: expectBody,
       abortTrigger: abortTrigger,
+      redirectSettings: redirectSettings,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     ),
@@ -178,6 +182,7 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    RedirectSettings? redirectSettings,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -190,6 +195,7 @@ class OxHttpClient {
       body: body,
       expectBody: HttpExpectBody.text,
       abortTrigger: abortTrigger,
+      redirectSettings: redirectSettings,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -205,6 +211,7 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    RedirectSettings? redirectSettings,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -217,6 +224,7 @@ class OxHttpClient {
       body: body,
       expectBody: HttpExpectBody.bytes,
       abortTrigger: abortTrigger,
+      redirectSettings: redirectSettings,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
@@ -232,6 +240,7 @@ class OxHttpClient {
     HttpHeaders? headers,
     HttpBody? body,
     Future<void>? abortTrigger,
+    RedirectSettings? redirectSettings,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
@@ -244,6 +253,7 @@ class OxHttpClient {
       body: body,
       expectBody: HttpExpectBody.stream,
       abortTrigger: abortTrigger,
+      redirectSettings: redirectSettings,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );

@@ -11,9 +11,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'client.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `new_default`, `new`, `webpki_root_certs`
+// These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `new_default`, `new`, `policy`, `redirect_policy`, `webpki_root_certs`, `with_redirect_settings`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `DynamicDnsSettings`, `DynamicResolver`, `StaticResolver`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `eq`, `fmt`, `resolve`, `resolve`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`, `resolve`, `resolve`
 
 /// Creates DNS settings with fixed entries.
 DnsSettings createStaticResolverSync({required StaticDnsSettings settings}) =>

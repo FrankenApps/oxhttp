@@ -1,0 +1,229 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:oxhttp/oxhttp.dart'
+    show
+        BaseHttpRequest,
+        ClientSettings,
+        HttpExpectBody,
+        HttpMethod,
+        HttpTextResponse,
+        IoCompatibleClient,
+        OxHttp,
+        OxHttpClient,
+        OxHttpCompatibleClient,
+        OxHttpRedirectException,
+        ProxySettings,
+        RedirectSettings,
+        RetryInterceptor;
+import 'package:oxhttp/src/client/compatible_client.dart';
+import 'package:test/test.dart';
+
+/// The outcome of a request: the status code, whether it is a redirect, and the body.
+/// The status code is 0 if there were too many redirects.
+typedef Outcome = (int, bool, String);
+
+/// The outcome of following all redirects.
+const followed = (200, false, 'done');
+
+/// The outcome of following none.
+const notFollowed = (302, true, '');
+
+/// The outcome of exceeding the limit.
+const tooMany = (0, false, '');
+
+void main() {
+  setUpAll(OxHttp.init);
+
+  late HttpServer server;
+
+  /// The number of requests received.
+  late int received;
+
+  setUp(() async {
+    received = 0;
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) {
+      received++;
+      final remaining = int.parse(request.uri.pathSegments.single);
+      if (remaining > 0) {
+        request.response
+          ..statusCode = HttpStatus.found
+          ..headers.set('location', '/${remaining - 1}');
+      } else {
+        request.response.write('done');
+      }
+      request.response.close();
+    });
+  });
+
+  /// Returns a URL that redirects [count] times.
+  Uri url(int count) => Uri.parse('http://127.0.0.1:${server.port}/$count');
+
+  /// Returns client settings with [redirects] that bypass any system proxy.
+  ClientSettings settings(RedirectSettings? redirects) => ClientSettings(
+    proxySettings: const ProxySettings.noProxy(),
+    redirectSettings: redirects,
+  );
+
+  /// Sends a request through [OxHttpCompatibleClient].
+  Future<Outcome> sendHttp(
+    int count, {
+    RedirectSettings? redirects,
+    bool? follow,
+    int? max,
+  }) async {
+    final client = await OxHttpCompatibleClient.create(
+      settings: settings(redirects),
+    );
+    addTearDown(client.close);
+    final request = http.Request('GET', url(count));
+    if (follow != null) request.followRedirects = follow;
+    if (max != null) request.maxRedirects = max;
+    try {
+      final response = await http.Response.fromStream(
+        await client.send(request),
+      );
+      return (response.statusCode, response.isRedirect, response.body);
+    } on OxHttpWrappedClientException catch (e) {
+      expect(e.oxHttpException, isA<OxHttpRedirectException>());
+      return tooMany;
+    }
+  }
+
+  /// Sends a request through [IoCompatibleClient].
+  Future<Outcome> sendIo(
+    int count, {
+    RedirectSettings? redirects,
+    bool? follow,
+    int? max,
+  }) async {
+    final client = await IoCompatibleClient.create(
+      settings: settings(redirects),
+    );
+    addTearDown(client.close);
+    final request = await client.getUrl(url(count));
+    if (follow != null) request.followRedirects = follow;
+    if (max != null) request.maxRedirects = max;
+    try {
+      final response = await request.close();
+      return (
+        response.statusCode,
+        response.isRedirect,
+        await utf8.decodeStream(response),
+      );
+    } on OxHttpRedirectException {
+      return tooMany;
+    }
+  }
+
+  for (final (name, send) in [
+    ('OxHttpCompatibleClient', sendHttp),
+    ('IoCompatibleClient', sendIo),
+  ]) {
+    group(name, () {
+      test('Should not follow redirects if disabled', () async {
+        expect(await send(1, follow: false), notFollowed);
+        expect(received, 1);
+      });
+
+      test('Should follow up to 5 redirects by default', () async {
+        expect(await send(5), followed);
+        expect(await send(6), tooMany);
+      });
+
+      test('Should respect the maximum of the request', () async {
+        expect(await send(2, max: 2), followed);
+        expect(await send(3, max: 2), tooMany);
+        expect(await send(8, max: 8), followed);
+        expect(await send(1, max: 0), tooMany);
+        expect(await send(1, max: -1), tooMany);
+      });
+
+      test('Should prefer client settings to the default maximum', () async {
+        final redirects = RedirectSettings.limited(7);
+        expect(await send(7, redirects: redirects), followed);
+        expect(await send(8, redirects: redirects), tooMany);
+        expect(await send(3, redirects: redirects, max: 2), tooMany);
+        expect(await send(1, redirects: redirects, follow: false), notFollowed);
+      });
+
+      test('Should not follow redirects disabled for the client', () async {
+        const redirects = RedirectSettings.none();
+        expect(await send(1, redirects: redirects), notFollowed);
+        expect(await send(1, redirects: redirects, max: 3), notFollowed);
+      });
+    });
+  }
+
+  group('OxHttpClient', () {
+    test('Should override redirects for one request only', () async {
+      final client = await OxHttpClient.create(settings: settings(null));
+      addTearDown(client.dispose);
+
+      /// Requests a URL that redirects [count] times and returns the status code.
+      Future<int> get(int count, [RedirectSettings? redirects]) async {
+        final response = await client.requestText(
+          method: HttpMethod.get,
+          url: '${url(count)}',
+          redirectSettings: redirects,
+        );
+        return response.statusCode;
+      }
+
+      final results = await Future.wait([
+        get(1, const RedirectSettings.none()),
+        get(10),
+        get(12, const RedirectSettings.unlimited()),
+        get(1),
+      ]);
+      expect(results, [302, 200, 200, 200]);
+      await expectLater(get(11), throwsA(isA<OxHttpRedirectException>()));
+      await expectLater(
+        get(2, RedirectSettings.limited(1)),
+        throwsA(isA<OxHttpRedirectException>()),
+      );
+    });
+
+    test('Should enable redirects that the client disables', () async {
+      final client = await OxHttpClient.create(
+        settings: settings(const RedirectSettings.none()),
+      );
+      addTearDown(client.dispose);
+
+      final response = await client.send(
+        BaseHttpRequest(
+          url: '${url(2)}',
+          expectBody: HttpExpectBody.text,
+          redirectSettings: RedirectSettings.limited(2),
+        ),
+      );
+
+      expect((response as HttpTextResponse).body, 'done');
+    });
+
+    test('Should keep the redirect settings of a request in retries', () async {
+      final client = await OxHttpClient.create(
+        settings: settings(null),
+        interceptors: [
+          RetryInterceptor(
+            shouldRetry: (response, _) => response?.statusCode == 302,
+          ),
+        ],
+      );
+      addTearDown(client.dispose);
+
+      final response = await client.requestText(
+        method: HttpMethod.get,
+        url: '${url(1)}',
+        redirectSettings: const RedirectSettings.none(),
+      );
+
+      expect(response.statusCode, 302);
+      expect(received, 2);
+    });
+  });
+}

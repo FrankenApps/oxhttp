@@ -65,6 +65,9 @@ class BaseHttpRequest {
   /// request whose trigger has already completed is cancelled right after it starts.
   final Future<void>? abortTrigger;
 
+  /// Replaces [ClientSettings.redirectSettings] for this request.
+  final RedirectSettings? redirectSettings;
+
   /// Send progress callback.
   final ProgressCallback? onSendProgress;
 
@@ -86,6 +89,7 @@ class BaseHttpRequest {
     this.body,
     this.expectBody = HttpExpectBody.stream,
     this.abortTrigger,
+    this.redirectSettings,
     this.onSendProgress,
     this.onReceiveProgress,
   }) {
@@ -120,6 +124,7 @@ class HttpRequest extends BaseHttpRequest {
     super.body,
     super.expectBody,
     super.abortTrigger,
+    super.redirectSettings,
     super.onSendProgress,
     super.onReceiveProgress,
   });
@@ -142,6 +147,7 @@ class HttpRequest extends BaseHttpRequest {
     body: request.body,
     expectBody: request.expectBody,
     abortTrigger: request.abortTrigger,
+    redirectSettings: request.redirectSettings,
     onSendProgress: request.onSendProgress,
     onReceiveProgress: request.onReceiveProgress,
   );
@@ -163,6 +169,7 @@ class HttpRequest extends BaseHttpRequest {
     HttpBody? body = _keepBody,
     HttpExpectBody? expectBody,
     Future<void>? abortTrigger,
+    RedirectSettings? redirectSettings,
   }) {
     final request = HttpRequest(
       client: client ?? this.client,
@@ -176,6 +183,7 @@ class HttpRequest extends BaseHttpRequest {
       body: identical(body, _keepBody) ? this.body : body,
       expectBody: expectBody ?? this.expectBody,
       abortTrigger: abortTrigger ?? this.abortTrigger,
+      redirectSettings: redirectSettings ?? this.redirectSettings,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );

@@ -36,7 +36,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `api/client.rs`: `ClientSettings` and its sub-settings (cookies, proxy, redirect, timeouts,
   TLS, DNS), `create_client` which turns them into a `reqwest::Client`, and the opaque
   `RequestClient` (reqwest client, version preference, client-wide `CancellationToken`, optional
-  cookie jar). Static and Dart-callback DNS resolvers.
+  cookie jar). Static and Dart-callback DNS resolvers. The redirect policy of a client reads a task-local,
+  through which `with_redirect_settings` replaces it for one request.
 - `api/http.rs`: request entry points, which take the request as one `OxHttpRequest` (method, URL,
   query, headers, body, body stream). `make_http_request` returns the full body as text or
   bytes, or as a `LargeBody` handle for `take_large_body`, because frb copies return values byte by

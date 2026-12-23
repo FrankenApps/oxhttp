@@ -34,7 +34,8 @@ HttpClientRequestProfile? createDevToolsProfile({
 
   profile.requestData
     ..headersListValues = headers?.toMapList()
-    ..maxRedirects = switch (request.settings?.redirectSettings) {
+    ..maxRedirects = switch (request.redirectSettings ??
+        request.settings?.redirectSettings) {
       LimitedRedirects limited => limited.maxRedirects,
       NoRedirectSetting _ => 0,
       UnlimitedRedirects _ || null => null,

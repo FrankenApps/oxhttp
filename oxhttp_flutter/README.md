@@ -857,6 +857,16 @@ final client = await OxHttpClient.create(
 );
 ```
 
+The generic methods of `OxHttpClient`, such as `requestText`, accept `redirectSettings` for a single request:
+
+```dart
+final response = await client.requestText(
+  method: HttpMethod.get,
+  url: 'https://example.com',
+  redirectSettings: const RedirectSettings.none(),
+);
+```
+
 With `RedirectSettings.unlimited()`, a redirect loop only ends with the timeout or by cancelling the request.
 
 ### ➤ DNS resolution
@@ -1254,6 +1264,10 @@ Like `HttpClient`, it returns 4xx and 5xx responses instead of throwing.
 
 TLS and proxies are configured with `ClientSettings` when creating the client. Setting `badCertificateCallback`,
 `findProxy`, or `connectionFactory` throws an `UnimplementedError`.
+
+Both clients respect `followRedirects` and `maxRedirects` of a request, whose default is 5 redirects. If you set
+`redirectSettings` in the `ClientSettings`, they replace this default, and `RedirectSettings.none()` applies to every
+request.
 
 ### ➤ WebSocketChannel
 

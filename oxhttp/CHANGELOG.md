@@ -54,6 +54,10 @@
 - Fix WebSocket messages filling the memory while the stream is paused or not listened to: reading now stops once 64 MiB of messages are unread (see "WebSockets" in the README). This does not apply to `OxCompatibleWebSocketChannel`, whose base class buffers messages itself.
 - Fix `RetryInterceptor` reporting the failure of the first attempt if the retries fail as well: the request now ends with the exception or response of the last retry. Cancelled requests are no longer retried. By default, every other failure is still retried, including a `POST` or a 4xx status (see "RetryInterceptor" in the README).
 - **BREAKING**: `IoCompatibleClient` throws an `UnimplementedError` when setting `badCertificateCallback`, `findProxy` or `connectionFactory`, which were silently ignored. Use `ClientSettings.tlsSettings` and `ClientSettings.proxySettings` instead.
+- Fix `OxHttpCompatibleClient` and `IoCompatibleClient` ignoring `followRedirects` and `maxRedirects` of a request, and `isRedirect` of their responses always being false.
+- **BREAKING**: `OxHttpCompatibleClient` and `IoCompatibleClient` follow at most 5 redirects by default, like the clients they replace, instead of 10. Set `ClientSettings.redirectSettings` or `maxRedirects` to change it.
+- Add `redirectSettings` to `BaseHttpRequest` and to `request`, `requestText`, `requestBytes` and `requestStream` of `OxHttpClient` to replace the redirect settings of the client for one request.
+- HTTP/3: exceeding the maximum number of redirects now throws an `OxHttpRedirectException` instead of an `OxHttpUnknownException`.
 
 ## 0.1.0
 

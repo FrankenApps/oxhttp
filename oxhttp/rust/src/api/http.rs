@@ -9,7 +9,7 @@ use std::error::Error;
 use std::str::FromStr;
 use tokio_util::sync::CancellationToken;
 
-use crate::api::client::{ClientSettings, RequestClient};
+use crate::api::client::{with_redirect_settings, ClientSettings, RedirectSettings, RequestClient};
 use crate::api::error::OxHttpError;
 use crate::api::isolate::{self, IsolateHandle};
 use crate::api::response_stream::ResponseStreamMonitor;
@@ -32,6 +32,8 @@ pub struct OxHttpRequest {
     pub body: Option<HttpBody>,
     /// The chunks of the body if `body` is `HttpBody::BytesStream`.
     pub body_stream: Option<stream::Dart2RustStreamReceiver>,
+    /// Replaces the redirect settings of the client.
+    pub redirect_settings: Option<RedirectSettings>,
     /// The isolate that sends the request; its exit cancels the request.
     pub isolate: Option<RustAutoOpaque<IsolateHandle>>,
 }
@@ -487,6 +489,7 @@ async fn make_http_request_helper(
         headers,
         body,
         body_stream,
+        redirect_settings,
         isolate: _,
     } = request;
 
@@ -581,9 +584,10 @@ async fn make_http_request_helper(
             .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?
     };
 
-    let response = client.client.execute(request).await.map_err(|e| {
+    let response = with_redirect_settings(redirect_settings, client.client.execute(request));
+    let response = response.await.map_err(|e| {
         log::debug!("Request failed: {e:?}");
-        if e.is_redirect() {
+        if is_redirect_error(&e) {
             OxHttpError::OxHttpRedirectError
         } else if e.is_timeout() {
             OxHttpError::OxHttpTimeoutError
@@ -635,6 +639,16 @@ async fn make_http_request_helper(
     }
 
     Ok(response)
+}
+
+/// Whether `error` occurred while following a redirect.
+// reqwest wraps every HTTP/3 error in another one of the kind `Request`.
+fn is_redirect_error(error: &reqwest::Error) -> bool {
+    error.is_redirect()
+        || error
+            .source()
+            .and_then(|source| source.downcast_ref::<reqwest::Error>())
+            .is_some_and(reqwest::Error::is_redirect)
 }
 
 /// Logs and converts an error that occurred while reading the response body.

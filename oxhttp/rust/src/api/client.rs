@@ -10,8 +10,10 @@ use chrono::Duration;
 use flutter_rust_bridge::for_generated::anyhow;
 use flutter_rust_bridge::{frb, DartFnFuture};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
+use reqwest::redirect::Policy;
 use reqwest::Certificate;
 use std::collections::HashMap;
+use std::future::Future;
 use std::net::SocketAddr;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -77,7 +79,8 @@ pub enum ProxyCondition {
     All,
 }
 
-/// The redirect policy of a client.
+/// The redirect policy of a client or a single request.
+#[derive(Clone, Copy)]
 pub enum RedirectSettings {
     /// Redirects are not followed, the redirect response is returned.
     NoRedirect,
@@ -85,6 +88,48 @@ pub enum RedirectSettings {
     LimitedRedirects(u32),
     /// Follows every redirect.
     UnlimitedRedirects,
+}
+
+tokio::task_local! {
+    /// The settings of the running request that replace those of its client.
+    static REQUEST_REDIRECTS: RedirectSettings;
+}
+
+impl RedirectSettings {
+    /// Returns the equivalent reqwest policy.
+    fn policy(self) -> Policy {
+        match self {
+            RedirectSettings::NoRedirect => Policy::none(),
+            RedirectSettings::LimitedRedirects(max_redirects) => {
+                Policy::limited(max_redirects as usize)
+            }
+            RedirectSettings::UnlimitedRedirects => Policy::limited(usize::MAX),
+        }
+    }
+}
+
+/// Returns the policy of a client with `settings`, which `with_redirect_settings` can
+/// override for a request.
+// reqwest has no redirect policy per request, but calls the policy within its future.
+fn redirect_policy(settings: Option<RedirectSettings>) -> Policy {
+    let client_policy = settings.map_or_else(Policy::default, RedirectSettings::policy);
+    Policy::custom(
+        move |attempt| match REQUEST_REDIRECTS.try_with(|settings| *settings) {
+            Ok(settings) => settings.policy().redirect(attempt),
+            Err(_) => client_policy.redirect(attempt),
+        },
+    )
+}
+
+/// Runs `request`, following redirects by `settings` or, if `None`, by those of its client.
+pub(crate) async fn with_redirect_settings<T>(
+    settings: Option<RedirectSettings>,
+    request: impl Future<Output = T>,
+) -> T {
+    match settings {
+        Some(settings) => REQUEST_REDIRECTS.scope(settings, request).await,
+        None => request.await,
+    }
 }
 
 /// Timeouts of a client. `None` means no timeout.
@@ -276,17 +321,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             }
         }
 
-        if let Some(redirect_settings) = settings.redirect_settings {
-            client = match redirect_settings {
-                RedirectSettings::NoRedirect => client.redirect(reqwest::redirect::Policy::none()),
-                RedirectSettings::LimitedRedirects(max_redirects) => {
-                    client.redirect(reqwest::redirect::Policy::limited(max_redirects as usize))
-                }
-                RedirectSettings::UnlimitedRedirects => {
-                    client.redirect(reqwest::redirect::Policy::limited(usize::MAX))
-                }
-            };
-        }
+        client = client.redirect(redirect_policy(settings.redirect_settings));
 
         if let Some(timeout_settings) = settings.timeout_settings {
             if let Some(timeout) = timeout_settings.timeout {
