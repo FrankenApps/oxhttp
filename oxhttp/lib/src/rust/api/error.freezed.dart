@@ -56,7 +56,7 @@ extension OxHttpErrorPatterns on OxHttpError {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( OxHttpError_OxHttpCancelError value)?  oxHttpCancelError,TResult Function( OxHttpError_OxHttpTimeoutError value)?  oxHttpTimeoutError,TResult Function( OxHttpError_OxHttpRedirectError value)?  oxHttpRedirectError,TResult Function( OxHttpError_OxHttpStatusCodeError value)?  oxHttpStatusCodeError,TResult Function( OxHttpError_OxHttpInvalidCertificateError value)?  oxHttpInvalidCertificateError,TResult Function( OxHttpError_OxHttpConnectionError value)?  oxHttpConnectionError,TResult Function( OxHttpError_OxHttpUnknownError value)?  oxHttpUnknownError,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( OxHttpError_OxHttpCancelError value)?  oxHttpCancelError,TResult Function( OxHttpError_OxHttpTimeoutError value)?  oxHttpTimeoutError,TResult Function( OxHttpError_OxHttpRedirectError value)?  oxHttpRedirectError,TResult Function( OxHttpError_OxHttpStatusCodeError value)?  oxHttpStatusCodeError,TResult Function( OxHttpError_OxHttpInvalidCertificateError value)?  oxHttpInvalidCertificateError,TResult Function( OxHttpError_OxHttpConnectionError value)?  oxHttpConnectionError,TResult Function( OxHttpError_OxHttpFileError value)?  oxHttpFileError,TResult Function( OxHttpError_OxHttpFileExistsError value)?  oxHttpFileExistsError,TResult Function( OxHttpError_OxHttpUnknownError value)?  oxHttpUnknownError,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case OxHttpError_OxHttpCancelError() when oxHttpCancelError != null:
@@ -65,7 +65,9 @@ return oxHttpTimeoutError(_that);case OxHttpError_OxHttpRedirectError() when oxH
 return oxHttpRedirectError(_that);case OxHttpError_OxHttpStatusCodeError() when oxHttpStatusCodeError != null:
 return oxHttpStatusCodeError(_that);case OxHttpError_OxHttpInvalidCertificateError() when oxHttpInvalidCertificateError != null:
 return oxHttpInvalidCertificateError(_that);case OxHttpError_OxHttpConnectionError() when oxHttpConnectionError != null:
-return oxHttpConnectionError(_that);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
+return oxHttpConnectionError(_that);case OxHttpError_OxHttpFileError() when oxHttpFileError != null:
+return oxHttpFileError(_that);case OxHttpError_OxHttpFileExistsError() when oxHttpFileExistsError != null:
+return oxHttpFileExistsError(_that);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
 return oxHttpUnknownError(_that);case _:
   return orElse();
 
@@ -84,7 +86,7 @@ return oxHttpUnknownError(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( OxHttpError_OxHttpCancelError value)  oxHttpCancelError,required TResult Function( OxHttpError_OxHttpTimeoutError value)  oxHttpTimeoutError,required TResult Function( OxHttpError_OxHttpRedirectError value)  oxHttpRedirectError,required TResult Function( OxHttpError_OxHttpStatusCodeError value)  oxHttpStatusCodeError,required TResult Function( OxHttpError_OxHttpInvalidCertificateError value)  oxHttpInvalidCertificateError,required TResult Function( OxHttpError_OxHttpConnectionError value)  oxHttpConnectionError,required TResult Function( OxHttpError_OxHttpUnknownError value)  oxHttpUnknownError,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( OxHttpError_OxHttpCancelError value)  oxHttpCancelError,required TResult Function( OxHttpError_OxHttpTimeoutError value)  oxHttpTimeoutError,required TResult Function( OxHttpError_OxHttpRedirectError value)  oxHttpRedirectError,required TResult Function( OxHttpError_OxHttpStatusCodeError value)  oxHttpStatusCodeError,required TResult Function( OxHttpError_OxHttpInvalidCertificateError value)  oxHttpInvalidCertificateError,required TResult Function( OxHttpError_OxHttpConnectionError value)  oxHttpConnectionError,required TResult Function( OxHttpError_OxHttpFileError value)  oxHttpFileError,required TResult Function( OxHttpError_OxHttpFileExistsError value)  oxHttpFileExistsError,required TResult Function( OxHttpError_OxHttpUnknownError value)  oxHttpUnknownError,}){
 final _that = this;
 switch (_that) {
 case OxHttpError_OxHttpCancelError():
@@ -93,7 +95,9 @@ return oxHttpTimeoutError(_that);case OxHttpError_OxHttpRedirectError():
 return oxHttpRedirectError(_that);case OxHttpError_OxHttpStatusCodeError():
 return oxHttpStatusCodeError(_that);case OxHttpError_OxHttpInvalidCertificateError():
 return oxHttpInvalidCertificateError(_that);case OxHttpError_OxHttpConnectionError():
-return oxHttpConnectionError(_that);case OxHttpError_OxHttpUnknownError():
+return oxHttpConnectionError(_that);case OxHttpError_OxHttpFileError():
+return oxHttpFileError(_that);case OxHttpError_OxHttpFileExistsError():
+return oxHttpFileExistsError(_that);case OxHttpError_OxHttpUnknownError():
 return oxHttpUnknownError(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -108,7 +112,7 @@ return oxHttpUnknownError(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( OxHttpError_OxHttpCancelError value)?  oxHttpCancelError,TResult? Function( OxHttpError_OxHttpTimeoutError value)?  oxHttpTimeoutError,TResult? Function( OxHttpError_OxHttpRedirectError value)?  oxHttpRedirectError,TResult? Function( OxHttpError_OxHttpStatusCodeError value)?  oxHttpStatusCodeError,TResult? Function( OxHttpError_OxHttpInvalidCertificateError value)?  oxHttpInvalidCertificateError,TResult? Function( OxHttpError_OxHttpConnectionError value)?  oxHttpConnectionError,TResult? Function( OxHttpError_OxHttpUnknownError value)?  oxHttpUnknownError,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( OxHttpError_OxHttpCancelError value)?  oxHttpCancelError,TResult? Function( OxHttpError_OxHttpTimeoutError value)?  oxHttpTimeoutError,TResult? Function( OxHttpError_OxHttpRedirectError value)?  oxHttpRedirectError,TResult? Function( OxHttpError_OxHttpStatusCodeError value)?  oxHttpStatusCodeError,TResult? Function( OxHttpError_OxHttpInvalidCertificateError value)?  oxHttpInvalidCertificateError,TResult? Function( OxHttpError_OxHttpConnectionError value)?  oxHttpConnectionError,TResult? Function( OxHttpError_OxHttpFileError value)?  oxHttpFileError,TResult? Function( OxHttpError_OxHttpFileExistsError value)?  oxHttpFileExistsError,TResult? Function( OxHttpError_OxHttpUnknownError value)?  oxHttpUnknownError,}){
 final _that = this;
 switch (_that) {
 case OxHttpError_OxHttpCancelError() when oxHttpCancelError != null:
@@ -117,7 +121,9 @@ return oxHttpTimeoutError(_that);case OxHttpError_OxHttpRedirectError() when oxH
 return oxHttpRedirectError(_that);case OxHttpError_OxHttpStatusCodeError() when oxHttpStatusCodeError != null:
 return oxHttpStatusCodeError(_that);case OxHttpError_OxHttpInvalidCertificateError() when oxHttpInvalidCertificateError != null:
 return oxHttpInvalidCertificateError(_that);case OxHttpError_OxHttpConnectionError() when oxHttpConnectionError != null:
-return oxHttpConnectionError(_that);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
+return oxHttpConnectionError(_that);case OxHttpError_OxHttpFileError() when oxHttpFileError != null:
+return oxHttpFileError(_that);case OxHttpError_OxHttpFileExistsError() when oxHttpFileExistsError != null:
+return oxHttpFileExistsError(_that);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
 return oxHttpUnknownError(_that);case _:
   return null;
 
@@ -135,7 +141,7 @@ return oxHttpUnknownError(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  oxHttpCancelError,TResult Function()?  oxHttpTimeoutError,TResult Function()?  oxHttpRedirectError,TResult Function( int field0,  List<(String, String,)> field1,  HttpResponseBody field2)?  oxHttpStatusCodeError,TResult Function( String field0)?  oxHttpInvalidCertificateError,TResult Function( String field0)?  oxHttpConnectionError,TResult Function( String field0)?  oxHttpUnknownError,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  oxHttpCancelError,TResult Function()?  oxHttpTimeoutError,TResult Function()?  oxHttpRedirectError,TResult Function( int field0,  List<(String, String,)> field1,  HttpResponseBody field2)?  oxHttpStatusCodeError,TResult Function( String field0)?  oxHttpInvalidCertificateError,TResult Function( String field0)?  oxHttpConnectionError,TResult Function( String field0)?  oxHttpFileError,TResult Function( String field0)?  oxHttpFileExistsError,TResult Function( String field0)?  oxHttpUnknownError,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case OxHttpError_OxHttpCancelError() when oxHttpCancelError != null:
 return oxHttpCancelError();case OxHttpError_OxHttpTimeoutError() when oxHttpTimeoutError != null:
@@ -143,7 +149,9 @@ return oxHttpTimeoutError();case OxHttpError_OxHttpRedirectError() when oxHttpRe
 return oxHttpRedirectError();case OxHttpError_OxHttpStatusCodeError() when oxHttpStatusCodeError != null:
 return oxHttpStatusCodeError(_that.field0,_that.field1,_that.field2);case OxHttpError_OxHttpInvalidCertificateError() when oxHttpInvalidCertificateError != null:
 return oxHttpInvalidCertificateError(_that.field0);case OxHttpError_OxHttpConnectionError() when oxHttpConnectionError != null:
-return oxHttpConnectionError(_that.field0);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
+return oxHttpConnectionError(_that.field0);case OxHttpError_OxHttpFileError() when oxHttpFileError != null:
+return oxHttpFileError(_that.field0);case OxHttpError_OxHttpFileExistsError() when oxHttpFileExistsError != null:
+return oxHttpFileExistsError(_that.field0);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
 return oxHttpUnknownError(_that.field0);case _:
   return orElse();
 
@@ -162,7 +170,7 @@ return oxHttpUnknownError(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  oxHttpCancelError,required TResult Function()  oxHttpTimeoutError,required TResult Function()  oxHttpRedirectError,required TResult Function( int field0,  List<(String, String,)> field1,  HttpResponseBody field2)  oxHttpStatusCodeError,required TResult Function( String field0)  oxHttpInvalidCertificateError,required TResult Function( String field0)  oxHttpConnectionError,required TResult Function( String field0)  oxHttpUnknownError,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  oxHttpCancelError,required TResult Function()  oxHttpTimeoutError,required TResult Function()  oxHttpRedirectError,required TResult Function( int field0,  List<(String, String,)> field1,  HttpResponseBody field2)  oxHttpStatusCodeError,required TResult Function( String field0)  oxHttpInvalidCertificateError,required TResult Function( String field0)  oxHttpConnectionError,required TResult Function( String field0)  oxHttpFileError,required TResult Function( String field0)  oxHttpFileExistsError,required TResult Function( String field0)  oxHttpUnknownError,}) {final _that = this;
 switch (_that) {
 case OxHttpError_OxHttpCancelError():
 return oxHttpCancelError();case OxHttpError_OxHttpTimeoutError():
@@ -170,7 +178,9 @@ return oxHttpTimeoutError();case OxHttpError_OxHttpRedirectError():
 return oxHttpRedirectError();case OxHttpError_OxHttpStatusCodeError():
 return oxHttpStatusCodeError(_that.field0,_that.field1,_that.field2);case OxHttpError_OxHttpInvalidCertificateError():
 return oxHttpInvalidCertificateError(_that.field0);case OxHttpError_OxHttpConnectionError():
-return oxHttpConnectionError(_that.field0);case OxHttpError_OxHttpUnknownError():
+return oxHttpConnectionError(_that.field0);case OxHttpError_OxHttpFileError():
+return oxHttpFileError(_that.field0);case OxHttpError_OxHttpFileExistsError():
+return oxHttpFileExistsError(_that.field0);case OxHttpError_OxHttpUnknownError():
 return oxHttpUnknownError(_that.field0);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -185,7 +195,7 @@ return oxHttpUnknownError(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  oxHttpCancelError,TResult? Function()?  oxHttpTimeoutError,TResult? Function()?  oxHttpRedirectError,TResult? Function( int field0,  List<(String, String,)> field1,  HttpResponseBody field2)?  oxHttpStatusCodeError,TResult? Function( String field0)?  oxHttpInvalidCertificateError,TResult? Function( String field0)?  oxHttpConnectionError,TResult? Function( String field0)?  oxHttpUnknownError,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  oxHttpCancelError,TResult? Function()?  oxHttpTimeoutError,TResult? Function()?  oxHttpRedirectError,TResult? Function( int field0,  List<(String, String,)> field1,  HttpResponseBody field2)?  oxHttpStatusCodeError,TResult? Function( String field0)?  oxHttpInvalidCertificateError,TResult? Function( String field0)?  oxHttpConnectionError,TResult? Function( String field0)?  oxHttpFileError,TResult? Function( String field0)?  oxHttpFileExistsError,TResult? Function( String field0)?  oxHttpUnknownError,}) {final _that = this;
 switch (_that) {
 case OxHttpError_OxHttpCancelError() when oxHttpCancelError != null:
 return oxHttpCancelError();case OxHttpError_OxHttpTimeoutError() when oxHttpTimeoutError != null:
@@ -193,7 +203,9 @@ return oxHttpTimeoutError();case OxHttpError_OxHttpRedirectError() when oxHttpRe
 return oxHttpRedirectError();case OxHttpError_OxHttpStatusCodeError() when oxHttpStatusCodeError != null:
 return oxHttpStatusCodeError(_that.field0,_that.field1,_that.field2);case OxHttpError_OxHttpInvalidCertificateError() when oxHttpInvalidCertificateError != null:
 return oxHttpInvalidCertificateError(_that.field0);case OxHttpError_OxHttpConnectionError() when oxHttpConnectionError != null:
-return oxHttpConnectionError(_that.field0);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
+return oxHttpConnectionError(_that.field0);case OxHttpError_OxHttpFileError() when oxHttpFileError != null:
+return oxHttpFileError(_that.field0);case OxHttpError_OxHttpFileExistsError() when oxHttpFileExistsError != null:
+return oxHttpFileExistsError(_that.field0);case OxHttpError_OxHttpUnknownError() when oxHttpUnknownError != null:
 return oxHttpUnknownError(_that.field0);case _:
   return null;
 
@@ -513,6 +525,142 @@ class _$OxHttpError_OxHttpConnectionErrorCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
   return _then(OxHttpError_OxHttpConnectionError(
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class OxHttpError_OxHttpFileError extends OxHttpError {
+  const OxHttpError_OxHttpFileError(this.field0): super._();
+  
+
+ final  String field0;
+
+/// Create a copy of OxHttpError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OxHttpError_OxHttpFileErrorCopyWith<OxHttpError_OxHttpFileError> get copyWith => _$OxHttpError_OxHttpFileErrorCopyWithImpl<OxHttpError_OxHttpFileError>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is OxHttpError_OxHttpFileError&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'OxHttpError.oxHttpFileError(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OxHttpError_OxHttpFileErrorCopyWith<$Res> implements $OxHttpErrorCopyWith<$Res> {
+  factory $OxHttpError_OxHttpFileErrorCopyWith(OxHttpError_OxHttpFileError value, $Res Function(OxHttpError_OxHttpFileError) _then) = _$OxHttpError_OxHttpFileErrorCopyWithImpl;
+@useResult
+$Res call({
+ String field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$OxHttpError_OxHttpFileErrorCopyWithImpl<$Res>
+    implements $OxHttpError_OxHttpFileErrorCopyWith<$Res> {
+  _$OxHttpError_OxHttpFileErrorCopyWithImpl(this._self, this._then);
+
+  final OxHttpError_OxHttpFileError _self;
+  final $Res Function(OxHttpError_OxHttpFileError) _then;
+
+/// Create a copy of OxHttpError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
+  return _then(OxHttpError_OxHttpFileError(
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class OxHttpError_OxHttpFileExistsError extends OxHttpError {
+  const OxHttpError_OxHttpFileExistsError(this.field0): super._();
+  
+
+ final  String field0;
+
+/// Create a copy of OxHttpError
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OxHttpError_OxHttpFileExistsErrorCopyWith<OxHttpError_OxHttpFileExistsError> get copyWith => _$OxHttpError_OxHttpFileExistsErrorCopyWithImpl<OxHttpError_OxHttpFileExistsError>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is OxHttpError_OxHttpFileExistsError&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'OxHttpError.oxHttpFileExistsError(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OxHttpError_OxHttpFileExistsErrorCopyWith<$Res> implements $OxHttpErrorCopyWith<$Res> {
+  factory $OxHttpError_OxHttpFileExistsErrorCopyWith(OxHttpError_OxHttpFileExistsError value, $Res Function(OxHttpError_OxHttpFileExistsError) _then) = _$OxHttpError_OxHttpFileExistsErrorCopyWithImpl;
+@useResult
+$Res call({
+ String field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$OxHttpError_OxHttpFileExistsErrorCopyWithImpl<$Res>
+    implements $OxHttpError_OxHttpFileExistsErrorCopyWith<$Res> {
+  _$OxHttpError_OxHttpFileExistsErrorCopyWithImpl(this._self, this._then);
+
+  final OxHttpError_OxHttpFileExistsError _self;
+  final $Res Function(OxHttpError_OxHttpFileExistsError) _then;
+
+/// Create a copy of OxHttpError
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
+  return _then(OxHttpError_OxHttpFileExistsError(
 null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
 as String,
   ));

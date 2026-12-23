@@ -80,6 +80,9 @@
 - `OxHttpUnknownException` contains the cause if a response body cannot be read, e.g. because its compressed data is invalid, and no longer a native backtrace if the body is streamed.
 - HTTP/3: a failure to connect, e.g. a failed DNS lookup or a server that does not answer, now throws an `OxHttpConnectionException` instead of an `OxHttpUnknownException`.
 - Add `pingInterval` to `connect` of `OxWebSocketConnection`, `OxCompatibleWebSocket` and `OxCompatibleWebSocketChannel`: it keeps idle connections open and detects broken ones, which end with an `OxWebSocketException` of the kind `timeout` (see "WebSockets" in the README).
+- Add `uploadFile` and `downloadFile` to `OxHttpClient` and `OxHttp`: files are read and written by Rust without passing through Dart. A downloaded file only appears once it is complete and replaces an existing one unless `overwrite` is false (see "Upload and Download Files" in the README).
+- Add `HttpBody.file`, `HttpExpectBody.file` with `BaseHttpRequest.downloadTarget`, and `HttpFileResponse`, on which they are based. Exhaustive `switch`es over `HttpBody`, `HttpExpectBody` or `HttpResponse` need another case.
+- Add `OxHttpFileException` and its subclass `OxHttpFileExistsException`. A `MultipartItem.file` that cannot be opened throws the former instead of an `OxHttpUnknownException`.
 
 ## 0.18.0
 

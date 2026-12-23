@@ -72,7 +72,8 @@ class OxHttpRedirectException extends OxHttpException {
   String toString() => '[$runtimeType] Redirect error. URL: ${request.url}';
 }
 
-/// An exception thrown on a 4xx or 5xx status code.
+/// An exception thrown on a 4xx or 5xx status code, and by `downloadFile` on every status
+/// code but 2xx.
 class OxHttpStatusCodeException extends OxHttpException {
   /// The status code of the response.
   final int statusCode;
@@ -136,6 +137,30 @@ class OxHttpConnectionException extends OxHttpException {
       '[$runtimeType] Connection error. URL: ${request.url} ($message)';
 }
 
+/// An exception thrown when a file cannot be read or written, e.g. by `uploadFile` or
+/// `downloadFile`: it does not exist, permissions are missing or the disk is full.
+class OxHttpFileException extends OxHttpException {
+  /// A description of the cause, including the path and the underlying error.
+  final String message;
+
+  /// Creates the exception with the cause [message].
+  const OxHttpFileException(super.request, this.message);
+
+  @override
+  String toString() => '[$runtimeType] $message. URL: ${request.url}';
+}
+
+/// An exception thrown by `downloadFile` with `overwrite: false` when the file already
+/// exists. The file is unchanged.
+class OxHttpFileExistsException extends OxHttpFileException {
+  /// The path of the existing file.
+  final String path;
+
+  /// Creates the exception for the existing file at [path].
+  const OxHttpFileExistsException(HttpRequest request, this.path)
+    : super(request, 'The file "$path" already exists');
+}
+
 /// An exception thrown when a request is made with a disposed client.
 class OxHttpClientDisposedException extends OxHttpException {
   /// Creates the exception for a request on a disposed client.
@@ -197,6 +222,10 @@ OxHttpException parseError(HttpRequest request, rust.OxHttpError error) {
       OxHttpInvalidCertificateException(request: request, message: message),
     rust.OxHttpError_OxHttpConnectionError(field0: final message) =>
       OxHttpConnectionException(request, message),
+    rust.OxHttpError_OxHttpFileError(field0: final message) =>
+      OxHttpFileException(request, message),
+    rust.OxHttpError_OxHttpFileExistsError(field0: final path) =>
+      OxHttpFileExistsException(request, path),
     rust.OxHttpError_OxHttpUnknownError(field0: final message) =>
       OxHttpUnknownException(request, message),
   };

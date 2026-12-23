@@ -17,6 +17,10 @@ pub enum OxHttpError {
     OxHttpInvalidCertificateError(String),
     /// The connection could not be established or was lost.
     OxHttpConnectionError(String),
+    /// A file could not be read or written.
+    OxHttpFileError(String),
+    /// The file at this path exists and must not be replaced.
+    OxHttpFileExistsError(String),
     /// Any other error.
     OxHttpUnknownError(String),
 }
@@ -45,6 +49,10 @@ impl Display for OxHttpError {
                 write!(f, "OxHttpInvalidCertificateError: {d}")
             }
             OxHttpError::OxHttpConnectionError(e) => write!(f, "OxHttpConnectionError: {e}"),
+            OxHttpError::OxHttpFileError(e) => write!(f, "OxHttpFileError: {e}"),
+            OxHttpError::OxHttpFileExistsError(path) => {
+                write!(f, "OxHttpFileExistsError: {path}")
+            }
             OxHttpError::OxHttpUnknownError(e) => write!(f, "{}", e),
         }
     }

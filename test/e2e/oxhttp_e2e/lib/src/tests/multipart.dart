@@ -77,7 +77,7 @@ void defineMultipartTests(E2eContext e2e) {
         }),
       ),
       throwsA(
-        isA<OxHttpUnknownException>().having(
+        isA<OxHttpFileException>().having(
           (e) => e.message,
           'message',
           allOf(contains('/does/not/exist'), contains('NotFound')),

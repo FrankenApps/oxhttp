@@ -13,11 +13,12 @@ import 'isolate.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 
+import 'progress.dart';
 import 'response_stream.dart';
 import 'stream.dart';
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `header_value_to_string`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
+// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `header_value_to_string`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `open_error`, `register_client_internal`, `response_head`, `run_cancellable`, `status_code_error`, `to_method`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
@@ -106,6 +107,9 @@ sealed class HttpBody with _$HttpBody {
 
   /// A body streamed from Dart through `OxHttpRequest::body_stream`.
   const factory HttpBody.bytesStream() = HttpBody_BytesStream;
+
+  /// The path of a file whose content is streamed.
+  const factory HttpBody.file(String field0) = HttpBody_File;
 
   /// An `application/x-www-form-urlencoded` body with its fields in order.
   const factory HttpBody.form(List<(String, String)> field0) = HttpBody_Form;
@@ -344,6 +348,9 @@ class OxHttpRequest {
   /// The chunks of the body if `body` is `HttpBody::BytesStream`.
   final Dart2RustStreamReceiver? bodyStream;
 
+  /// Receives the number of sent bytes if `body` is `HttpBody::File`.
+  final TransferProgress? sendProgress;
+
   /// Replaces the redirect settings of the client.
   final RedirectSettings? redirectSettings;
 
@@ -364,6 +371,7 @@ class OxHttpRequest {
     this.headers,
     this.body,
     this.bodyStream,
+    this.sendProgress,
     this.redirectSettings,
     this.timeout,
     this.readTimeout,
@@ -378,6 +386,7 @@ class OxHttpRequest {
       headers.hashCode ^
       body.hashCode ^
       bodyStream.hashCode ^
+      sendProgress.hashCode ^
       redirectSettings.hashCode ^
       timeout.hashCode ^
       readTimeout.hashCode ^
@@ -394,6 +403,7 @@ class OxHttpRequest {
           headers == other.headers &&
           body == other.body &&
           bodyStream == other.bodyStream &&
+          sendProgress == other.sendProgress &&
           redirectSettings == other.redirectSettings &&
           timeout == other.timeout &&
           readTimeout == other.readTimeout &&

@@ -45,8 +45,12 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   the head via `on_response` / `on_error` callbacks. Both race the request against the request
   and client cancel tokens with `tokio::select!`. `make_http_request_helper` builds and executes
   the reqwest request and maps reqwest errors to `OxHttpError`.
+- `api/download.rs`: `download_file`, which saves the response body to a file (`utils/new_file.rs`). It rejects every
+  status but 2xx.
+- `api/progress.rs`: `TransferProgress`, the progress of transfers whose bytes do not pass through Dart. Dart polls
+  it (`src/util/transfer_progress_poller.dart`).
 - `api/error.rs`: `OxHttpError` (cancel, timeout, redirect, status code, invalid certificate,
-  connection, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
+  connection, file, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
   only travel as `anyhow` errors.
 - `api/stream.rs`: Dart→Rust byte stream (bounded `mpsc` channel) for streamed request bodies.
 - `api/response_stream.rs`: `create_response_stream`, which connects the Dart listener of a streamed
@@ -75,8 +79,10 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `utils/cookie_jar.rs`: `CookieJar`, a `cookie_store::CookieStore` (the store behind reqwest's
   `Jar`, already in the tree through reqwest's `cookies` feature) that implements reqwest's
   `CookieStore` trait and can be read and filled from Dart. Validates supplied cookies.
-- `utils/file_part.rs`: streams a file as a multipart part with a known length, so that the request has a
-  `Content-Length`.
+- `utils/file_body.rs`: streams a file as a request body or multipart part with a known length, so that the request
+  has a `Content-Length`.
+- `utils/new_file.rs`: `NewFile`, a file written under a temporary name, which it keeps until it is complete and which
+  is deleted otherwise.
 - `utils/logger.rs`: the global `log::Log` that forwards records to the registered Dart loggers.
   Client work runs in `logger::scope` (a tokio task-local holding `ClientSettings::logger_id`);
   records outside any scope (spawned connection tasks) go to every logger. `tracing` events of

@@ -124,6 +124,28 @@ class HttpStreamResponse extends HttpResponse {
   }
 }
 
+/// A response whose body was saved to a file.
+class HttpFileResponse extends HttpResponse {
+  /// The path of the file, as given in the request.
+  final String path;
+
+  /// Creates the response of a completed download.
+  const HttpFileResponse({
+    required super.remoteIp,
+    required super.request,
+    required super.version,
+    required super.statusCode,
+    required super.headers,
+    super.url,
+    required this.path,
+  });
+
+  @override
+  String toString() {
+    return 'HttpFileResponse(${version.name}, status: $statusCode, path: $path)';
+  }
+}
+
 /// The HTTP version of a response.
 enum HttpVersion { http09, http1_0, http1_1, http2, http3, other }
 
@@ -169,6 +191,22 @@ HttpResponse parseHttpResponse(
     ),
   };
 }
+
+/// Converts the Rust response of a download saved to [path].
+@internal
+HttpFileResponse parseFileResponse(
+  HttpRequest request,
+  rust.HttpResponse response,
+  String path,
+) => HttpFileResponse(
+  url: response.url,
+  remoteIp: response.remoteIp,
+  request: request,
+  version: parseHttpVersion(response.version),
+  statusCode: response.statusCode,
+  headers: response.headers,
+  path: path,
+);
 
 /// Converts a Rust HTTP version.
 @internal

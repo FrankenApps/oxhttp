@@ -42,6 +42,14 @@ sealed class OxHttpError with _$OxHttpError implements FrbException {
   const factory OxHttpError.oxHttpConnectionError(String field0) =
       OxHttpError_OxHttpConnectionError;
 
+  /// A file could not be read or written.
+  const factory OxHttpError.oxHttpFileError(String field0) =
+      OxHttpError_OxHttpFileError;
+
+  /// The file at this path exists and must not be replaced.
+  const factory OxHttpError.oxHttpFileExistsError(String field0) =
+      OxHttpError_OxHttpFileExistsError;
+
   /// Any other error.
   const factory OxHttpError.oxHttpUnknownError(String field0) =
       OxHttpError_OxHttpUnknownError;
