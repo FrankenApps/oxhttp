@@ -67,6 +67,8 @@
 - Add `HttpResponse.url`, the URL that sent the response after following redirects. The responses of `OxHttpCompatibleClient.send` provide it as well by implementing `BaseResponseWithUrl`.
 - Fix response headers with non-ASCII values being dropped, e.g. a `content-disposition` with `filename="ü.txt"`. Values are decoded as UTF-8, or as Latin-1 if they are not valid UTF-8.
 - Fix the fields of `HttpBody.form` being sent in random order. They are now sent in the order of the map.
+- Fix lost connections being reported without their cause while the response body is read: they now throw an `OxHttpConnectionException` with the cause instead of an `OxHttpUnknownException`, as do connections lost before the response begins.
+- `OxHttpUnknownException` contains the cause if a response body cannot be read, e.g. because its compressed data is invalid, and no longer a native backtrace if the body is streamed.
 
 ## 0.1.0
 

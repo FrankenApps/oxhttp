@@ -4,6 +4,7 @@ import 'package:oxhttp_e2e/src/context.dart';
 import 'package:oxhttp_e2e/src/harness.dart';
 import 'package:oxhttp_e2e/src/server.dart';
 import 'package:oxhttp_e2e/src/tests/cancellation.dart';
+import 'package:oxhttp_e2e/src/tests/connection_loss.dart';
 import 'package:oxhttp_e2e/src/tests/cookies.dart';
 import 'package:oxhttp_e2e/src/tests/custom_ca.dart';
 import 'package:oxhttp_e2e/src/tests/headers.dart';
@@ -34,6 +35,7 @@ void defineE2eTests(
   defineRedirectTests(e2e);
   defineMultipartTests(e2e);
   defineTimeoutTests(e2e);
+  defineConnectionLossTests(e2e);
   defineCookieTests(e2e);
   defineCustomCaTests(e2e);
   defineHttp2Tests(e2e);

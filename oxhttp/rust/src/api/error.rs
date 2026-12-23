@@ -15,7 +15,7 @@ pub enum OxHttpError {
     OxHttpStatusCodeError(u16, Vec<(String, String)>, HttpResponseBody),
     /// The server certificate was rejected.
     OxHttpInvalidCertificateError(String),
-    /// The connection could not be established.
+    /// The connection could not be established or was lost.
     OxHttpConnectionError(String),
     /// Any other error.
     OxHttpUnknownError(String),
@@ -27,6 +27,9 @@ pub(crate) const STREAM_CANCEL_ERROR: &str = "STREAM_CANCEL_ERROR";
 
 /// The error sent through a response stream when the request times out.
 pub(crate) const STREAM_TIMEOUT_ERROR: &str = "STREAM_TIMEOUT_ERROR";
+
+/// The prefix of the error sent through a response stream when the connection is lost.
+pub(crate) const STREAM_CONNECTION_ERROR: &str = "STREAM_CONNECTION_ERROR: ";
 
 impl Display for OxHttpError {
     /// Writes the variant name and its detail.

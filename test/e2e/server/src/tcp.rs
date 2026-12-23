@@ -13,9 +13,10 @@ use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpListener;
+use tokio::sync::Notify;
 use tokio_rustls::TlsAcceptor;
 
-use crate::routes::{self, ConnInfo, ReplyBody, State};
+use crate::routes::{self, Aborted, ConnInfo, ReplyBody, State};
 use crate::websocket;
 
 /// Accepts connections forever, over TLS if `tls` is given.
@@ -34,6 +35,7 @@ pub async fn serve(listener: TcpListener, tls: Option<TlsAcceptor>, state: Arc<S
             let conn = ConnInfo {
                 peer,
                 tls: tls.is_some(),
+                close: Arc::new(Notify::new()),
             };
             match tls {
                 None => serve_connection(stream, conn, state).await,
@@ -54,16 +56,20 @@ where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
     let verbose = state.verbose;
+    let ConnInfo { peer, close, .. } = conn.clone();
     let service = service_fn(move |request| {
         let state = state.clone();
+        let conn = conn.clone();
         async move { Ok::<_, Infallible>(respond(request, conn, state).await) }
     });
-    let result = auto::Builder::new(TokioExecutor::new())
-        .serve_connection_with_upgrades(TokioIo::new(io), service)
-        .await;
+    let builder = auto::Builder::new(TokioExecutor::new());
+    let result = tokio::select! {
+        result = builder.serve_connection_with_upgrades(TokioIo::new(io), service) => result,
+        _ = close.notified() => return,
+    };
     // Cancelled requests close connections abruptly, which is expected.
     if let (Err(e), true) = (result, verbose) {
-        eprintln!("Connection with {} ended with an error: {e:?}", conn.peer);
+        eprintln!("Connection with {peer} ended with an error: {e:?}");
     }
 }
 
@@ -72,9 +78,9 @@ async fn respond(
     request: Request<Incoming>,
     conn: ConnInfo,
     state: Arc<State>,
-) -> Response<BoxBody<Bytes, Infallible>> {
+) -> Response<BoxBody<Bytes, Aborted>> {
     if request.uri().path() == "/ws" {
-        return websocket::accept(request, conn);
+        return websocket::accept(request, conn).map(infallible);
     }
     let (parts, body) = request.into_parts();
     let body = match body.collect().await {
@@ -82,21 +88,21 @@ async fn respond(
         Err(e) => {
             return Response::builder()
                 .status(400)
-                .body(Full::new(Bytes::from(format!("{e:?}"))).boxed())
+                .body(infallible(Full::new(Bytes::from(format!("{e:?}")))))
                 .unwrap()
         }
     };
     let reply = routes::handle(&state, &conn, &parts, body).await;
 
     let body = match reply.body {
-        ReplyBody::Full(bytes) => Full::new(bytes).boxed(),
+        ReplyBody::Full(bytes) => infallible(Full::new(bytes)),
         // Dropping the body (on a reset or closed connection) drops the
         // `ChunkStream`, which records the abort.
         ReplyBody::Chunks(chunks) => BodyExt::boxed(StreamBody::new(stream::unfold(
             chunks,
             |mut chunks| async move {
                 let chunk = chunks.next().await?;
-                Some((Ok::<_, Infallible>(Frame::data(chunk)), chunks))
+                Some((chunk.map(Frame::data), chunks))
             },
         ))),
     };
@@ -106,4 +112,12 @@ async fn respond(
         response.headers_mut().append(name, value);
     }
     response
+}
+
+/// Boxes a `body` that cannot fail.
+fn infallible<B>(body: B) -> BoxBody<Bytes, Aborted>
+where
+    B: hyper::body::Body<Data = Bytes, Error = Infallible> + Send + Sync + 'static,
+{
+    body.map_err(|e| match e {}).boxed()
 }

@@ -657,16 +657,27 @@ Stream<Uint8List> _createBodyStream({
   return controller.stream;
 }
 
+/// What separates the message of a Rust error from its backtrace.
+const _backtrace = '\n\nStack backtrace:';
+
+/// The prefix of the message with which a stream fails if the connection is lost,
+/// `STREAM_CONNECTION_ERROR` in Rust.
+const _streamConnectionError = 'STREAM_CONNECTION_ERROR: ';
+
 /// Converts an [error] of the Rust response stream into an [OxHttpException].
 OxHttpException _mapStreamError(HttpRequest request, Object error) =>
     switch (error) {
       // Flutter Rust Bridge currently always throws AnyhowException
-      AnyhowException _ => switch (error.message) {
-        _ when error.message.contains('STREAM_CANCEL_ERROR') =>
-          OxHttpCancelException(request),
-        _ when error.message.contains('STREAM_TIMEOUT_ERROR') =>
-          OxHttpTimeoutException(request),
-        _ => OxHttpUnknownException(request, error.message),
+      // with a native backtrace.
+      AnyhowException _ => switch (error.message.split(_backtrace).first) {
+        'STREAM_CANCEL_ERROR' => OxHttpCancelException(request),
+        'STREAM_TIMEOUT_ERROR' => OxHttpTimeoutException(request),
+        final message when message.startsWith(_streamConnectionError) =>
+          OxHttpConnectionException(
+            request,
+            message.substring(_streamConnectionError.length),
+          ),
+        final message => OxHttpUnknownException(request, message),
       },
       rust_error.OxHttpError e => parseError(request, e),
       _ => OxHttpUnknownException(request, error.toString()),

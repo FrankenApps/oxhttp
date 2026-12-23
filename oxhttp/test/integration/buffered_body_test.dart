@@ -178,7 +178,7 @@ void main() {
     for (final get in [client.getBytes, client.getText]) {
       await expectLater(
         get('$url/truncated'),
-        throwsA(isA<OxHttpUnknownException>()),
+        throwsA(isA<OxHttpConnectionException>()),
       );
       await expectLater(
         get('$url/stalled'),
@@ -215,7 +215,7 @@ void main() {
 
     expect(await result.first, [
       body.length,
-      'OxHttpUnknownException',
+      'OxHttpConnectionException',
       'OxHttpCancelException',
     ]);
     await exit.first.timeout(const Duration(seconds: 10));

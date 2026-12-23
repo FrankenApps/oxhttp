@@ -1112,17 +1112,19 @@ All exceptions thrown by requests are subclasses of `OxHttpException`.
 
 The following exceptions can be thrown:
 
-| Exception                          | Description                                           |
-|------------------------------------|-------------------------------------------------------|
-| `OxHttpCancelException`             | Request was canceled.                                 |
-| `OxHttpTimeoutException`            | Request timed out.                                    |
-| `OxHttpRedirectException`           | Too many redirects.                                   |
-| `OxHttpStatusCodeException`         | Response has 4xx or 5xx status code.                  |
-| `OxHttpInvalidCertificateException` | Server certificate is invalid.                        |
-| `OxHttpConnectionException`         | Connection error. (no internet, server not reachable) |
-| `OxHttpClientDisposedException`     | Client is already disposed.                           |
-| `OxHttpInterceptorException`        | Interceptor threw an exception.                       |
-| `OxHttpUnknownException`            | Unknown error occurred.                               |
+| Exception                           | Description                                                            |
+|-------------------------------------|------------------------------------------------------------------------|
+| `OxHttpCancelException`             | Request was canceled.                                                  |
+| `OxHttpTimeoutException`            | Request timed out.                                                     |
+| `OxHttpRedirectException`           | Too many redirects.                                                    |
+| `OxHttpStatusCodeException`         | Response has 4xx or 5xx status code.                                   |
+| `OxHttpInvalidCertificateException` | Server certificate is invalid.                                         |
+| `OxHttpConnectionException`         | Connection error. (no internet, server not reachable, connection lost) |
+| `OxHttpClientDisposedException`     | Client is already disposed.                                            |
+| `OxHttpInterceptorException`        | Interceptor threw an exception.                                        |
+| `OxHttpUnknownException`            | Unknown error occurred.                                                |
+
+If the connection is lost after the request was sent, the server may already have processed it.
 
 Creating a client with `OxHttpClient.create` or `createSync` (and the compatible clients) throws an
 `OxHttpClientCreationException` with the cause if the settings cannot be applied, e.g. an invalid
