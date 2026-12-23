@@ -61,6 +61,7 @@
 - Fix multipart bodies with a `MultipartItem.file` being sent without a `Content-Length` header, which some servers reject.
 - Send files with `MultipartItem.file` faster: they are read in chunks of 128 KiB instead of 4 KiB.
 - The exception for a `MultipartItem.file` that cannot be opened now contains the path and the cause.
+- Fix multipart requests being sent with two `Content-Type` or `Content-Length` headers if the request sets its own. As documented, the generated `Content-Type` replaces it.
 
 ## 0.1.0
 

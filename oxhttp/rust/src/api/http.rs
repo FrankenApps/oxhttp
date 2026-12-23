@@ -2,7 +2,7 @@
 use flutter_rust_bridge::for_generated::{anyhow, DcoCodec};
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
-use reqwest::header::{HeaderName, HeaderValue};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE};
 use reqwest::{Method, Response, Url, Version};
 use std::collections::HashMap;
 use std::error::Error;
@@ -534,6 +534,7 @@ async fn make_http_request_helper(
             None => (),
         };
 
+        let is_multipart = matches!(body, Some(HttpBody::Multipart(_)));
         request = match body {
             Some(HttpBody::Text(text)) => request.body(text),
             Some(HttpBody::Bytes(bytes)) => request.body(bytes),
@@ -577,9 +578,15 @@ async fn make_http_request_helper(
             None => request,
         };
 
-        request
+        let mut request = request
             .build()
-            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?
+            .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
+        if is_multipart {
+            // reqwest appends its own headers of the form to those of the user.
+            keep_last_value(request.headers_mut(), CONTENT_TYPE);
+            keep_last_value(request.headers_mut(), CONTENT_LENGTH);
+        }
+        request
     };
 
     let response = with_redirect_settings(redirect_settings, client.client.execute(request));
@@ -639,6 +646,13 @@ async fn make_http_request_helper(
     Ok(response)
 }
 
+/// Removes all values of the header `name` except the last one.
+fn keep_last_value(headers: &mut HeaderMap, name: HeaderName) {
+    if let Some(value) = headers.get_all(&name).iter().next_back().cloned() {
+        headers.insert(name, value);
+    }
+}
+
 /// Whether `error` occurred while following a redirect.
 // reqwest wraps every HTTP/3 error in another one of the kind `Request`.
 fn is_redirect_error(error: &reqwest::Error) -> bool {
@@ -660,7 +674,7 @@ fn body_error(error: reqwest::Error) -> OxHttpError {
 }
 
 /// Returns the headers as name-value pairs, skipping values that are not valid text.
-fn header_to_vec(headers: &reqwest::header::HeaderMap) -> Vec<(String, String)> {
+fn header_to_vec(headers: &HeaderMap) -> Vec<(String, String)> {
     headers
         .iter()
         .filter_map(|(k, v)| match v.to_str() {

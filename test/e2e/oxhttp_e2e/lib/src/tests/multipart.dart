@@ -38,6 +38,31 @@ void defineMultipartTests(E2eContext e2e) {
         expect(echo.body, contains('\r\n\r\n$content\r\n--'));
         expect(echo.body, endsWith('--\r\n'));
       });
+
+      e2e.test(
+        'Should replace a content type and length set by the user',
+        () async {
+          final client = await e2e.client(transport);
+          final response = await client.requestText(
+            method: HttpMethod.post,
+            url: e2e.url(transport, '/echo'),
+            headers: const HttpHeaders.rawMap({
+              'content-type': 'multipart/form-data',
+              'Content-Length': '1',
+            }),
+            body: HttpBody.multipart({
+              'name': const MultipartItem.text(text: 'Tom'),
+            }),
+          );
+
+          final echo = Echo.of(response);
+          final boundary = echo.body.split('\r\n').first.substring(2);
+          expect(echo.header('content-type'), [
+            'multipart/form-data; boundary=$boundary',
+          ]);
+          expect(echo.header('content-length'), ['${echo.bodyLength}']);
+        },
+      );
     });
   }
 
