@@ -78,6 +78,7 @@
 - Fix the final call of `onSendProgress` and `onReceiveProgress` if the length of the body is unknown: sending ended with `-1` bytes, and receiving could miss the last bytes. It now has the transferred bytes as `count` and `total`.
 - Fix `onReceiveProgress` reporting a streamed response as complete if the connection is lost.
 - Fix `DnsSettings` rejecting IPv6 addresses in brackets without a port, e.g. `[::1]`, and IPv6 addresses that end with an IPv4 address, e.g. `::ffff:127.0.0.1`. Invalid addresses are reported with the original text.
+- Correct the documentation of `TimeoutSettings.keepAliveTimeout` and `keepAlivePing`: connections are kept open and reused by default, and these settings only detect broken ones (see "Keep-Alive" in the README).
 
 ## 0.1.0
 
