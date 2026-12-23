@@ -82,16 +82,29 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
     );
   }
 
-  /// Reports a streamed response once [streamBody] is fully received.
-  void trackStreamResponse({
-    required HttpStreamResponse response,
-    required Uint8List streamBody,
+  /// Reports the head of a streamed response, followed by [trackStreamChunk] and
+  /// [trackStreamEnd].
+  void trackStreamHead({
+    required int statusCode,
+    required List<(String, String)> headers,
   }) {
-    trackCustomResponse(
-      statusCode: response.statusCode,
-      headers: response.headers,
-      body: streamBody,
-    );
+    requestData.close();
+
+    responseData
+      ..statusCode = statusCode
+      ..headersListValues = headers.asHeaderMapList;
+  }
+
+  /// Reports a received [chunk] of a streamed response.
+  void trackStreamChunk(Uint8List chunk) => responseData.bodySink.add(chunk);
+
+  /// Reports the end of a streamed response, which is incomplete if there is an [error].
+  void trackStreamEnd(Object? error) {
+    if (error == null) {
+      responseData.close();
+    } else {
+      responseData.closeWithError(error.toString());
+    }
   }
 
   /// Reports a response with the given status, headers and text or binary body.
