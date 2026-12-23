@@ -10,6 +10,7 @@ use http::header::{CONTENT_TYPE, LOCATION, SET_COOKIE};
 use http::request::Parts;
 use http::{HeaderName, HeaderValue, StatusCode};
 use serde_json::{json, Value};
+use tokio::sync::Notify;
 
 /// The ports the server listens on.
 #[derive(Clone, Copy, Debug)]
@@ -70,12 +71,14 @@ impl State {
 }
 
 /// The connection a request arrived on.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct ConnInfo {
     /// The client's address; requests sharing it share a connection.
     pub peer: SocketAddr,
     /// Whether the connection is encrypted.
     pub tls: bool,
+    /// Notified to close the connection abruptly.
+    pub close: Arc<Notify>,
 }
 
 /// What the server observed of a `/stream` response.
@@ -127,12 +130,46 @@ pub struct ChunkStream {
     chunk_bytes: usize,
     /// Whether `next` returned `None`, i.e. the body is complete.
     completed: bool,
+    /// How to break off the response after the last chunk instead of completing it.
+    abort: Option<Abort>,
 }
 
+/// How a response is broken off.
+#[derive(Clone)]
+enum Abort {
+    /// Only the response fails; other requests on the connection continue.
+    Response,
+    /// The connection is closed by notifying it.
+    Connection(Arc<Notify>),
+}
+
+/// The error of a response body that is broken off.
+#[derive(Debug)]
+pub struct Aborted;
+
+impl std::fmt::Display for Aborted {
+    /// Writes a fixed description.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("response aborted")
+    }
+}
+
+impl std::error::Error for Aborted {}
+
 impl ChunkStream {
-    /// Waits for the interval and returns the next chunk, or `None` after the last.
-    pub async fn next(&mut self) -> Option<Bytes> {
+    /// Waits for the interval and returns the next chunk, or `None` after the last. Fails
+    /// after the last if the response shall be broken off.
+    pub async fn next(&mut self) -> Option<Result<Bytes, Aborted>> {
         if self.sent == self.total {
+            if let Some(abort) = self.abort.take() {
+                // Gives the transport time to send the chunks.
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                if let Abort::Connection(close) = abort {
+                    close.notify_one();
+                    std::future::pending::<()>().await;
+                }
+                return Some(Err(Aborted));
+            }
             self.completed = true;
             self.state.update_stream(&self.id, |r| r.completed = true);
             return None;
@@ -145,7 +182,7 @@ impl ChunkStream {
         self.sent += 1;
         let sent = self.sent;
         self.state.update_stream(&self.id, |r| r.chunks_sent = sent);
-        Some(chunk)
+        Some(Ok(chunk))
     }
 }
 
@@ -191,6 +228,9 @@ impl Reply {
 /// - `/status?code=N`: responds with the status code.
 /// - `/stream?id=X&chunks=N&interval_ms=M&chunk_bytes=B`: streams N chunks of at least
 ///   B bytes.
+/// - `/abort?chunks=N&scope=S`: breaks off the response after N chunks (default 1), either
+///   only the `response` or its whole `connection` (default). Without chunks, the connection
+///   is closed before the response begins.
 /// - `/stream-stats?id=X`: what the server observed of the stream `id`.
 ///
 /// `/ws` (WebSocket) is handled by the HTTP/1.1 server before reaching here.
@@ -284,6 +324,31 @@ pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: By
                     interval: Duration::from_millis(number("interval_ms", 100)),
                     chunk_bytes: number("chunk_bytes", 0) as usize,
                     completed: false,
+                    abort: None,
+                }),
+            }
+        }
+        "/abort" => {
+            let chunks = number("chunks", 1) as usize;
+            if chunks == 0 {
+                conn.close.notify_one();
+                std::future::pending::<()>().await;
+            }
+            Reply {
+                status: StatusCode::OK,
+                headers: vec![(CONTENT_TYPE, HeaderValue::from_static("text/plain"))],
+                body: ReplyBody::Chunks(ChunkStream {
+                    state: state.clone(),
+                    id: "abort".to_owned(),
+                    total: chunks,
+                    sent: 0,
+                    interval: Duration::ZERO,
+                    chunk_bytes: 0,
+                    completed: false,
+                    abort: Some(match param("scope") {
+                        Some("response") => Abort::Response,
+                        _ => Abort::Connection(conn.close.clone()),
+                    }),
                 }),
             }
         }

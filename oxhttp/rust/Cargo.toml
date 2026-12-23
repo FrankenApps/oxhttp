@@ -10,7 +10,7 @@ crate-type = ["cdylib", "staticlib"]
 [features]
 default = ["http3"]
 # HTTP/3 support, about 0.7 MB. The build hook disables it with `http3: false`.
-http3 = ["reqwest/http3"]
+http3 = ["reqwest/http3", "dep:h3"]
 
 [dependencies]
 chrono = "0.4.45"
@@ -43,6 +43,10 @@ rustls-platform-verifier = "0.7"
 aws-lc-rs = { version = "1.17", default-features = false, features = ["aws-lc-sys"] }
 # Same version as reqwest's, to replace the body of its responses.
 http = "1"
+# Same versions as reqwest's, to recognize their errors.
+h2 = "0.4"
+h3 = { version = "0.0.8", optional = true }
+hyper = { version = "1", features = ["client", "http1"] }
 cookie = "0.18"
 cookie_store = "0.22"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }

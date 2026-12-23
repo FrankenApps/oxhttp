@@ -18,6 +18,7 @@ use crate::api::isolate::{self, IsolateHandle};
 use crate::api::response_stream::ResponseStreamMonitor;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
+use crate::utils::connection_error::{cause, is_connection_lost};
 use crate::utils::file_part::file_part;
 use crate::utils::logger;
 use crate::utils::read_timeout::with_read_timeout;
@@ -460,6 +461,9 @@ async fn make_http_request_receive_stream_inner(
             Err(e) => {
                 let message = match e {
                     OxHttpError::OxHttpTimeoutError => error::STREAM_TIMEOUT_ERROR.to_string(),
+                    OxHttpError::OxHttpConnectionError(message) => {
+                        format!("{}{message}", error::STREAM_CONNECTION_ERROR)
+                    }
                     e => e.to_string(),
                 };
                 let _ = stream_sink.add_error(anyhow::anyhow!(message));
@@ -629,29 +633,16 @@ async fn make_http_request_helper(
         } else if e.is_timeout() {
             OxHttpError::OxHttpTimeoutError
         } else {
-            // We use the debug string because it contains more information
-            let inner = e.source();
-            let is_cert_error = match inner {
-                // TODO: This is a hacky way to check if the error is a certificate error.
-                // Over TCP it is a `rustls::Error::InvalidCertificate`; quinn only
-                // keeps the message of it, "invalid peer certificate: ...".
-                Some(inner) => {
-                    let debug = format!("{inner:?}");
-                    debug.contains("InvalidCertificate")
-                        || debug.contains("invalid peer certificate")
-                }
-                None => false,
-            };
-
-            if is_cert_error {
-                OxHttpError::OxHttpInvalidCertificateError(format!("{:?}", inner.unwrap()))
-            } else if e.is_connect() {
-                OxHttpError::OxHttpConnectionError(format!("{:?}", inner.unwrap()))
+            let cause = cause(&e);
+            // TODO: This is a hacky way to check if the error is a certificate error.
+            // Over TCP it is a `rustls::Error::InvalidCertificate`; quinn only
+            // keeps the message of it, "invalid peer certificate: ...".
+            if cause.contains("InvalidCertificate") || cause.contains("invalid peer certificate") {
+                OxHttpError::OxHttpInvalidCertificateError(cause)
+            } else if e.is_connect() || is_connection_lost(&e) {
+                OxHttpError::OxHttpConnectionError(cause)
             } else {
-                OxHttpError::OxHttpUnknownError(match inner {
-                    Some(inner) => format!("{inner:?}"),
-                    None => format!("{e:?}"),
-                })
+                OxHttpError::OxHttpUnknownError(cause)
             }
         }
     })?;
@@ -716,8 +707,10 @@ fn body_error(error: reqwest::Error) -> OxHttpError {
     log::debug!("Reading the response body failed: {error:?}");
     if error.is_timeout() {
         OxHttpError::OxHttpTimeoutError
+    } else if is_connection_lost(&error) {
+        OxHttpError::OxHttpConnectionError(cause(&error))
     } else {
-        OxHttpError::OxHttpUnknownError(error.to_string())
+        OxHttpError::OxHttpUnknownError(cause(&error))
     }
 }
 

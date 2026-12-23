@@ -38,7 +38,7 @@ sealed class OxHttpError with _$OxHttpError implements FrbException {
   const factory OxHttpError.oxHttpInvalidCertificateError(String field0) =
       OxHttpError_OxHttpInvalidCertificateError;
 
-  /// The connection could not be established.
+  /// The connection could not be established or was lost.
   const factory OxHttpError.oxHttpConnectionError(String field0) =
       OxHttpError_OxHttpConnectionError;
 

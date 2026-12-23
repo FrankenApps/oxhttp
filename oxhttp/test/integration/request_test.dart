@@ -300,7 +300,7 @@ void main() {
 
       await expectLater(
         getBytes(client, '/truncated'),
-        throwsA(isA<OxHttpUnknownException>()),
+        throwsA(isA<OxHttpConnectionException>()),
       );
 
       expect(errors, hasLength(1));

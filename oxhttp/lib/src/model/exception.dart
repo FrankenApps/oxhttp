@@ -121,7 +121,9 @@ class OxHttpInvalidCertificateException extends OxHttpException {
 }
 
 /// An exception thrown when a connection error occurs.
-/// For example, when the server is unreachable or internet is not available.
+/// For example, when the server is unreachable or internet is not available, or when the
+/// connection is lost before the response is complete. In the latter case, the server may
+/// already have processed the request.
 class OxHttpConnectionException extends OxHttpException {
   /// The more detailed error message.
   final String message;

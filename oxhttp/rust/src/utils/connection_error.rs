@@ -1,0 +1,80 @@
+//! Tells lost connections apart from other errors, which reqwest does not.
+use std::error::Error;
+use std::io::{self, ErrorKind};
+use std::iter;
+
+/// Whether `error` occurred because the connection was lost, or because the server broke
+/// off the response, after the connection was established.
+pub(crate) fn is_connection_lost(error: &reqwest::Error) -> bool {
+    let mut from_hyper = false;
+    for source in sources(error) {
+        if let Some(error) = source.downcast_ref::<hyper::Error>() {
+            if error.is_user() {
+                // Reading the request body failed, e.g. a file.
+                return false;
+            }
+            if error.is_incomplete_message() || error.is_canceled() || error.is_closed() {
+                return true;
+            }
+            from_hyper = true;
+        } else if let Some(error) = source.downcast_ref::<h2::Error>() {
+            return error.is_io() || error.is_remote();
+        } else if let Some(error) = source.downcast_ref::<io::Error>() {
+            // Others come from decompressing the body, e.g. an unexpected end of its data.
+            return from_hyper && is_connection_kind(error.kind());
+        } else if is_http3_connection_lost(source) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Returns the `Debug` form of the first cause of `error` that is not from reqwest, whose
+/// own errors only tell what it was doing.
+pub(crate) fn cause(error: &reqwest::Error) -> String {
+    match sources(error).find(|source| !source.is::<reqwest::Error>()) {
+        Some(cause) => format!("{cause:?}"),
+        None => format!("{error:?}"),
+    }
+}
+
+/// Returns the causes of `error` from the outermost to the root cause.
+fn sources(error: &reqwest::Error) -> impl Iterator<Item = &(dyn Error + 'static)> {
+    iter::successors(error.source(), |&error| error.source())
+}
+
+/// Whether an I/O error of a socket or its TLS session means that the connection is gone.
+fn is_connection_kind(kind: ErrorKind) -> bool {
+    matches!(
+        kind,
+        ErrorKind::BrokenPipe
+            | ErrorKind::ConnectionAborted
+            | ErrorKind::ConnectionReset
+            | ErrorKind::HostUnreachable
+            | ErrorKind::NetworkDown
+            | ErrorKind::NetworkUnreachable
+            | ErrorKind::NotConnected
+            | ErrorKind::UnexpectedEof
+    )
+}
+
+/// Whether `error` is an HTTP/3 error caused by the server or the network.
+#[cfg(feature = "http3")]
+fn is_http3_connection_lost(error: &(dyn Error + 'static)) -> bool {
+    use h3::error::{ConnectionError, StreamError};
+    // The variants are non-exhaustive, which rules out tuple patterns.
+    match error.downcast_ref::<StreamError>() {
+        Some(StreamError::RemoteTerminate { .. } | StreamError::RemoteClosing { .. }) => true,
+        Some(StreamError::ConnectionError { 0: error, .. }) => matches!(
+            error,
+            ConnectionError::Remote { .. } | ConnectionError::Timeout { .. }
+        ),
+        _ => false,
+    }
+}
+
+/// There are no HTTP/3 errors without HTTP/3.
+#[cfg(not(feature = "http3"))]
+fn is_http3_connection_lost(_error: &(dyn Error + 'static)) -> bool {
+    false
+}

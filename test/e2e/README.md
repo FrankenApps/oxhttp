@@ -77,6 +77,7 @@ serve the same routes. `server/src/routes.rs` has the full list:
 - `/stream?id=X&chunks=N&interval_ms=M` and `/stream-stats?id=X`: a slow response.
   The server records whether the client aborted it, so cancellation is checked
   on the server, not only in the client.
+- `/abort?chunks=N&scope=S`: breaks off the `response` or the whole `connection` after N chunks.
 - `/ws`: a WebSocket echo. It first sends the handshake request as JSON. Send
   `close:<code>:<reason>` to make the server close the connection.
 

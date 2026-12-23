@@ -1,4 +1,5 @@
 //! Internal helpers.
+pub(crate) mod connection_error;
 pub(crate) mod cookie_jar;
 pub(crate) mod file_part;
 pub(crate) mod logger;
