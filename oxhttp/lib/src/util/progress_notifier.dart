@@ -29,8 +29,8 @@ class ProgressNotifier {
     }
   }
 
-  /// Reports the transfer of all [total] bytes.
-  void notifyDone(int total) {
-    onProgress(total, total);
+  /// Reports that all bytes are transferred, whose number is known by now.
+  void notifyDone() {
+    onProgress(bytes, bytes);
   }
 }
