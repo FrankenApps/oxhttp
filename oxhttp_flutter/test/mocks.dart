@@ -59,6 +59,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
       onAnswer?.call(_url(invocation));
       return Future.value(
         rust_http.HttpResponse(
+          url: 'https://example.com/',
           remoteIp: null,
           headers: headers ?? [],
           version: switch (version ?? HttpVersion.http1_1) {
@@ -93,6 +94,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     ).thenAnswer((invocation) async {
       onAnswer(_url(invocation));
       return const rust_http.HttpResponse(
+        url: 'https://example.com/',
         remoteIp: null,
         headers: [],
         version: rust_http.HttpVersion.http11,
@@ -182,6 +184,7 @@ class MockOxHttpClient extends Mock implements OxHttpClient {
         await requestBody.stream.drain<void>();
       }
       return HttpStreamResponse(
+        url: 'https://example.com/',
         remoteIp: null,
         request: FakeRequest(),
         version: HttpVersion.http1_1,

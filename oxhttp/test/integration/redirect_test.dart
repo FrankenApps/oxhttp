@@ -9,7 +9,9 @@ import 'package:oxhttp/oxhttp.dart'
         ClientSettings,
         HttpExpectBody,
         HttpMethod,
+        HttpRequest,
         HttpTextResponse,
+        HttpVersion,
         IoCompatibleClient,
         OxHttp,
         OxHttpClient,
@@ -224,6 +226,62 @@ void main() {
 
       expect(response.statusCode, 302);
       expect(received, 2);
+    });
+  });
+
+  group('Response URL', () {
+    test('Should be the URL that sent the response', () async {
+      final client = await OxHttpClient.create(
+        settings: settings(null)
+            .copyWith(baseUrl: 'http://127.0.0.1:${server.port}'),
+      );
+      addTearDown(client.dispose);
+
+      for (final expectBody in HttpExpectBody.values) {
+        final redirected = await client.send(
+          BaseHttpRequest(url: '/2', expectBody: expectBody),
+        );
+        expect(redirected.url, '${url(0)}');
+        final direct = await client.send(
+          BaseHttpRequest(
+            url: '/0#part',
+            query: {'a': 'b c'},
+            expectBody: expectBody,
+          ),
+        );
+        expect(direct.url, '${url(0)}?a=b+c');
+      }
+      final withProgress = await client.getBytes(
+        '/1',
+        onReceiveProgress: (_, _) {},
+      );
+      expect(withProgress.url, '${url(0)}');
+    });
+
+    test('Should be available from OxHttpCompatibleClient', () async {
+      final client = await OxHttpCompatibleClient.create(
+        settings: settings(null),
+      );
+      addTearDown(client.close);
+
+      final response = await client.send(http.Request('GET', url(1)));
+
+      expect(response, isA<http.BaseResponseWithUrl>());
+      expect((response as http.BaseResponseWithUrl).url, url(0));
+      await response.stream.drain<void>();
+    });
+
+    test('Should default to the URL of the request', () {
+      final response = HttpTextResponse(
+        remoteIp: null,
+        request: HttpRequest(url: 'https://example.com/'),
+        version: HttpVersion.http1_1,
+        statusCode: 200,
+        headers: const [],
+        body: '',
+      );
+
+      expect(response.url, 'https://example.com/');
     });
   });
 }

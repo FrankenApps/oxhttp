@@ -17,7 +17,7 @@ import 'response_stream.dart';
 import 'stream.dart';
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
+// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `is_redirect_error`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `register_client_internal`, `to_method`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
@@ -156,6 +156,9 @@ class HttpMethod {
 
 /// A received HTTP response.
 class HttpResponse {
+  /// The URL that sent the response, after following redirects.
+  final String url;
+
   /// The IP address of the server, if known.
   final String? remoteIp;
 
@@ -175,6 +178,7 @@ class HttpResponse {
   final LargeBody? largeBody;
 
   const HttpResponse({
+    required this.url,
     this.remoteIp,
     required this.headers,
     required this.version,
@@ -185,6 +189,7 @@ class HttpResponse {
 
   @override
   int get hashCode =>
+      url.hashCode ^
       remoteIp.hashCode ^
       headers.hashCode ^
       version.hashCode ^
@@ -197,6 +202,7 @@ class HttpResponse {
       identical(this, other) ||
       other is HttpResponse &&
           runtimeType == other.runtimeType &&
+          url == other.url &&
           remoteIp == other.remoteIp &&
           headers == other.headers &&
           version == other.version &&

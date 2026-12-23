@@ -22,7 +22,11 @@ void defineRedirectTests(E2eContext e2e) {
         final notFollowed = await get(const RedirectSettings.none());
         expect(notFollowed.statusCode, 302);
         expect(notFollowed.version, transport.version);
-        expect(Echo.of(await get(null)).path, '/echo');
+        final redirected = '${e2e.url(transport, '/cookies')}?redirect=%2Fecho';
+        expect(notFollowed.url, redirected);
+        final followed = await get(null);
+        expect(Echo.of(followed).path, '/echo');
+        expect(followed.url, e2e.url(transport, '/echo'));
         await expectLater(
           get(RedirectSettings.limited(0)),
           throwsA(isA<OxHttpRedirectException>()),

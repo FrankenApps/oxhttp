@@ -73,6 +73,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
     ).thenAnswer((invocation) async {
       onAnswer?.call(invocation);
       return rust_http.HttpResponse(
+        url: 'https://example.com/',
         remoteIp: null,
         headers: headers ?? [],
         version: switch (version ?? HttpVersion.http1_1) {

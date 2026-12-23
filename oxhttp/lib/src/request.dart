@@ -232,6 +232,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
       if (convertBackToBytes) {
         response = HttpBytesResponse(
+          url: response.url,
           remoteIp: response.remoteIp,
           request: request,
           version: response.version,
@@ -395,6 +396,7 @@ Future<rust.HttpResponse> _takeLargeBody(
 ) async {
   final bytes = await rust.takeLargeBody(body: largeBody).first;
   return rust.HttpResponse(
+    url: response.url,
     remoteIp: response.remoteIp,
     headers: response.headers,
     version: response.version,

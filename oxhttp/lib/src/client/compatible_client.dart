@@ -23,6 +23,8 @@ import 'package:oxhttp/src/util/redirects.dart';
 /// two exceptions if [ClientSettings.redirectSettings] is set: it replaces the
 /// default of 5 redirects, and [RedirectSettings.none] applies to every request.
 ///
+/// The [StreamedResponse]s implement [BaseResponseWithUrl].
+///
 /// Bodies of [StreamedRequest]s and [MultipartRequest]s are streamed instead of
 /// being buffered in memory. As a stream can only be read once, such requests
 /// cannot be repeated by the `RetryInterceptor`.
@@ -98,7 +100,7 @@ class OxHttpCompatibleClient with BaseClient {
         (key, value) => MapEntry(key, value.join(', ')),
       );
 
-      return StreamedResponse(
+      return _StreamedResponseWithUrl(
         response.body.handleError((e, st) {
           if (e is OxHttpException) {
             if (e is OxHttpCancelException) {
@@ -118,6 +120,7 @@ class OxHttpCompatibleClient with BaseClient {
           );
         }),
         response.statusCode,
+        url: Uri.parse(response.url),
         contentLength: switch (responseHeaderMap['content-length']) {
           String s => int.parse(s),
           null => null,
@@ -150,6 +153,26 @@ class OxHttpCompatibleClient with BaseClient {
   void close() {
     client.dispose(cancelRunningRequests: true);
   }
+}
+
+/// A response that exposes its URL like the clients of the `http` package.
+class _StreamedResponseWithUrl extends StreamedResponse
+    implements BaseResponseWithUrl {
+  @override
+  final Uri url;
+
+  /// Creates a response sent by [url].
+  _StreamedResponseWithUrl(
+    super.stream,
+    super.statusCode, {
+    required this.url,
+    super.contentLength,
+    super.request,
+    super.headers,
+    super.isRedirect,
+    super.persistentConnection,
+    super.reasonPhrase,
+  });
 }
 
 /// Every exception must be a subclass of [ClientException]
