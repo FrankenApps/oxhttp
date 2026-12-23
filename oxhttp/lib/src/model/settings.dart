@@ -556,7 +556,8 @@ sealed class DnsSettings {
 /// Static DNS settings and resolver overrides.
 class StaticDnsSettings extends DnsSettings {
   /// Overrides the DNS resolver for specific hosts.
-  /// The key is the host and the value is a list of IP addresses.
+  /// The key is the host and the value is a list of IP addresses, optionally with a
+  /// port, e.g. `127.0.0.1`, `127.0.0.1:8080`, `::1` or `[::1]:8080`.
   final Map<String, List<String>> overrides;
 
   /// If set, the client will use this IP address for

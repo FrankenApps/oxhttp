@@ -4,7 +4,7 @@ use crate::api::error::OxHttpError;
 use crate::api::http::HttpVersionPref;
 use crate::utils::cookie_jar::CookieJar;
 use crate::utils::logger;
-use crate::utils::socket_addr::SocketAddrDigester;
+use crate::utils::socket_addr::parse_socket_addr;
 use crate::utils::tls;
 use chrono::Duration;
 use flutter_rust_bridge::for_generated::anyhow;
@@ -15,7 +15,6 @@ use reqwest::Certificate;
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
-use std::str::FromStr;
 use std::sync::Arc;
 pub use tokio_util::sync::CancellationToken;
 
@@ -477,32 +476,16 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
                 DnsSettings::StaticDns(settings) => {
                     if let Some(fallback) = settings.fallback {
                         client = client.dns_resolver(Arc::new(StaticResolver {
-                            address: SocketAddr::from_str(fallback.digest_ip().as_str())
-                                .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?,
+                            address: parse_socket_addr(&fallback)?,
                         }));
                     }
 
-                    for dns_override in settings.overrides {
-                        let (hostname, ip) = dns_override;
-                        let hostname = hostname.as_str();
-                        let mut err: Option<String> = None;
-                        let ip = ip
-                            .into_iter()
-                            .map(|ip| {
-                                let ip_digested = ip.digest_ip();
-                                SocketAddr::from_str(ip_digested.as_str()).map_err(|e| {
-                                    err = Some(format!("Invalid IP address: {ip_digested}. {e:?}"));
-                                    OxHttpError::OxHttpUnknownError(e.to_string())
-                                })
-                            })
-                            .filter_map(Result::ok)
-                            .collect::<Vec<SocketAddr>>();
-
-                        if let Some(error) = err {
-                            return Err(OxHttpError::OxHttpUnknownError(error));
-                        }
-
-                        client = client.resolve_to_addrs(hostname, ip.as_slice());
+                    for (hostname, addresses) in settings.overrides {
+                        let addresses = addresses
+                            .iter()
+                            .map(|address| parse_socket_addr(address))
+                            .collect::<Result<Vec<_>, _>>()?;
+                        client = client.resolve_to_addrs(&hostname, &addresses);
                     }
                 }
                 DnsSettings::DynamicDns(settings) => {
@@ -584,28 +567,22 @@ impl Resolve for DynamicResolver {
     fn resolve(&self, name: Name) -> Resolving {
         let resolver = self.resolver.clone();
         Box::pin(async move {
-            let ip = resolver(name.as_str().to_owned()).await.map_err(|e| {
+            let addresses = resolver(name.as_str().to_owned()).await.map_err(|e| {
                 // frb appends the Dart stack trace after an empty line.
                 let message = e.to_string();
                 let message = message.rsplit_once("\n\n").map_or(&*message, |(m, _)| m);
                 OxHttpError::OxHttpUnknownError(format!("The DNS resolver failed: {message}"))
             })?;
-            let ip = ip
-                .into_iter()
-                .map(|ip| {
-                    let ip_digested = ip.digest_ip();
-                    SocketAddr::from_str(ip_digested.as_str()).map_err(|e| {
-                        OxHttpError::OxHttpUnknownError(format!(
-                            "Invalid IP address: {ip_digested}. {e:?}"
-                        ))
-                    })
+            let addresses: Vec<_> = addresses
+                .iter()
+                .filter_map(|address| {
+                    parse_socket_addr(address)
+                        .inspect_err(|e| log::warn!("Ignored a result of the DNS resolver: {e}"))
+                        .ok()
                 })
-                .filter_map(Result::ok)
-                .collect::<Vec<SocketAddr>>();
+                .collect();
 
-            let addrs: Addrs = Box::new(ip.into_iter());
-
-            Ok(addrs)
+            Ok(Box::new(addresses.into_iter()) as Addrs)
         })
     }
 }
