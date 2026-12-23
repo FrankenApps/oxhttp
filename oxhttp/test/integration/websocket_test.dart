@@ -392,6 +392,13 @@ void main() {
       ),
       throwsArgumentError,
     );
+    await expectLater(
+      OxWebSocketConnection.connect(
+        'ws://localhost',
+        pingInterval: Duration.zero,
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('handshake respects request timeout', () async {

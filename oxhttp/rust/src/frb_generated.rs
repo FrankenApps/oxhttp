@@ -1153,6 +1153,7 @@ fn wire__crate__api__web_socket__web_socket_connect_impl(
             let api_max_message_size = <u32>::sse_decode(&mut deserializer);
             let api_close_timeout_ms = <u32>::sse_decode(&mut deserializer);
             let api_send_timeout_ms = <u32>::sse_decode(&mut deserializer);
+            let api_ping_interval_ms = <Option<u32>>::sse_decode(&mut deserializer);
             let api_isolate =
                 <Option<RustAutoOpaqueMoi<IsolateHandle>>>::sse_decode(&mut deserializer);
             deserializer.end();
@@ -1167,6 +1168,7 @@ fn wire__crate__api__web_socket__web_socket_connect_impl(
                             api_max_message_size,
                             api_close_timeout_ms,
                             api_send_timeout_ms,
+                            api_ping_interval_ms,
                             api_isolate,
                         )
                         .await?;

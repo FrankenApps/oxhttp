@@ -70,6 +70,7 @@
 - Fix lost connections being reported without their cause while the response body is read: they now throw an `OxHttpConnectionException` with the cause instead of an `OxHttpUnknownException`, as do connections lost before the response begins.
 - `OxHttpUnknownException` contains the cause if a response body cannot be read, e.g. because its compressed data is invalid, and no longer a native backtrace if the body is streamed.
 - HTTP/3: a failure to connect, e.g. a failed DNS lookup or a server that does not answer, now throws an `OxHttpConnectionException` instead of an `OxHttpUnknownException`.
+- Add `pingInterval` to `connect` of `OxWebSocketConnection`, `OxCompatibleWebSocket` and `OxCompatibleWebSocketChannel`: it keeps idle connections open and detects broken ones, which end with an `OxWebSocketException` of the kind `timeout` (see "WebSockets" in the README).
 
 ## 0.1.0
 

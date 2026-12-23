@@ -257,11 +257,13 @@ void main() {
     Future<OxCompatibleWebSocket> connect(
       Uri url, {
       Duration closeTimeout = const Duration(seconds: 5),
+      Duration? pingInterval,
     }) async {
       final socket = await OxCompatibleWebSocket.connect(
         url,
         settings: localSettings,
         closeTimeout: closeTimeout,
+        pingInterval: pingInterval,
       );
       addTearDown(() async {
         socket.connection.abort();
@@ -352,6 +354,19 @@ void main() {
       await socket.close();
       expect(socket.connection.isClosed, isTrue);
       expect(socket.connection.error?.kind, OxWebSocketErrorKind.timeout);
+    });
+
+    test('Should close if the peer does not answer a ping', () async {
+      final socket = await connect(
+        // Does not listen and therefore never answers.
+        await serveSockets((_) {}),
+        pingInterval: const Duration(milliseconds: 100),
+      );
+      expect(await socket.events.toList(), [
+        isA<CloseReceived>()
+            .having((e) => e.code, 'code', 1006)
+            .having((e) => e.reason, 'reason', contains('did not answer')),
+      ]);
     });
 
     test('Should throw a WebSocketException if connecting fails', () async {

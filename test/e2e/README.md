@@ -79,7 +79,8 @@ serve the same routes. `server/src/routes.rs` has the full list:
   on the server, not only in the client.
 - `/abort?chunks=N&scope=S`: breaks off the `response` or the whole `connection` after N chunks.
 - `/ws`: a WebSocket echo. It first sends the handshake request as JSON. Send
-  `close:<code>:<reason>` to make the server close the connection.
+  `close:<code>:<reason>` to make the server close the connection, or `hang` to make it stop
+  reading and sending.
 
 ## Writing tests
 
