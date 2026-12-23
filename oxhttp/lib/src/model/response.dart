@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/model/request.dart';
+import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/util/http_header.dart';
 
@@ -16,6 +17,16 @@ sealed class HttpResponse {
 
   /// The HTTP request that this response is associated with.
   final HttpRequest request;
+
+  /// The URL given to the constructor.
+  final String? _url;
+
+  /// The URL that sent this response, without the fragment. It differs from the one
+  /// of the [request] if redirects were followed, and it includes
+  /// [ClientSettings.baseUrl] and the query parameters.
+  ///
+  /// The URL of the [request] if none was given to the constructor.
+  String get url => _url ?? request.url;
 
   /// The HTTP version of this response.
   final HttpVersion version;
@@ -39,6 +50,7 @@ sealed class HttpResponse {
     required this.version,
     required this.statusCode,
     required this.headers,
+    this._url,
   });
 }
 
@@ -54,6 +66,7 @@ class HttpTextResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.url,
     required this.body,
   });
 
@@ -78,6 +91,7 @@ class HttpBytesResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.url,
     required this.body,
   });
 
@@ -99,6 +113,7 @@ class HttpStreamResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.url,
     required this.body,
   });
 
@@ -125,6 +140,7 @@ HttpResponse parseHttpResponse(
 
   return switch (response.body) {
     rust.HttpResponseBody_Text text => HttpTextResponse(
+      url: response.url,
       remoteIp: response.remoteIp,
       request: request,
       version: parseHttpVersion(response.version),
@@ -133,6 +149,7 @@ HttpResponse parseHttpResponse(
       body: text.field0,
     ),
     rust.HttpResponseBody_Bytes bytes => HttpBytesResponse(
+      url: response.url,
       remoteIp: response.remoteIp,
       request: request,
       version: parseHttpVersion(response.version),
@@ -141,6 +158,7 @@ HttpResponse parseHttpResponse(
       body: bytes.field0,
     ),
     rust.HttpResponseBody_Stream _ => HttpStreamResponse(
+      url: response.url,
       remoteIp: response.remoteIp,
       request: request,
       version: parseHttpVersion(response.version),

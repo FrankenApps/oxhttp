@@ -2063,6 +2063,7 @@ impl SseDecode for crate::api::http::HttpMethod {
 impl SseDecode for crate::api::http::HttpResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_url = <String>::sse_decode(deserializer);
         let mut var_remoteIp = <Option<String>>::sse_decode(deserializer);
         let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
         let mut var_version = <crate::api::http::HttpVersion>::sse_decode(deserializer);
@@ -2070,6 +2071,7 @@ impl SseDecode for crate::api::http::HttpResponse {
         let mut var_body = <crate::api::http::HttpResponseBody>::sse_decode(deserializer);
         let mut var_largeBody = <Option<RustAutoOpaqueMoi<LargeBody>>>::sse_decode(deserializer);
         return crate::api::http::HttpResponse {
+            url: var_url,
             remote_ip: var_remoteIp,
             headers: var_headers,
             version: var_version,
@@ -3529,6 +3531,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::http::HttpMethod>
 impl flutter_rust_bridge::IntoDart for crate::api::http::HttpResponse {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.url.into_into_dart().into_dart(),
             self.remote_ip.into_into_dart().into_dart(),
             self.headers.into_into_dart().into_dart(),
             self.version.into_into_dart().into_dart(),
@@ -4591,6 +4594,7 @@ impl SseEncode for crate::api::http::HttpMethod {
 impl SseEncode for crate::api::http::HttpResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.url, serializer);
         <Option<String>>::sse_encode(self.remote_ip, serializer);
         <Vec<(String, String)>>::sse_encode(self.headers, serializer);
         <crate::api::http::HttpVersion>::sse_encode(self.version, serializer);

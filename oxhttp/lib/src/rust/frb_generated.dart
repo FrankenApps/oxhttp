@@ -2205,17 +2205,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HttpResponse dco_decode_http_response(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return HttpResponse(
-      remoteIp: dco_decode_opt_String(arr[0]),
-      headers: dco_decode_list_record_string_string(arr[1]),
-      version: dco_decode_http_version(arr[2]),
-      statusCode: dco_decode_u_16(arr[3]),
-      body: dco_decode_http_response_body(arr[4]),
+      url: dco_decode_String(arr[0]),
+      remoteIp: dco_decode_opt_String(arr[1]),
+      headers: dco_decode_list_record_string_string(arr[2]),
+      version: dco_decode_http_version(arr[3]),
+      statusCode: dco_decode_u_16(arr[4]),
+      body: dco_decode_http_response_body(arr[5]),
       largeBody:
           dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLargeBody(
-            arr[5],
+            arr[6],
           ),
     );
   }
@@ -3671,6 +3672,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   HttpResponse sse_decode_http_response(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_url = sse_decode_String(deserializer);
     var var_remoteIp = sse_decode_opt_String(deserializer);
     var var_headers = sse_decode_list_record_string_string(deserializer);
     var var_version = sse_decode_http_version(deserializer);
@@ -3681,6 +3683,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           deserializer,
         );
     return HttpResponse(
+      url: var_url,
       remoteIp: var_remoteIp,
       headers: var_headers,
       version: var_version,
@@ -5501,6 +5504,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_http_response(HttpResponse self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.url, serializer);
     sse_encode_opt_String(self.remoteIp, serializer);
     sse_encode_list_record_string_string(self.headers, serializer);
     sse_encode_http_version(self.version, serializer);

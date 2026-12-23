@@ -370,6 +370,7 @@ They all extend the `HttpResponse` class, which contains the following propertie
 | Property                                  | Description                                                     |
 |-------------------------------------------|-----------------------------------------------------------------|
 | `String? remoteIp`                        | The remote IP address of the server that sent the response.     |
+| `String url`                              | The URL that sent this response, after following redirects.     |
 | `HttpRequest request`                     | The HTTP request that this response is associated with.         |
 | `HttpVersion version`                     | The HTTP version of this response.                              |
 | `int statusCode`                          | The HTTP status code of this response.                          |
@@ -873,6 +874,8 @@ final response = await client.requestText(
   redirectSettings: const RedirectSettings.none(),
 );
 ```
+
+`HttpResponse.url` is the URL that sent the response, i.e. the last one if redirects were followed.
 
 With `RedirectSettings.unlimited()`, a redirect loop only ends with the timeout or by cancelling the request.
 

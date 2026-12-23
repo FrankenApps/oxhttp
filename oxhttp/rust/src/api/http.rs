@@ -160,6 +160,8 @@ impl HttpVersion {
 
 /// A received HTTP response.
 pub struct HttpResponse {
+    /// The URL that sent the response, after following redirects.
+    pub url: String,
     /// The IP address of the server, if known.
     pub remote_ip: Option<String>,
     /// The headers in order; headers with non-text values are skipped.
@@ -308,6 +310,7 @@ async fn make_http_request_inner(
 ) -> Result<HttpResponse, OxHttpError> {
     let response = make_http_request_helper(client, settings, request, Some(expect_body)).await?;
 
+    let url = response.url().to_string();
     let remote_ip = extract_ip(&response);
     let headers = header_to_vec(response.headers());
     let version = HttpVersion::from_version(response.version());
@@ -333,6 +336,7 @@ async fn make_http_request_inner(
     };
 
     Ok(HttpResponse {
+        url,
         remote_ip,
         headers,
         version,
@@ -423,6 +427,7 @@ async fn make_http_request_receive_stream_inner(
     };
 
     let http_response = HttpResponse {
+        url: response.url().to_string(),
         remote_ip: extract_ip(&response),
         headers: header_to_vec(response.headers()),
         version: HttpVersion::from_version(response.version()),
