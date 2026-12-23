@@ -11,6 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::api::client::{ClientSettings, RequestClient};
 use crate::api::error::OxHttpError;
+use crate::api::isolate::{self, IsolateHandle};
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
 use crate::utils::logger;
@@ -30,6 +31,8 @@ pub struct OxHttpRequest {
     pub body: Option<HttpBody>,
     /// The chunks of the body if `body` is `HttpBody::BytesStream`.
     pub body_stream: Option<stream::Dart2RustStreamReceiver>,
+    /// The isolate that sends the request; its exit cancels the request.
+    pub isolate: Option<RustAutoOpaque<IsolateHandle>>,
 }
 
 /// An HTTP method such as `GET`, including custom methods.
@@ -234,17 +237,19 @@ pub fn cancel_running_requests(client: &RequestClient) {
 pub async fn make_http_request(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    request: OxHttpRequest,
+    mut request: OxHttpRequest,
     expect_body: HttpExpectBody,
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
 ) -> Result<HttpResponse, OxHttpError> {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
+    let isolate_exited = isolate::exit_token(request.isolate.take());
     let cancel_tokens = build_cancel_tokens(client.clone(), cancel_token).await;
 
     logger::scope(logger_id, async move {
         tokio::select! {
             // Check the tokens first: a token cancelled before the call must win.
             biased;
+            _ = isolate_exited.cancelled() => Err(OxHttpError::OxHttpCancelError),
             _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
             _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
             response = make_http_request_inner(
@@ -345,7 +350,7 @@ async fn make_http_request_inner(
 pub async fn make_http_request_receive_stream(
     client: Option<RustAutoOpaque<RequestClient>>,
     settings: Option<ClientSettings>,
-    request: OxHttpRequest,
+    mut request: OxHttpRequest,
     expect_error_body: Option<HttpExpectBody>,
     stream_sink: StreamSink<Vec<u8>, DcoCodec>,
     on_response: impl Fn(HttpResponse) -> DartFnFuture<()>,
@@ -353,12 +358,15 @@ pub async fn make_http_request_receive_stream(
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
 ) {
     let logger_id = logger_id_of(client.as_ref(), settings.as_ref());
+    let isolate_exited = isolate::exit_token(request.isolate.take());
     let cancel_tokens = build_cancel_tokens(client.clone(), cancel_token).await;
 
     logger::scope(logger_id, async move {
         tokio::select! {
             // Check the tokens first: a token cancelled before the call must win.
             biased;
+            // Nobody is left to notify, and the callbacks would never complete.
+            _ = isolate_exited.cancelled() => {},
             _ = cancel_tokens.request_cancel_token.cancelled() => {
                 let _ = stream_sink.add_error(anyhow::anyhow!(error::STREAM_CANCEL_ERROR));
                 on_error(OxHttpError::OxHttpCancelError).await;
@@ -463,6 +471,7 @@ async fn make_http_request_helper(
         headers,
         body,
         body_stream,
+        isolate: _,
     } = request;
 
     let request = {
@@ -511,7 +520,7 @@ async fn make_http_request_helper(
             Some(HttpBody::BytesStream) => {
                 let stream = body_stream
                     .expect("body_stream should exist for HttpBody::BytesStream")
-                    .receiver;
+                    .into_stream();
 
                 let body = reqwest::Body::wrap_stream(stream);
                 request.body(body)

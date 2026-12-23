@@ -9,6 +9,8 @@ import 'http.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `into_stream`
+
 /// Creates a connected sink and receiver.
 Future<(Dart2RustStreamSink, Dart2RustStreamReceiver)> createStream() =>
     RustLib.instance.api.crateApiStreamCreateStream();
