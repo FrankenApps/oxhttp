@@ -19,18 +19,33 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   a [TimeoutException].
 /// - The channel cannot report that sending failed or apply backpressure. Use
 ///   [OxWebSocketConnection] if you need either.
-/// - Messages arriving while the subscription of [stream] is paused are buffered
-///   without a limit.
+/// - Reading stops while 64 MiB of messages are unread, see
+///   [OxWebSocketConnection.stream].
 /// - Canceling the subscription of [stream] does not close the connection; close
 ///   the [sink] instead.
 class OxCompatibleWebSocketChannel extends AdapterWebSocketChannel {
+  /// Tracks which messages the listener of [stream] has received.
+  final _UnreadMessages _unread;
+
   /// Wraps the pending [webSocket].
-  OxCompatibleWebSocketChannel._(Future<OxCompatibleWebSocket> super.webSocket);
+  OxCompatibleWebSocketChannel._(Future<OxCompatibleWebSocket> webSocket)
+    : this._withUnread(webSocket, _UnreadMessages());
+
+  /// Wraps the pending [webSocket], whose messages are tracked by [_unread].
+  OxCompatibleWebSocketChannel._withUnread(
+    Future<OxCompatibleWebSocket> webSocket,
+    this._unread,
+  ) : super(webSocket.then(_unread.track));
 
   /// Creates a channel from an existing [connection].
   /// Only for advanced use cases, see [OxCompatibleWebSocket.of].
   OxCompatibleWebSocketChannel.of(OxWebSocketConnection connection)
-    : super(OxCompatibleWebSocket.of(connection));
+    : this._(Future.value(OxCompatibleWebSocket.of(connection)));
+
+  /// The received messages. Unlike the stream of the base class, which buffers all
+  /// messages itself, it only counts those as read that the listener has received.
+  @override
+  late final Stream<dynamic> stream = _unread.watch(super.stream);
 
   /// Connects to the ws:// or wss:// [url]. The channel is returned at once;
   /// [ready] completes when the connection is established.
@@ -59,6 +74,63 @@ class OxCompatibleWebSocketChannel extends AdapterWebSocketChannel {
   );
 }
 
+/// Counts the messages that a channel has buffered, so that no more are read while there
+/// are too many.
+class _UnreadMessages {
+  /// The connection, once it is established.
+  OxWebSocketConnection? _connection;
+
+  /// The number of messages between [track] and [watch].
+  int _count = 0;
+
+  /// Whether the listener has gone, so that messages are discarded.
+  bool _discarding = false;
+
+  /// Counts the messages of [webSocket] instead of marking them as read.
+  OxCompatibleWebSocket track(OxCompatibleWebSocket webSocket) {
+    final connection = _connection = webSocket.connection;
+    webSocket._onDelivered = (length) {
+      if (_discarding) {
+        connection.messageConsumed(length);
+      } else {
+        _count++;
+      }
+    };
+    return webSocket;
+  }
+
+  /// Returns [messages], marking each as read when the listener receives it, and all of
+  /// them once the listener cancels its subscription: the connection stays open then.
+  Stream<Object?> watch(Stream<Object?> messages) {
+    final controller = StreamController<Object?>(sync: true);
+    controller.onListen = () {
+      final subscription = messages.listen(
+        (message) {
+          _count--;
+          _connection?.messageConsumed(switch (message) {
+            String() => message.length,
+            Uint8List() => message.length,
+            _ => 0,
+          });
+          controller.add(message);
+        },
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller
+        ..onPause = subscription.pause
+        ..onResume = subscription.resume
+        ..onCancel = () {
+          _discarding = true;
+          _connection?.messagesDiscarded(_count);
+          _count = 0;
+          return subscription.cancel();
+        };
+    };
+    return controller.stream;
+  }
+}
+
 /// A [WebSocket] of the `web_socket` package that is backed by an
 /// [OxWebSocketConnection].
 ///
@@ -73,6 +145,9 @@ class OxCompatibleWebSocket implements WebSocket {
 
   /// Buffers [events]; closed once the socket is closed by either side.
   final _events = StreamController<WebSocketEvent>();
+
+  /// Called with the length of each message that the listener of [events] receives.
+  late void Function(int length) _onDelivered = connection.messageConsumed;
 
   /// Creates a socket from an existing [connection], whose stream must not have
   /// been listened to. Only for advanced use cases.
@@ -144,9 +219,9 @@ class OxCompatibleWebSocket implements WebSocket {
   late final Stream<WebSocketEvent> events = _events.stream.map((event) {
     switch (event) {
       case TextDataReceived(:final text):
-        connection.messageConsumed(text.length);
+        _onDelivered(text.length);
       case BinaryDataReceived(:final data):
-        connection.messageConsumed(data.length);
+        _onDelivered(data.length);
       case CloseReceived():
     }
     return event;

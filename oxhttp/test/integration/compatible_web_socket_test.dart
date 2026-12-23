@@ -44,22 +44,42 @@ void main() {
     (await request.response.detachSocket()).destroy();
   });
 
-  test(
-    'Should stop reading while the events of a WebSocket are paused',
-    () async {
-      const count = 200;
-      var sent = 0;
+  group('Unread messages', () {
+    /// The number of messages the server sends, each of 1 MiB.
+    const count = 200;
+
+    /// The number of messages the server has sent.
+    late int sent;
+
+    /// Starts a server that sends [count] messages and closes with the code 4000.
+    Future<Uri> serveMany() {
+      sent = 0;
+      return serveSockets((socket) async {
+        socket.listen((_) {}, onError: (Object _) {});
+        await socket.addStream(
+          Stream.fromIterable(Iterable.generate(count)).map((_) {
+            sent++;
+            return Uint8List(1024 * 1024);
+          }),
+        );
+        await socket.close(4000, 'bye');
+      });
+    }
+
+    /// Waits until the server cannot send more and checks how much it sent.
+    Future<void> expectStopped() async {
+      var previous = -1;
+      while (sent == 0 || sent != previous) {
+        previous = sent;
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+      // The limit of 64 MiB and the socket buffers of both sides.
+      expect(sent, inInclusiveRange(60, count ~/ 2));
+    }
+
+    test('Should stop reading while a WebSocket is paused', () async {
       final socket = await OxCompatibleWebSocket.connect(
-        await serveSockets((socket) async {
-          socket.listen((_) {}, onError: (Object _) {});
-          await socket.addStream(
-            Stream.fromIterable(Iterable.generate(count)).map((_) {
-              sent++;
-              return Uint8List(1024 * 1024);
-            }),
-          );
-          await socket.close(4000, 'bye');
-        }),
+        await serveMany(),
         settings: localSettings,
       );
       final events = <WebSocketEvent>[];
@@ -68,21 +88,51 @@ void main() {
         events.add,
         onDone: done.complete,
       )..pause();
-
-      var previous = -1;
-      while (sent == 0 || sent != previous) {
-        previous = sent;
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }
-      // The limit of 64 MiB and the socket buffers of both sides.
-      expect(sent, inInclusiveRange(60, count ~/ 2));
+      await expectStopped();
 
       subscription.resume();
       await done.future.timeout(const Duration(seconds: 20));
       expect(events, hasLength(count + 1));
       expect(events.last, CloseReceived(4000, 'bye'));
-    },
-  );
+    });
+
+    test('Should stop reading while a channel is paused', () async {
+      final channel = OxCompatibleWebSocketChannel.connect(
+        await serveMany(),
+        settings: localSettings,
+      );
+      final messages = <dynamic>[];
+      final done = Completer<void>();
+      final subscription = channel.stream.listen(
+        messages.add,
+        onDone: done.complete,
+      )..pause();
+      await expectStopped();
+
+      subscription.resume();
+      await done.future.timeout(const Duration(seconds: 20));
+      expect(messages, hasLength(count));
+      expect(channel.closeCode, 4000);
+    });
+
+    test('Should read on after the listener of a channel has gone', () async {
+      final channel = OxCompatibleWebSocketChannel.connect(
+        await serveMany(),
+        settings: localSettings,
+      );
+      final subscription = channel.stream.listen(null)..pause();
+      await expectStopped();
+
+      await subscription.cancel();
+      final stopwatch = Stopwatch()..start();
+      while (channel.closeCode == null && stopwatch.elapsed.inSeconds < 20) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(sent, count);
+      expect(channel.closeCode, 4000);
+      expect(channel.closeReason, 'bye');
+    });
+  });
 
   group('OxCompatibleWebSocketChannel', () {
     test('Should exchange text and binary messages in order', () async {
