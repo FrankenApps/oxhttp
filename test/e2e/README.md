@@ -63,8 +63,8 @@ week. The certificate covers `localhost`, `127.0.0.1`, `::1`, `example.test`,
 depends on oxhttp's custom-root handling. The server also generates an unrelated
 CA that signs nothing, which the negative tests use.
 
-It prints one JSON line with `httpPort`, `httpsPort`, `h3Port`, `ca`, and
-`unrelatedCa`, and serves the same data at `GET /info`. Devices only need the
+It prints one JSON line with `httpPort`, `httpsPort`, `h3Port`, `ca`,
+`unrelatedCa`, and `publicKeySha256`, and serves the same data at `GET /info`. Devices only need the
 host and the plain HTTP port, and fetch the rest from there. All transports
 serve the same routes. `server/src/routes.rs` has the full list:
 

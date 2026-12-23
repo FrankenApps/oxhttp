@@ -374,6 +374,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
+  CertificatePin dco_decode_certificate_pin(dynamic raw);
+
+  @protected
+  CertificatePinKind dco_decode_certificate_pin_kind(dynamic raw);
+
+  @protected
   ClientCertificate dco_decode_client_certificate(dynamic raw);
 
   @protected
@@ -423,6 +429,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<CertificatePin> dco_decode_list_certificate_pin(dynamic raw);
 
   @protected
   List<CustomProxy> dco_decode_list_custom_proxy(dynamic raw);
@@ -958,6 +967,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  CertificatePin sse_decode_certificate_pin(SseDeserializer deserializer);
+
+  @protected
+  CertificatePinKind sse_decode_certificate_pin_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ClientCertificate sse_decode_client_certificate(SseDeserializer deserializer);
 
   @protected
@@ -1007,6 +1024,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<CertificatePin> sse_decode_list_certificate_pin(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<CustomProxy> sse_decode_list_custom_proxy(SseDeserializer deserializer);
@@ -1676,6 +1698,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_certificate_pin(
+    CertificatePin self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_certificate_pin_kind(
+    CertificatePinKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_client_certificate(
     ClientCertificate self,
     SseSerializer serializer,
@@ -1746,6 +1780,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_certificate_pin(
+    List<CertificatePin> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_custom_proxy(

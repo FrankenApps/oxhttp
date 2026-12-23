@@ -1828,6 +1828,30 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for crate::api::client::CertificatePin {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::client::CertificatePinKind>::sse_decode(deserializer);
+        let mut var_sha256 = <Vec<u8>>::sse_decode(deserializer);
+        return crate::api::client::CertificatePin {
+            kind: var_kind,
+            sha256: var_sha256,
+        };
+    }
+}
+
+impl SseDecode for crate::api::client::CertificatePinKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::client::CertificatePinKind::PublicKey,
+            1 => crate::api::client::CertificatePinKind::Certificate,
+            _ => unreachable!("Invalid variant for CertificatePinKind: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::client::ClientCertificate {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2087,6 +2111,20 @@ impl SseDecode for Vec<String> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<String>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::client::CertificatePin> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::client::CertificatePin>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -2853,6 +2891,8 @@ impl SseDecode for crate::api::client::TlsSettings {
         let mut var_rootCertSource = <crate::api::client::RootCertSource>::sse_decode(deserializer);
         let mut var_trustedRootCertificates = <Vec<Vec<u8>>>::sse_decode(deserializer);
         let mut var_verifyCertificates = <bool>::sse_decode(deserializer);
+        let mut var_certificatePins =
+            <Vec<crate::api::client::CertificatePin>>::sse_decode(deserializer);
         let mut var_clientCertificate =
             <Option<crate::api::client::ClientCertificate>>::sse_decode(deserializer);
         let mut var_minTlsVersion =
@@ -2864,6 +2904,7 @@ impl SseDecode for crate::api::client::TlsSettings {
             root_cert_source: var_rootCertSource,
             trusted_root_certificates: var_trustedRootCertificates,
             verify_certificates: var_verifyCertificates,
+            certificate_pins: var_certificatePins,
             client_certificate: var_clientCertificate,
             min_tls_version: var_minTlsVersion,
             max_tls_version: var_maxTlsVersion,
@@ -3184,6 +3225,48 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<ResponseStreamMonitor>>
     }
 }
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::client::CertificatePin {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::client::CertificatePin
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::client::CertificatePin>
+    for crate::api::client::CertificatePin
+{
+    fn into_into_dart(self) -> crate::api::client::CertificatePin {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::client::CertificatePinKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::PublicKey => 0.into_dart(),
+            Self::Certificate => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::client::CertificatePinKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::client::CertificatePinKind>
+    for crate::api::client::CertificatePinKind
+{
+    fn into_into_dart(self) -> crate::api::client::CertificatePinKind {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::client::ClientCertificate {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -3939,6 +4022,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::client::TlsSettings {
             self.root_cert_source.into_into_dart().into_dart(),
             self.trusted_root_certificates.into_into_dart().into_dart(),
             self.verify_certificates.into_into_dart().into_dart(),
+            self.certificate_pins.into_into_dart().into_dart(),
             self.client_certificate.into_into_dart().into_dart(),
             self.min_tls_version.into_into_dart().into_dart(),
             self.max_tls_version.into_into_dart().into_dart(),
@@ -4288,6 +4372,30 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for crate::api::client::CertificatePin {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::client::CertificatePinKind>::sse_encode(self.kind, serializer);
+        <Vec<u8>>::sse_encode(self.sha256, serializer);
+    }
+}
+
+impl SseEncode for crate::api::client::CertificatePinKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::client::CertificatePinKind::PublicKey => 0,
+                crate::api::client::CertificatePinKind::Certificate => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::client::ClientCertificate {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4527,6 +4635,16 @@ impl SseEncode for Vec<String> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <String>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::client::CertificatePin> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::client::CertificatePin>::sse_encode(item, serializer);
         }
     }
 }
@@ -5184,6 +5302,7 @@ impl SseEncode for crate::api::client::TlsSettings {
         <crate::api::client::RootCertSource>::sse_encode(self.root_cert_source, serializer);
         <Vec<Vec<u8>>>::sse_encode(self.trusted_root_certificates, serializer);
         <bool>::sse_encode(self.verify_certificates, serializer);
+        <Vec<crate::api::client::CertificatePin>>::sse_encode(self.certificate_pins, serializer);
         <Option<crate::api::client::ClientCertificate>>::sse_encode(
             self.client_certificate,
             serializer,

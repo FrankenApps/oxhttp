@@ -38,6 +38,9 @@ tokio = { version = "1.52", features = ["fs", "macros", "rt", "sync", "time"] }
 tokio-util = "0.7.18"
 # Same version as reqwest's: a preconfigured `rustls::ClientConfig` must be its type.
 rustls = { version = "0.23.40", default-features = false, features = ["aws_lc_rs", "std"] }
+# The platform verifier of reqwest, and the crypto library of rustls for certificate pins.
+rustls-platform-verifier = "0.7"
+aws-lc-rs = { version = "1.17", default-features = false, features = ["aws-lc-sys"] }
 cookie = "0.18"
 cookie_store = "0.22"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
@@ -45,7 +48,6 @@ tokio-tungstenite = { version = "0.30", default-features = false, features = ["h
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.22"
 ndk-context = "0.1"
-rustls-platform-verifier = "0.7"
 
 [dependencies.reqwest]
 version = "0.13.4"

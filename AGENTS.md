@@ -74,6 +74,9 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   Client work runs in `logger::scope` (a tokio task-local holding `ClientSettings::logger_id`);
   records outside any scope (spawned connection tasks) go to every logger. `tracing` events of
   h2/h3/quinn arrive through `tracing`'s `log` feature.
+- `utils/tls.rs`: certificate verifiers that reqwest does not offer. `pinned_config` builds the whole rustls
+  configuration for `TlsSettings::certificate_pins`, because reqwest ignores its own TLS options with a
+  preconfigured one: new TLS settings must be added in both places.
 - `utils/socket_addr.rs`: appends the fallback port `0` to bare IPv4/IPv6 addresses.
 
 ### Dart package (`oxhttp/lib`)
@@ -217,6 +220,8 @@ dependency lower bounds honest.
 - Do not edit generated files (`oxhttp/lib/src/rust/**`, `oxhttp/rust/src/frb_generated.rs`).
 - Synchronous Rust calls (`#[frb(sync)]`) run on the Dart thread without a Tokio runtime; enter
   `FLUTTER_RUST_BRIDGE_HANDLER.async_runtime()` when the code needs one (see `register_client_sync`).
+- Certificate pins are compared only with the server's own certificate: the peer chooses the others it sends,
+  so matching them would make the pins useless.
 - Without `TlsSettings`, the client trusts only the bundled webpki roots, not the platform store.
 - Android init must stay idempotent: several Flutter engines can attach the plugin in one process,
   and `deinit_android` is intentionally a no-op.

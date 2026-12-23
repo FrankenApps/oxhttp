@@ -23,6 +23,9 @@ class E2eServer {
   /// The PEM of a CA that signed nothing the server uses.
   final String unrelatedCaPem;
 
+  /// The SHA-256 hash of the server's public key in hexadecimal.
+  final String publicKeySha256;
+
   /// Creates the description of a server.
   const E2eServer({
     required this.host,
@@ -31,6 +34,7 @@ class E2eServer {
     required this.h3Port,
     required this.caPem,
     required this.unrelatedCaPem,
+    required this.publicKeySha256,
   });
 
   /// Parses the JSON the server prints on start and serves at `/info`.
@@ -42,6 +46,7 @@ class E2eServer {
         h3Port: info['h3Port'] as int,
         caPem: info['ca'] as String,
         unrelatedCaPem: info['unrelatedCa'] as String,
+        publicKeySha256: info['publicKeySha256'] as String,
       );
 
   /// Asks the server at [host]:[httpPort] for its other ports and its CA, so

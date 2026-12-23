@@ -13,7 +13,7 @@ part 'client.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `new_default`, `new`, `webpki_root_certs`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `DynamicDnsSettings`, `DynamicResolver`, `StaticResolver`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `resolve`, `resolve`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `eq`, `fmt`, `resolve`, `resolve`
 
 /// Creates DNS settings with fixed entries.
 DnsSettings createStaticResolverSync({required StaticDnsSettings settings}) =>
@@ -33,6 +33,37 @@ abstract class DnsSettings implements RustOpaqueInterface {}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RequestClient>>
 abstract class RequestClient implements RustOpaqueInterface {}
+
+/// Identifies an accepted server certificate by a SHA-256 hash.
+class CertificatePin {
+  /// What is hashed.
+  final CertificatePinKind kind;
+
+  /// The SHA-256 hash.
+  final Uint8List sha256;
+
+  const CertificatePin({required this.kind, required this.sha256});
+
+  @override
+  int get hashCode => kind.hashCode ^ sha256.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CertificatePin &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          sha256 == other.sha256;
+}
+
+/// The part of a certificate that a pin hashes.
+enum CertificatePinKind {
+  /// The public key (`SubjectPublicKeyInfo`), which can outlive the certificate.
+  publicKey,
+
+  /// The whole certificate, its fingerprint.
+  certificate,
+}
 
 /// A client certificate and its private key, both in PEM format.
 class ClientCertificate {
@@ -314,6 +345,10 @@ class TlsSettings {
   /// Whether server certificates are verified; `false` is insecure.
   final bool verifyCertificates;
 
+  /// If not empty, the server certificate must also match one of these pins. With
+  /// `RootCertSource::None` and no trusted roots, a pin replaces the other checks.
+  final List<CertificatePin> certificatePins;
+
   /// The certificate used for client authentication (mTLS).
   final ClientCertificate? clientCertificate;
 
@@ -330,6 +365,7 @@ class TlsSettings {
     required this.rootCertSource,
     required this.trustedRootCertificates,
     required this.verifyCertificates,
+    required this.certificatePins,
     this.clientCertificate,
     this.minTlsVersion,
     this.maxTlsVersion,
@@ -341,6 +377,7 @@ class TlsSettings {
       rootCertSource.hashCode ^
       trustedRootCertificates.hashCode ^
       verifyCertificates.hashCode ^
+      certificatePins.hashCode ^
       clientCertificate.hashCode ^
       minTlsVersion.hashCode ^
       maxTlsVersion.hashCode ^
@@ -354,6 +391,7 @@ class TlsSettings {
           rootCertSource == other.rootCertSource &&
           trustedRootCertificates == other.trustedRootCertificates &&
           verifyCertificates == other.verifyCertificates &&
+          certificatePins == other.certificatePins &&
           clientCertificate == other.clientCertificate &&
           minTlsVersion == other.minTlsVersion &&
           maxTlsVersion == other.maxTlsVersion &&
