@@ -25,7 +25,7 @@ use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDL
 use crate::utils::connection_error::{cause, is_connection_lost, is_http3_connect_error};
 use crate::utils::file_body::{file_body, file_part};
 use crate::utils::logger;
-use crate::utils::response_body::{with_checked_length, with_read_timeout};
+use crate::utils::response_body::{join_ready_chunks, with_checked_length, with_read_timeout};
 
 /// What to send: everything about a request except the client that sends it and how
 /// the response is received.
@@ -446,6 +446,9 @@ pub async fn make_http_request_receive_stream(
     .await
 }
 
+/// The size in bytes up to which response chunks are joined before they are sent to Dart.
+const JOINED_CHUNKS: usize = 64 * 1024;
+
 /// Sends a request, reports its head and forwards the body chunks to `stream_sink`, no
 /// faster than `stream_monitor` reports them as received.
 #[allow(clippy::too_many_arguments)]
@@ -471,7 +474,8 @@ async fn make_http_request_receive_stream_inner(
 
     on_response(response_head(&response)).await;
 
-    let mut stream = response.bytes_stream();
+    // Not `pin!`, whose expansion the code generator of frb cannot parse.
+    let mut stream = Box::pin(join_ready_chunks(response.bytes_stream(), JOINED_CHUNKS));
 
     loop {
         // The sink never blocks: without waiting, a slow listener would fill the memory.
@@ -495,7 +499,7 @@ async fn make_http_request_receive_stream_inner(
         };
 
         stream_monitor.add_sent(chunk.len());
-        let result = stream_sink.add(chunk.to_vec()).inspect_err(|e| {
+        let result = stream_sink.add(chunk).inspect_err(|e| {
             let _ = stream_sink.add_error(anyhow::anyhow!(e.to_string()));
         });
 
