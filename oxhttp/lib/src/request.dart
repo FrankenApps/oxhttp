@@ -23,6 +23,7 @@ import 'package:oxhttp/src/rust/api/stream.dart' as rust_stream;
 import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 import 'package:oxhttp/src/util/byte_stream_converter.dart';
 import 'package:oxhttp/src/util/collection.dart';
+import 'package:oxhttp/src/util/native_buffer.dart';
 import 'package:oxhttp/src/util/progress_notifier.dart';
 import 'package:oxhttp/src/util/stream_listener.dart';
 import 'package:oxhttp/src/util/strings.dart';
@@ -500,11 +501,11 @@ Future<rust_stream.Dart2RustStreamReceiver> _createDart2RustStream({
     stream: body.stream,
     onData: sendNotifier == null
         ? (data) async {
-            await sender.add(data: data);
+            await sender.add(data: toNativeBuffer(data));
           }
         : (data) async {
             sendNotifier.notify(data.length, bodyLength);
-            await sender.add(data: data);
+            await sender.add(data: toNativeBuffer(data));
           },
     onDone: () async {
       sendNotifier?.notifyDone();
@@ -545,14 +546,21 @@ extension on HttpHeaders {
   }
 }
 
+/// Returns the Rust body with the content [text].
+rust.HttpBody _textBody(String text) => text.length > largeSize
+    ? rust.HttpBody.buffer(textToNativeBuffer(text))
+    : rust.HttpBody.text(text);
+
 /// Conversion to the Rust type.
 extension on HttpBody {
   /// Returns the Rust type; JSON is encoded, streams are passed separately.
   rust.HttpBody _toRustType() {
     return switch (this) {
-      HttpBodyText text => rust.HttpBody.text(text.text),
-      HttpBodyJson json => rust.HttpBody.text(jsonEncode(json.json)),
-      HttpBodyBytes bytes => rust.HttpBody.bytes(bytes.bytes),
+      HttpBodyText(:final text) => _textBody(text),
+      HttpBodyJson(:final json) => _textBody(jsonEncode(json)),
+      HttpBodyBytes(:final bytes) when bytes.length > largeSize =>
+        rust.HttpBody.buffer(toNativeBuffer(bytes)),
+      HttpBodyBytes(:final bytes) => rust.HttpBody.bytes(bytes),
       HttpBodyBytesStream _ => const rust.HttpBody.bytesStream(),
       HttpBodyFile file => rust.HttpBody.file(file.path),
       HttpBodyForm form => rust.HttpBody.form([
@@ -565,6 +573,10 @@ extension on HttpBody {
             final item = e.$2;
             final rustItem = rust.MultipartItem(
               value: switch (item) {
+                MultiPartText(:final text) when text.length > largeSize =>
+                  rust.MultipartValue.buffer(textToNativeBuffer(text)),
+                MultiPartBytes(:final bytes) when bytes.length > largeSize =>
+                  rust.MultipartValue.buffer(toNativeBuffer(bytes)),
                 MultiPartText() => rust.MultipartValue.text(item.text),
                 MultiPartBytes() => rust.MultipartValue.bytes(item.bytes),
                 MultiPartFile() => rust.MultipartValue.file(item.file),

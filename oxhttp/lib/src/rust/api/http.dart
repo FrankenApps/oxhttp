@@ -9,6 +9,7 @@ import 'client.dart';
 import 'cookie.dart';
 import 'error.dart';
 import 'isolate.dart';
+import 'native_buffer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
@@ -105,6 +106,9 @@ sealed class HttpBody with _$HttpBody {
 
   /// A binary body.
   const factory HttpBody.bytes(Uint8List field0) = HttpBody_Bytes;
+
+  /// A large text or binary body.
+  const factory HttpBody.buffer(NativeBuffer field0) = HttpBody_Buffer;
 
   /// A body streamed from Dart through `OxHttpRequest::body_stream`.
   const factory HttpBody.bytesStream() = HttpBody_BytesStream;
@@ -323,6 +327,10 @@ sealed class MultipartValue with _$MultipartValue {
 
   /// A binary value.
   const factory MultipartValue.bytes(Uint8List field0) = MultipartValue_Bytes;
+
+  /// A large text or binary value.
+  const factory MultipartValue.buffer(NativeBuffer field0) =
+      MultipartValue_Buffer;
 
   /// The path of a file whose content is streamed.
   const factory MultipartValue.file(String field0) = MultipartValue_File;

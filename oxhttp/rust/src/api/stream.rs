@@ -1,5 +1,7 @@
 //! Streams of bytes from Dart to Rust, used for streamed request bodies.
 use crate::api::error::OxHttpError;
+use crate::api::native_buffer::{self, NativeBuffer};
+use crate::frb_generated::RustAutoOpaque;
 use flutter_rust_bridge::for_generated::futures::channel::mpsc;
 use futures_util::{future, stream, SinkExt, Stream, StreamExt};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,9 +39,9 @@ pub fn create_stream() -> (Dart2RustStreamSink, Dart2RustStreamReceiver) {
 
 impl Dart2RustStreamSink {
     /// Sends `data`, waiting while the receiver is not ready.
-    pub async fn add(&mut self, data: Vec<u8>) -> Result<(), OxHttpError> {
+    pub async fn add(&mut self, data: RustAutoOpaque<NativeBuffer>) -> Result<(), OxHttpError> {
         self.sender
-            .send(Ok(data))
+            .send(Ok(native_buffer::take(data)))
             .await
             .map_err(|_| OxHttpError::OxHttpUnknownError("Failed to send data".to_string()))
     }
@@ -82,11 +84,13 @@ impl Dart2RustStreamReceiver {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::native_buffer::create_native_buffer;
 
     /// Sends one chunk, ends the stream with or without `close` and returns its items.
     async fn send_chunk(close: bool) -> Vec<Result<Vec<u8>, OxHttpError>> {
         let (mut sink, receiver) = create_stream();
-        sink.add(vec![1]).await.unwrap();
+        let chunk = RustAutoOpaque::new(create_native_buffer(1).0);
+        sink.add(chunk).await.unwrap();
         if close {
             sink.close().await.unwrap();
         }
@@ -97,7 +101,7 @@ mod tests {
     #[tokio::test]
     async fn ends_after_close() {
         let items = send_chunk(true).await;
-        assert!(matches!(&items[..], [Ok(chunk)] if *chunk == [1]));
+        assert!(matches!(&items[..], [Ok(chunk)] if *chunk == [0]));
     }
 
     #[tokio::test]

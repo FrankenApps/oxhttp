@@ -17,6 +17,7 @@ use crate::api::client::{
 };
 use crate::api::error::OxHttpError;
 use crate::api::isolate::{self, IsolateHandle};
+use crate::api::native_buffer::{self, NativeBuffer};
 use crate::api::progress::TransferProgress;
 use crate::api::response_stream::ResponseStreamMonitor;
 use crate::api::{error, stream};
@@ -83,6 +84,8 @@ pub enum HttpBody {
     Text(String),
     /// A binary body.
     Bytes(Vec<u8>),
+    /// A large text or binary body.
+    Buffer(RustAutoOpaque<NativeBuffer>),
     /// A body streamed from Dart through `OxHttpRequest::body_stream`.
     BytesStream,
     /// The path of a file whose content is streamed.
@@ -117,6 +120,8 @@ pub enum MultipartValue {
     Text(String),
     /// A binary value.
     Bytes(Vec<u8>),
+    /// A large text or binary value.
+    Buffer(RustAutoOpaque<NativeBuffer>),
     /// The path of a file whose content is streamed.
     File(String),
 }
@@ -586,6 +591,7 @@ pub(crate) async fn make_http_request_helper(
         request = match body {
             Some(HttpBody::Text(text)) => request.body(text),
             Some(HttpBody::Bytes(bytes)) => request.body(bytes),
+            Some(HttpBody::Buffer(buffer)) => request.body(native_buffer::take(buffer)),
             Some(HttpBody::BytesStream) => {
                 let stream = body_stream
                     .expect("body_stream should exist for HttpBody::BytesStream")
@@ -609,6 +615,9 @@ pub(crate) async fn make_http_request_helper(
                     let mut part = match v.value {
                         MultipartValue::Text(text) => reqwest::multipart::Part::text(text),
                         MultipartValue::Bytes(bytes) => reqwest::multipart::Part::bytes(bytes),
+                        MultipartValue::Buffer(buffer) => {
+                            reqwest::multipart::Part::bytes(native_buffer::take(buffer))
+                        }
                         MultipartValue::File(path) => {
                             file_part(&path).await.map_err(|e| open_error(&path, e))?
                         }

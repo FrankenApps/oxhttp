@@ -10,6 +10,7 @@ import 'cookie.dart';
 import 'error.dart';
 import 'http.dart';
 import 'isolate.dart';
+import 'native_buffer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 

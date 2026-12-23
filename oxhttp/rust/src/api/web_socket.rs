@@ -18,6 +18,7 @@ use crate::{
     api::client::{ClientSettings, RequestClient},
     api::http::HttpVersionPref,
     api::isolate::{self, IsolateHandle},
+    api::native_buffer::{self, NativeBuffer},
     frb_generated::{RustAutoOpaque, StreamSink},
     utils::{last_read::LastRead, logger},
 };
@@ -671,6 +672,24 @@ pub async fn web_socket_send(
         },
     )
     .await
+}
+
+/// Sends `buffer`, which must be UTF-8 if `is_text`, as one message and waits until it is
+/// written.
+pub async fn web_socket_send_buffer(
+    handle: &OxWebSocketHandle,
+    buffer: RustAutoOpaque<NativeBuffer>,
+    is_text: bool,
+) -> Result<(), OxWebSocketError> {
+    let bytes = native_buffer::take(buffer);
+    let message = if is_text {
+        let text = String::from_utf8(bytes)
+            .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
+        Message::Text(text.into())
+    } else {
+        Message::Binary(bytes.into())
+    };
+    command(handle, message).await
 }
 
 /// Sends a close frame; the session ends when the peer replies or `close_timeout` passes.

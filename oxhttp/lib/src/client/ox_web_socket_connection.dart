@@ -8,6 +8,7 @@ import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/model/websocket.dart';
 import 'package:oxhttp/src/rust/api/web_socket.dart' as rust;
+import 'package:oxhttp/src/util/native_buffer.dart';
 
 /// The number of consumed messages that are reported to Rust at once: reporting
 /// each message is slower.
@@ -238,15 +239,28 @@ class OxWebSocketConnection {
     return _enqueue(() async {
       if (_closed) throw _closedError();
       try {
-        await rust.webSocketSend(
-          handle: _handle,
-          message: switch (message) {
-            OxWebSocketText(:final text) => rust.OxWebSocketMessage.text(text),
-            OxWebSocketBinary(:final bytes) => rust.OxWebSocketMessage.binary(
-              bytes,
+        await switch (message) {
+          OxWebSocketText(:final text) when text.length > largeSize =>
+            rust.webSocketSendBuffer(
+              handle: _handle,
+              buffer: textToNativeBuffer(text),
+              isText: true,
             ),
-          },
-        );
+          OxWebSocketBinary(:final bytes) when bytes.length > largeSize =>
+            rust.webSocketSendBuffer(
+              handle: _handle,
+              buffer: toNativeBuffer(bytes),
+              isText: false,
+            ),
+          OxWebSocketText(:final text) => rust.webSocketSend(
+            handle: _handle,
+            message: rust.OxWebSocketMessage.text(text),
+          ),
+          OxWebSocketBinary(:final bytes) => rust.webSocketSend(
+            handle: _handle,
+            message: rust.OxWebSocketMessage.binary(bytes),
+          ),
+        };
       } catch (e) {
         throw _convertError(e);
       }
