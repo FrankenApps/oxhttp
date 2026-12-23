@@ -602,6 +602,9 @@ You can dispose the client when you are done with it:
 client.dispose();
 ```
 
+The static methods like `OxHttp.get` share one client with the default settings and so reuse connections as well.
+With `settings`, however, each of these calls creates a new client.
+
 To create a client synchronously, use `OxHttpClient.createSync`.
 This should only be called during app start to avoid blocking the UI thread.
 

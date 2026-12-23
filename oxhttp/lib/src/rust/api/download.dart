@@ -24,8 +24,9 @@ import 'stream.dart';
 /// set and an error otherwise. Every status but 2xx is an `OxHttpStatusCodeError` with a text
 /// body, so that an error page is never saved. Reports the received bytes to `progress`.
 ///
-/// Uses `client` if given, otherwise a new client from `settings`. Cancelling
-/// `cancel_token` (from `create_cancel_token`), even before the call, cancels it.
+/// Uses `client` if given, otherwise a new client from `settings`, or the shared default
+/// client without both. Cancelling `cancel_token` (from `create_cancel_token`), even before
+/// the call, cancels it.
 Future<HttpResponse> downloadFile({
   RequestClient? client,
   ClientSettings? settings,

@@ -40,8 +40,9 @@ Future<void> cancelRunningRequests({required RequestClient client}) =>
 
 /// Sends a request and returns the response with its complete body.
 ///
-/// Uses `client` if given, otherwise a new client from `settings`. Cancelling
-/// `cancel_token` (from `create_cancel_token`), even before the call, cancels it.
+/// Uses `client` if given, otherwise a new client from `settings`, or the shared default
+/// client without both. Cancelling `cancel_token` (from `create_cancel_token`), even before
+/// the call, cancels it.
 Future<HttpResponse> makeHttpRequest({
   RequestClient? client,
   ClientSettings? settings,

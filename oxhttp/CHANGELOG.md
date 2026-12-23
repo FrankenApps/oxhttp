@@ -80,6 +80,7 @@
 - Fix `DnsSettings` rejecting IPv6 addresses in brackets without a port, e.g. `[::1]`, and IPv6 addresses that end with an IPv4 address, e.g. `::ffff:127.0.0.1`. Invalid addresses are reported with the original text.
 - Correct the documentation of `TimeoutSettings.keepAliveTimeout` and `keepAlivePing`: connections are kept open and reused by default, and these settings only detect broken ones (see "Keep-Alive" in the README).
 - DevTools: fix streamed responses never finishing in the Network tab if the subscription is cancelled, and show the error of those that fail. Their status, headers and received bytes are now shown while they are still running, e.g. for server-sent events.
+- Requests of `OxHttp` without `settings` (e.g. `OxHttp.get(url)`) now share one client, which makes them faster and reuses connections, instead of creating a new client each time. Pass `settings`, e.g. `const ClientSettings()`, for a separate client.
 
 ## 0.1.0
 
