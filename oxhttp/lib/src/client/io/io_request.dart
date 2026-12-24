@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:meta/meta.dart';
+import 'package:oxhttp/src/client/io/io_exceptions.dart';
 import 'package:oxhttp/src/client/io/io_headers.dart';
 import 'package:oxhttp/src/client/io/io_response.dart';
 import 'package:oxhttp/src/client/ox_http_client.dart';
+import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/util/redirects.dart';
 
@@ -96,9 +98,12 @@ class OxHttpIoRequest implements HttpClientRequest {
           _responseCompleter.complete(_response = OxHttpIoResponse(value));
           _completeFlush();
         })
-        .catchError((error, stackTrace) {
+        .catchError((Object error, StackTrace stackTrace) {
           if (_responseCompleter.isCompleted) return;
-          _responseCompleter.completeError(error, stackTrace);
+          _responseCompleter.completeError(
+            error is OxHttpException ? toIoException(error) : error,
+            stackTrace,
+          );
           _completeFlush();
         });
   }
@@ -180,10 +185,15 @@ class OxHttpIoRequest implements HttpClientRequest {
   @override
   bool persistentConnection = true;
 
-  /// Cancels the request; [exception] and [stackTrace] are ignored.
+  /// Cancels the request. If there is no response yet, [close] and [done] fail with
+  /// [exception], or an [HttpException] without one.
   @override
   void abort([Object? exception, StackTrace? stackTrace]) {
     if (!_abort.isCompleted) {
+      if (exception != null && !_responseCompleter.isCompleted) {
+        _responseCompleter.completeError(exception, stackTrace);
+        _completeFlush();
+      }
       _abort.complete();
       // Not sent anymore, but fails, which completes [done].
       startRequest(hasBody: true);

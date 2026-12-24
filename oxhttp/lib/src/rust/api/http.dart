@@ -20,8 +20,8 @@ import 'stream.dart';
 part 'http.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `add_default_headers`, `body_error`, `build_cancel_tokens`, `from_version`, `header_to_vec`, `header_value_to_string`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `open_error`, `reason_phrase`, `register_client_internal`, `remove_default_host`, `request_error`, `response_head`, `run_cancellable`, `status_code_error`, `to_header_map`, `to_method`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `FollowedRedirects`, `RequestCancelTokens`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`
 
 /// Sends `body` to `sink` as one chunk and closes it.
 Stream<Uint8List> takeLargeBody({required LargeBody body}) =>
@@ -168,6 +168,9 @@ class HttpResponse {
   /// The URL that sent the response, after following redirects.
   final String url;
 
+  /// The redirects that were followed, in order.
+  final List<Redirect> redirects;
+
   /// The IP address of the server, or of the proxy if there is one; `None` over HTTP/3.
   final String? remoteIp;
 
@@ -200,6 +203,7 @@ class HttpResponse {
 
   const HttpResponse({
     required this.url,
+    required this.redirects,
     this.remoteIp,
     this.remotePort,
     this.localPort,
@@ -215,6 +219,7 @@ class HttpResponse {
   @override
   int get hashCode =>
       url.hashCode ^
+      redirects.hashCode ^
       remoteIp.hashCode ^
       remotePort.hashCode ^
       localPort.hashCode ^
@@ -232,6 +237,7 @@ class HttpResponse {
       other is HttpResponse &&
           runtimeType == other.runtimeType &&
           url == other.url &&
+          redirects == other.redirects &&
           remoteIp == other.remoteIp &&
           remotePort == other.remotePort &&
           localPort == other.localPort &&

@@ -38,8 +38,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   `RequestClient` (reqwest client, version preference, client-wide `CancellationToken`, optional
   cookie jar). Requests without a client and settings share one `RequestClient` per process
   (`shared_default`). Static and Dart-callback DNS resolvers. The redirect policy of a client reads a task-local,
-  through which `with_redirect_settings` replaces it for one request. Default headers are added by
-  `add_default_headers` in `api/http.rs`, because reqwest keeps only one value per name.
+  through which `with_redirect_settings` replaces it for one request and returns the followed redirects. Default
+  headers are added by `add_default_headers` in `api/http.rs`, because reqwest keeps only one value per name.
 - `api/http.rs`: request entry points, which take the request as one `OxHttpRequest` (method, URL,
   query, headers, body, body stream). `make_http_request` returns the full body as text or
   bytes, or as a `LargeBody` handle for `take_large_body`, because frb copies return values byte by
@@ -52,7 +52,7 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `api/progress.rs`: `TransferProgress`, the progress of transfers whose bytes do not pass through Dart. Dart polls
   it (`src/util/transfer_progress_poller.dart`).
 - `api/error.rs`: `OxHttpError` (cancel, timeout, redirect, status code, invalid certificate,
-  connection, file, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
+  connection, connection lost, file, unknown). `STREAM_CANCEL_ERROR` is a sentinel string because stream errors can
   only travel as `anyhow` errors.
 - `api/stream.rs`: Dart→Rust byte stream (bounded `mpsc` channel) for streamed request bodies.
 - `api/native_buffer.rs`: `NativeBuffer`, Rust memory that Dart fills directly (`src/util/native_buffer.dart`). Large
@@ -125,6 +125,7 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `src/interceptor/`: `Interceptor`, `SimpleInterceptor`, `SequentialInterceptor`, `RetryInterceptor`.
 - `src/client/compatible_client.dart` (`package:http` `BaseClient`) and `src/client/io/`
   (`dart:io` `HttpClient`): adapters on top of `OxHttpClient`.
+  `io_exceptions.dart` has a subclass of each `OxHttpException` that also implements the exception of `dart:io`.
 - `src/client/ox_web_socket_connection.dart`: Dart side of WebSockets. The handshake is an `HttpRequest` with
   `HttpExpectBody.webSocket` that passes through `requestInternalGeneric`, so that interceptors and retries work.
   They see `OxHttpException`s, which `connectWebSocketInternal` replaces by the original `OxWebSocketException`.

@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'client.dart';
 import 'http.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -23,8 +24,8 @@ sealed class OxHttpError with _$OxHttpError implements FrbException {
   const factory OxHttpError.oxHttpTimeoutError() =
       OxHttpError_OxHttpTimeoutError;
 
-  /// Following a redirect failed, e.g. the redirect limit was exceeded.
-  const factory OxHttpError.oxHttpRedirectError() =
+  /// The redirect limit was exceeded after following these redirects.
+  const factory OxHttpError.oxHttpRedirectError(List<Redirect> field0) =
       OxHttpError_OxHttpRedirectError;
 
   /// The server responded with a 4xx or 5xx status: status code, headers and body.
@@ -38,9 +39,13 @@ sealed class OxHttpError with _$OxHttpError implements FrbException {
   const factory OxHttpError.oxHttpInvalidCertificateError(String field0) =
       OxHttpError_OxHttpInvalidCertificateError;
 
-  /// The connection could not be established or was lost.
+  /// The connection could not be established.
   const factory OxHttpError.oxHttpConnectionError(String field0) =
       OxHttpError_OxHttpConnectionError;
+
+  /// The connection was lost after it was established.
+  const factory OxHttpError.oxHttpConnectionLostError(String field0) =
+      OxHttpError_OxHttpConnectionLostError;
 
   /// A file could not be read or written.
   const factory OxHttpError.oxHttpFileError(String field0) =

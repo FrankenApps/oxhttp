@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'client.dart';
 import 'error.dart';
 import 'http.dart';
 import 'native_buffer.dart';

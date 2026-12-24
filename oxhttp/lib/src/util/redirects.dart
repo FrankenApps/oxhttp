@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/model/settings.dart';
+import 'package:oxhttp/src/rust/api/client.dart' as rust;
 
 /// The default of `maxRedirects` in `dart:io` and `package:http`.
 @internal
@@ -28,6 +29,30 @@ RedirectSettings? adapterRedirectSettings({
   }
   // `dart:io` accepts every value and treats a negative one like 0.
   return RedirectSettings.limited(maxRedirects.clamp(0, 0xffffffff));
+}
+
+/// Converts the [redirects] that Rust followed.
+@internal
+List<RedirectInfo> parseRedirects(List<rust.Redirect> redirects) => [
+  for (final redirect in redirects) _FollowedRedirect(redirect),
+];
+
+/// A redirect that was followed.
+class _FollowedRedirect implements RedirectInfo {
+  @override
+  final int statusCode;
+
+  @override
+  final String method;
+
+  @override
+  final Uri location;
+
+  /// Converts [redirect].
+  _FollowedRedirect(rust.Redirect redirect)
+    : statusCode = redirect.statusCode,
+      method = redirect.method,
+      location = Uri.parse(redirect.location);
 }
 
 /// Whether [statusCode] is a redirect for a request with [method], by the rules of

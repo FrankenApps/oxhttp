@@ -2649,22 +2649,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HttpResponse dco_decode_http_response(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return HttpResponse(
       url: dco_decode_String(arr[0]),
-      remoteIp: dco_decode_opt_String(arr[1]),
-      remotePort: dco_decode_opt_box_autoadd_u_16(arr[2]),
-      localPort: dco_decode_opt_box_autoadd_u_16(arr[3]),
-      headers: dco_decode_list_record_string_string(arr[4]),
-      version: dco_decode_http_version(arr[5]),
-      statusCode: dco_decode_u_16(arr[6]),
-      reasonPhrase: dco_decode_opt_String(arr[7]),
-      certificate: dco_decode_opt_list_prim_u_8_strict(arr[8]),
-      body: dco_decode_http_response_body(arr[9]),
+      redirects: dco_decode_list_redirect(arr[1]),
+      remoteIp: dco_decode_opt_String(arr[2]),
+      remotePort: dco_decode_opt_box_autoadd_u_16(arr[3]),
+      localPort: dco_decode_opt_box_autoadd_u_16(arr[4]),
+      headers: dco_decode_list_record_string_string(arr[5]),
+      version: dco_decode_http_version(arr[6]),
+      statusCode: dco_decode_u_16(arr[7]),
+      reasonPhrase: dco_decode_opt_String(arr[8]),
+      certificate: dco_decode_opt_list_prim_u_8_strict(arr[9]),
+      body: dco_decode_http_response_body(arr[10]),
       largeBody:
           dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLargeBody(
-            arr[10],
+            arr[11],
           ),
     );
   }
@@ -2768,6 +2769,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_record_string_string).toList();
+  }
+
+  @protected
+  List<Redirect> dco_decode_list_redirect(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_redirect).toList();
   }
 
   @protected
@@ -3064,7 +3071,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 1:
         return OxHttpError_OxHttpTimeoutError();
       case 2:
-        return OxHttpError_OxHttpRedirectError();
+        return OxHttpError_OxHttpRedirectError(
+          dco_decode_list_redirect(raw[1]),
+        );
       case 3:
         return OxHttpError_OxHttpStatusCodeError(
           dco_decode_u_16(raw[1]),
@@ -3078,10 +3087,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 5:
         return OxHttpError_OxHttpConnectionError(dco_decode_String(raw[1]));
       case 6:
-        return OxHttpError_OxHttpFileError(dco_decode_String(raw[1]));
+        return OxHttpError_OxHttpConnectionLostError(dco_decode_String(raw[1]));
       case 7:
-        return OxHttpError_OxHttpFileExistsError(dco_decode_String(raw[1]));
+        return OxHttpError_OxHttpFileError(dco_decode_String(raw[1]));
       case 8:
+        return OxHttpError_OxHttpFileExistsError(dco_decode_String(raw[1]));
+      case 9:
         return OxHttpError_OxHttpUnknownError(dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
@@ -3340,6 +3351,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('Expected 2 elements, got ${arr.length}');
     }
     return (dco_decode_String(arr[0]), dco_decode_String(arr[1]));
+  }
+
+  @protected
+  Redirect dco_decode_redirect(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return Redirect(
+      statusCode: dco_decode_u_16(arr[0]),
+      method: dco_decode_String(arr[1]),
+      location: dco_decode_String(arr[2]),
+    );
   }
 
   @protected
@@ -4376,6 +4400,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HttpResponse sse_decode_http_response(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_url = sse_decode_String(deserializer);
+    var var_redirects = sse_decode_list_redirect(deserializer);
     var var_remoteIp = sse_decode_opt_String(deserializer);
     var var_remotePort = sse_decode_opt_box_autoadd_u_16(deserializer);
     var var_localPort = sse_decode_opt_box_autoadd_u_16(deserializer);
@@ -4391,6 +4416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         );
     return HttpResponse(
       url: var_url,
+      redirects: var_redirects,
       remoteIp: var_remoteIp,
       remotePort: var_remotePort,
       localPort: var_localPort,
@@ -4552,6 +4578,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <(String, String)>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_record_string_string(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Redirect> sse_decode_list_redirect(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Redirect>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_redirect(deserializer));
     }
     return ans_;
   }
@@ -5007,7 +5045,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 1:
         return OxHttpError_OxHttpTimeoutError();
       case 2:
-        return OxHttpError_OxHttpRedirectError();
+        var var_field0 = sse_decode_list_redirect(deserializer);
+        return OxHttpError_OxHttpRedirectError(var_field0);
       case 3:
         var var_field0 = sse_decode_u_16(deserializer);
         var var_field1 = sse_decode_list_record_string_string(deserializer);
@@ -5027,11 +5066,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return OxHttpError_OxHttpConnectionError(var_field0);
       case 6:
         var var_field0 = sse_decode_String(deserializer);
-        return OxHttpError_OxHttpFileError(var_field0);
+        return OxHttpError_OxHttpConnectionLostError(var_field0);
       case 7:
         var var_field0 = sse_decode_String(deserializer);
-        return OxHttpError_OxHttpFileExistsError(var_field0);
+        return OxHttpError_OxHttpFileError(var_field0);
       case 8:
+        var var_field0 = sse_decode_String(deserializer);
+        return OxHttpError_OxHttpFileExistsError(var_field0);
+      case 9:
         var var_field0 = sse_decode_String(deserializer);
         return OxHttpError_OxHttpUnknownError(var_field0);
       default:
@@ -5311,6 +5353,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_field0 = sse_decode_String(deserializer);
     var var_field1 = sse_decode_String(deserializer);
     return (var_field0, var_field1);
+  }
+
+  @protected
+  Redirect sse_decode_redirect(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_statusCode = sse_decode_u_16(deserializer);
+    var var_method = sse_decode_String(deserializer);
+    var var_location = sse_decode_String(deserializer);
+    return Redirect(
+      statusCode: var_statusCode,
+      method: var_method,
+      location: var_location,
+    );
   }
 
   @protected
@@ -6490,6 +6545,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_http_response(HttpResponse self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.url, serializer);
+    sse_encode_list_redirect(self.redirects, serializer);
     sse_encode_opt_String(self.remoteIp, serializer);
     sse_encode_opt_box_autoadd_u_16(self.remotePort, serializer);
     sse_encode_opt_box_autoadd_u_16(self.localPort, serializer);
@@ -6644,6 +6700,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_record_string_string(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_redirect(List<Redirect> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_redirect(item, serializer);
     }
   }
 
@@ -7093,8 +7158,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(0, serializer);
       case OxHttpError_OxHttpTimeoutError():
         sse_encode_i_32(1, serializer);
-      case OxHttpError_OxHttpRedirectError():
+      case OxHttpError_OxHttpRedirectError(field0: final field0):
         sse_encode_i_32(2, serializer);
+        sse_encode_list_redirect(field0, serializer);
       case OxHttpError_OxHttpStatusCodeError(
         field0: final field0,
         field1: final field1,
@@ -7110,14 +7176,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case OxHttpError_OxHttpConnectionError(field0: final field0):
         sse_encode_i_32(5, serializer);
         sse_encode_String(field0, serializer);
-      case OxHttpError_OxHttpFileError(field0: final field0):
+      case OxHttpError_OxHttpConnectionLostError(field0: final field0):
         sse_encode_i_32(6, serializer);
         sse_encode_String(field0, serializer);
-      case OxHttpError_OxHttpFileExistsError(field0: final field0):
+      case OxHttpError_OxHttpFileError(field0: final field0):
         sse_encode_i_32(7, serializer);
         sse_encode_String(field0, serializer);
-      case OxHttpError_OxHttpUnknownError(field0: final field0):
+      case OxHttpError_OxHttpFileExistsError(field0: final field0):
         sse_encode_i_32(8, serializer);
+        sse_encode_String(field0, serializer);
+      case OxHttpError_OxHttpUnknownError(field0: final field0):
+        sse_encode_i_32(9, serializer);
         sse_encode_String(field0, serializer);
     }
   }
@@ -7352,6 +7421,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.$1, serializer);
     sse_encode_String(self.$2, serializer);
+  }
+
+  @protected
+  void sse_encode_redirect(Redirect self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_16(self.statusCode, serializer);
+    sse_encode_String(self.method, serializer);
+    sse_encode_String(self.location, serializer);
   }
 
   @protected

@@ -518,6 +518,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
+  List<Redirect> dco_decode_list_redirect(dynamic raw);
+
+  @protected
   List<StoredCookie> dco_decode_list_stored_cookie(dynamic raw);
 
   @protected
@@ -702,6 +705,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
+
+  @protected
+  Redirect dco_decode_redirect(dynamic raw);
 
   @protected
   RedirectSettings dco_decode_redirect_settings(dynamic raw);
@@ -1209,6 +1215,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<Redirect> sse_decode_list_redirect(SseDeserializer deserializer);
+
+  @protected
   List<StoredCookie> sse_decode_list_stored_cookie(
     SseDeserializer deserializer,
   );
@@ -1437,6 +1446,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   (String, String) sse_decode_record_string_string(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Redirect sse_decode_redirect(SseDeserializer deserializer);
 
   @protected
   RedirectSettings sse_decode_redirect_settings(SseDeserializer deserializer);
@@ -2082,6 +2094,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_redirect(List<Redirect> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_stored_cookie(
     List<StoredCookie> self,
     SseSerializer serializer,
@@ -2367,6 +2382,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     (String, String) self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_redirect(Redirect self, SseSerializer serializer);
 
   @protected
   void sse_encode_redirect_settings(

@@ -14,7 +14,8 @@ use flutter_rust_bridge::{frb, DartFnFuture};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::header::{HeaderMap, USER_AGENT};
 use reqwest::redirect::Policy;
-use reqwest::Certificate;
+use reqwest::{Certificate, Method, StatusCode, Url};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::Future;
 use std::net::SocketAddr;
@@ -102,21 +103,55 @@ pub enum RedirectSettings {
     UnlimitedRedirects,
 }
 
-tokio::task_local! {
-    /// The settings of the running request that replace those of its client.
-    static REQUEST_REDIRECTS: RedirectSettings;
+/// A redirect that was followed.
+#[derive(Clone, Debug)]
+pub struct Redirect {
+    /// The status code of the redirect response.
+    pub status_code: u16,
+    /// The method of the request to `location`.
+    pub method: String,
+    /// The absolute URL that the redirect leads to.
+    pub location: String,
 }
 
-impl RedirectSettings {
-    /// Returns the equivalent reqwest policy.
-    fn policy(self) -> Policy {
-        match self {
-            RedirectSettings::NoRedirect => Policy::none(),
-            RedirectSettings::LimitedRedirects(max_redirects) => {
-                Policy::limited(max_redirects as usize)
-            }
-            RedirectSettings::UnlimitedRedirects => Policy::limited(usize::MAX),
-        }
+/// How a running request follows redirects.
+struct RequestRedirects {
+    /// Replaces the settings of the client.
+    settings: Option<RedirectSettings>,
+    /// The method of the request, before any redirect.
+    method: Method,
+    /// The redirects followed so far.
+    followed: RefCell<Vec<Redirect>>,
+}
+
+tokio::task_local! {
+    /// The redirects of the running request, see `with_redirect_settings`.
+    static REQUEST_REDIRECTS: RequestRedirects;
+}
+
+impl RequestRedirects {
+    /// Records that a response with `status` redirects to `location`.
+    fn follow(&self, status: StatusCode, location: &Url) {
+        let mut followed = self.followed.borrow_mut();
+        let previous = followed.last().map(|redirect| redirect.method.as_str());
+        let previous = previous.unwrap_or(self.method.as_str());
+        let method = redirected_method(status, previous).to_string();
+        followed.push(Redirect {
+            status_code: status.as_u16(),
+            method,
+            location: location.to_string(),
+        });
+    }
+}
+
+/// Returns the method with which reqwest repeats a request with `method` that was answered
+/// with `status`.
+fn redirected_method(status: StatusCode, method: &str) -> &str {
+    match (status, method) {
+        (StatusCode::MOVED_PERMANENTLY | StatusCode::FOUND, "POST") => "GET",
+        (StatusCode::SEE_OTHER, "HEAD") => "HEAD",
+        (StatusCode::SEE_OTHER, _) => "GET",
+        _ => method,
     }
 }
 
@@ -124,24 +159,41 @@ impl RedirectSettings {
 /// override for a request.
 // reqwest has no redirect policy per request, but calls the policy within its future.
 fn redirect_policy(settings: Option<RedirectSettings>) -> Policy {
-    let client_policy = settings.map_or_else(Policy::default, RedirectSettings::policy);
-    Policy::custom(
-        move |attempt| match REQUEST_REDIRECTS.try_with(|settings| *settings) {
-            Ok(settings) => settings.policy().redirect(attempt),
-            Err(_) => client_policy.redirect(attempt),
-        },
-    )
+    let client_settings = settings.unwrap_or(RedirectSettings::LimitedRedirects(10));
+    Policy::custom(move |attempt| {
+        let settings = REQUEST_REDIRECTS.try_with(|request| request.settings);
+        let max_redirects = match settings.ok().flatten().unwrap_or(client_settings) {
+            RedirectSettings::NoRedirect => return attempt.stop(),
+            RedirectSettings::LimitedRedirects(max_redirects) => max_redirects as usize,
+            RedirectSettings::UnlimitedRedirects => usize::MAX,
+        };
+        // The first of the previous URLs is the one of the request.
+        if attempt.previous().len() > max_redirects {
+            return attempt.error("too many redirects");
+        }
+        let _ =
+            REQUEST_REDIRECTS.try_with(|request| request.follow(attempt.status(), attempt.url()));
+        attempt.follow()
+    })
 }
 
-/// Runs `request`, following redirects by `settings` or, if `None`, by those of its client.
+/// Runs `request` with `method`, following redirects by `settings` or, if `None`, by those
+/// of its client. Also returns the redirects that were followed.
 pub(crate) async fn with_redirect_settings<T>(
     settings: Option<RedirectSettings>,
+    method: Method,
     request: impl Future<Output = T>,
-) -> T {
-    match settings {
-        Some(settings) => REQUEST_REDIRECTS.scope(settings, request).await,
-        None => request.await,
-    }
+) -> (T, Vec<Redirect>) {
+    let redirects = RequestRedirects {
+        settings,
+        method,
+        followed: RefCell::default(),
+    };
+    let request = async {
+        let result = request.await;
+        (result, REQUEST_REDIRECTS.with(|r| r.followed.take()))
+    };
+    REQUEST_REDIRECTS.scope(redirects, request).await
 }
 
 /// The idle connections of a client that are kept for later requests.

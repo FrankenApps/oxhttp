@@ -395,6 +395,7 @@ They all extend the `HttpResponse` class, which contains the following propertie
 | `int? remotePort`                         | The port that belongs to `remoteIp`.                            |
 | `int? localPort`                          | The port of the connection on the device. Null over HTTP/3.     |
 | `String url`                              | The URL that sent this response, after following redirects.     |
+| `List<RedirectInfo> redirects`            | The redirects that were followed, in order.                     |
 | `HttpRequest request`                     | The HTTP request that this response is associated with.         |
 | `HttpVersion version`                     | The HTTP version of this response.                              |
 | `int statusCode`                          | The HTTP status code of this response.                          |
@@ -1034,6 +1035,9 @@ By default, up to 10 redirects (e.g. HTTP 302) are followed.
 
 Exceeding the maximum number of redirects will throw a `OxHttpRedirectException`.
 
+The followed redirects are available as `redirects` of the response and of this exception, each with its status code,
+method and URL.
+
 You can change the maximum number of redirects and whether to follow redirects:
 
 ```dart
@@ -1451,7 +1455,8 @@ The following exceptions can be thrown:
 | `OxHttpInterceptorException`        | Interceptor threw an exception.                                        |
 | `OxHttpUnknownException`            | Unknown error occurred.                                                |
 
-If the connection is lost after the request was sent, the server may already have processed it.
+If the connection is lost after it was established, `wasConnected` of the `OxHttpConnectionException` is true. The server
+may then already have processed the request.
 
 Creating a client with `OxHttpClient.create` or `createSync` (and the compatible clients) throws an
 `OxHttpClientCreationException` with the cause if the settings cannot be applied, e.g. an invalid
@@ -1532,6 +1537,18 @@ void main() async {
 ```
 
 Like `HttpClient`, it returns 4xx and 5xx responses instead of throwing.
+
+It also throws the exceptions that your code already handles. Each of them is the `OxHttpException` with the details as
+well, so you can catch either type:
+
+| Exception            | Thrown if                                                             |
+|----------------------|-----------------------------------------------------------------------|
+| `SocketException`    | There is no connection, or a timeout of `ClientSettings` expires.     |
+| `HandshakeException` | The certificate of the server is rejected.                            |
+| `RedirectException`  | There are too many redirects.                                         |
+| `HttpException`      | The connection is lost, or the request is aborted or fails otherwise. |
+
+Exceptions thrown by interceptors are not changed. `osError`, `address` and `port` of a `SocketException` are null.
 
 `HttpClientRequest.cookies` are sent instead of the cookies that the client stores
 (see `CookieSettings`), not in addition to them. `certificate` and `connectionInfo` of the
