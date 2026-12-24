@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -73,12 +74,28 @@ impl State {
 /// The connection a request arrived on.
 #[derive(Clone, Debug)]
 pub struct ConnInfo {
-    /// The client's address; requests sharing it share a connection.
+    /// The number of the connection, unique within this server.
+    // The address of the client is not: its HTTP/3 connections share a UDP socket.
+    pub id: u64,
+    /// The client's address.
     pub peer: SocketAddr,
     /// Whether the connection is encrypted.
     pub tls: bool,
     /// Notified to close the connection abruptly.
     pub close: Arc<Notify>,
+}
+
+impl ConnInfo {
+    /// Describes a new connection from `peer`.
+    pub fn new(peer: SocketAddr, tls: bool) -> Self {
+        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+        Self {
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            peer,
+            tls,
+            close: Arc::new(Notify::new()),
+        }
+    }
 }
 
 /// What the server observed of a `/stream` response.
@@ -366,7 +383,7 @@ pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: By
 
 /// Describes a request as JSON: method, path, raw and decoded query, headers
 /// in order (lowercase names, duplicates kept), body, HTTP version, whether
-/// it used TLS, and the client address identifying the connection.
+/// it used TLS, and the number of the connection.
 pub fn echo(conn: &ConnInfo, parts: &Parts, query: &[(String, String)], body: &[u8]) -> Value {
     json!({
         "method": parts.method.as_str(),
@@ -378,7 +395,7 @@ pub fn echo(conn: &ConnInfo, parts: &Parts, query: &[(String, String)], body: &[
         "bodyLength": body.len(),
         "version": format!("{:?}", parts.version),
         "tls": conn.tls,
-        "peer": conn.peer.to_string(),
+        "connection": conn.id,
     })
 }
 

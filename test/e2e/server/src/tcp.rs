@@ -13,7 +13,6 @@ use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpListener;
-use tokio::sync::Notify;
 use tokio_rustls::TlsAcceptor;
 
 use crate::routes::{self, Aborted, ConnInfo, ReplyBody, State};
@@ -32,11 +31,7 @@ pub async fn serve(listener: TcpListener, tls: Option<TlsAcceptor>, state: Arc<S
         let tls = tls.clone();
         let state = state.clone();
         tokio::spawn(async move {
-            let conn = ConnInfo {
-                peer,
-                tls: tls.is_some(),
-                close: Arc::new(Notify::new()),
-            };
+            let conn = ConnInfo::new(peer, tls.is_some());
             match tls {
                 None => serve_connection(stream, conn, state).await,
                 // A failed handshake is expected: some tests reject the certificate.

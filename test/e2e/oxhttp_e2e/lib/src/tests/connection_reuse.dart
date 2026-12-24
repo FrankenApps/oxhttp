@@ -9,13 +9,13 @@ void defineConnectionReuseTests(E2eContext e2e) {
       'Should reuse an idle connection over ${transport.label}',
       () async {
         final client = await e2e.client(transport);
-        final peers = <String>{};
+        final connections = <int>{};
         for (var i = 0; i < 3; i++) {
           final response = await client.get(e2e.url(transport, '/echo'));
-          peers.add(Echo.of(response).peer);
+          connections.add(Echo.of(response).connection);
           await Future<void>.delayed(const Duration(milliseconds: 300));
         }
-        expect(peers, hasLength(1));
+        expect(connections, hasLength(1));
       },
     );
   }

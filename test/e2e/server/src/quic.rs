@@ -5,7 +5,6 @@ use std::sync::Arc;
 use bytes::{Buf, Bytes, BytesMut};
 use h3::server::RequestStream;
 use http::{Request, Response};
-use tokio::sync::Notify;
 
 use crate::routes::{self, ConnInfo, ReplyBody, State};
 
@@ -23,11 +22,7 @@ pub async fn serve(endpoint: quinn::Endpoint, state: Arc<State>) {
                     return;
                 }
             };
-            let conn = ConnInfo {
-                peer: connection.remote_address(),
-                tls: true,
-                close: Arc::new(Notify::new()),
-            };
+            let conn = ConnInfo::new(connection.remote_address(), true);
             let close = conn.close.clone();
             let closed_connection = connection.clone();
             tokio::spawn(async move {

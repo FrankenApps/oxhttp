@@ -99,6 +99,7 @@
 - `OxHttpCompatibleClient`: the `ClientException` for too many redirects has the message "Redirect limit exceeded", like that of other clients of the `http` package.
 - `IoCompatibleClient`: fix redirects not being followed if an empty stream is added to a request with a `contentLength` of 0, as `IOClient` of the `http` package does.
 - Add `RetryInterceptor.exponentialDelay`, a delay with a random part that doubles with every retry, and `RetryInterceptor.maxRetryAfter` to wait as long as the server asks for with a `Retry-After` header (see "RetryInterceptor" in the README).
+- HTTP/3: fix a running download failing once another request is sent to the same server more than 90 seconds after the previous one started.
 
 ## 0.1.0
 
