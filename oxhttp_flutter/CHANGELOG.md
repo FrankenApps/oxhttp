@@ -103,6 +103,10 @@
 - `OxCompatibleWebSocketChannel.of` also accepts a connection that is still being established, e.g. by `OxHttpClient.connectWebSocket`.
 - Add `HttpExpectBody.webSocket` with `BaseHttpRequest.webSocketOptions`, and `HttpWebSocketResponse`, on which `connectWebSocket` is based. Exhaustive `switch`es over `HttpExpectBody` or `HttpResponse` need another case.
 - WebSockets: accept an `http://` or `https://` URL as `ClientSettings.baseUrl`, apply `TimeoutSettings.readTimeout` to the handshake, and show the handshake in DevTools.
+- Fix the `Host` header of a request being sent to another host after a redirect if the request sets it explicitly to the host of its URL.
+- Accept response headers that are folded over several lines, which failed the request.
+- `OxHttpCompatibleClient`: the `ClientException` for too many redirects has the message "Redirect limit exceeded", like that of other clients of the `http` package.
+- `IoCompatibleClient`: fix redirects not being followed if an empty stream is added to a request with a `contentLength` of 0, as `IOClient` of the `http` package does.
 
 ## 0.18.0
 

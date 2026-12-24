@@ -5,7 +5,7 @@ use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
 use hyper::ext::ReasonPhrase;
 use hyper_util::client::legacy::connect::HttpInfo;
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE, HOST};
 use reqwest::tls::TlsInfo;
 use reqwest::{Method, Response, StatusCode, Url, Version};
 use std::collections::HashMap;
@@ -692,6 +692,7 @@ pub(crate) async fn make_http_request_helper(
         if let Some(length) = file_length {
             request.headers_mut().insert(CONTENT_LENGTH, length.into());
         }
+        remove_default_host(&mut request);
         request
     };
 
@@ -783,6 +784,24 @@ pub(crate) async fn status_code_error(
 /// Converts a failure to open the file `path` of a request body.
 fn open_error(path: &str, error: io::Error) -> OxHttpError {
     OxHttpError::OxHttpFileError(format!("Failed to open file {path:?}: {error:?}"))
+}
+
+/// Removes the `Host` header of `request` if it is the one that hyper adds anyway.
+// reqwest would also send it to the target of a redirect, which can be another host.
+fn remove_default_host(request: &mut reqwest::Request) {
+    let url = request.url();
+    let host = url.host_str().unwrap_or_default();
+    let default = match url.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_string(),
+    };
+    if request
+        .headers()
+        .get(HOST)
+        .is_some_and(|host| host.as_bytes() == default.as_bytes())
+    {
+        request.headers_mut().remove(HOST);
+    }
 }
 
 /// Removes all values of the header `name` except the last one.
@@ -891,6 +910,21 @@ mod tests {
         assert_eq!(phrase(http11, 599, None), None);
         assert_eq!(phrase(Version::HTTP_2, 200, None), None);
         assert_eq!(phrase(Version::HTTP_3, 200, None), None);
+    }
+
+    #[test]
+    fn removes_only_the_default_host() {
+        let host = |url: &str, host: &str| {
+            let mut request = reqwest::Request::new(Method::GET, Url::parse(url).unwrap());
+            request.headers_mut().insert(HOST, host.parse().unwrap());
+            remove_default_host(&mut request);
+            request.headers().contains_key(HOST)
+        };
+        assert!(!host("http://example.com/path", "example.com"));
+        assert!(!host("https://example.com:443", "example.com"));
+        assert!(!host("http://[::1]:8080", "[::1]:8080"));
+        assert!(host("http://example.com", "example.com:80"));
+        assert!(host("http://127.0.0.1", "example.com"));
     }
 
     #[cfg(feature = "http3")]

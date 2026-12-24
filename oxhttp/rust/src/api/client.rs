@@ -355,7 +355,10 @@ fn create_client(
     });
     let client: reqwest::Client = {
         // For the certificate of the server in the responses.
-        let mut client = reqwest::Client::builder().tls_info(true);
+        let mut client = reqwest::Client::builder()
+            .tls_info(true)
+            // Clients have to accept them (RFC 9112, section 5.2).
+            .http1_allow_obsolete_multiline_headers_in_responses(true);
         if let Some(proxy_settings) = settings.proxy_settings {
             match proxy_settings {
                 ProxySettings::NoProxy => client = client.no_proxy(),
