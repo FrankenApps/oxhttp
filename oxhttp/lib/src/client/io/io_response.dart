@@ -31,11 +31,17 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   @override
   X509Certificate? get certificate => _response.certificate;
 
+  /// Whether the body is compressed, which is only possible if
+  /// [ClientSettings.decompress] is false or the encoding is not supported.
   @override
   HttpClientResponseCompressionState get compressionState =>
-      // reqwest decompresses gzip, brotli, deflate and zstd bodies itself and
-      // removes the content-encoding header, so the body is never compressed.
-      HttpClientResponseCompressionState.notCompressed;
+      // reqwest removes the header if it decompresses the body.
+      switch (_response.headerMap['content-encoding']?.toLowerCase()) {
+        null ||
+        '' ||
+        'identity' => HttpClientResponseCompressionState.notCompressed,
+        _ => HttpClientResponseCompressionState.compressed,
+      };
 
   /// The addresses of the connection, or null over HTTP/3, where they are not available.
   @override

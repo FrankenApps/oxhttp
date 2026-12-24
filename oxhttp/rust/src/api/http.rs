@@ -692,6 +692,8 @@ pub(crate) async fn make_http_request_helper(
         if let Some(length) = file_length {
             request.headers_mut().insert(CONTENT_LENGTH, length.into());
         }
+        // Last, so that they do not replace the content type of the body.
+        add_default_headers(request.headers_mut(), &client.default_headers);
         remove_default_host(&mut request);
         request
     };
@@ -735,6 +737,17 @@ pub(crate) async fn make_http_request_helper(
     }
 
     Ok(response)
+}
+
+/// Adds the values of all names in `defaults` that `headers` does not contain.
+pub(crate) fn add_default_headers(headers: &mut HeaderMap, defaults: &HeaderMap) {
+    for name in defaults.keys() {
+        if !headers.contains_key(name) {
+            for value in defaults.get_all(name) {
+                headers.append(name, value.clone());
+            }
+        }
+    }
 }
 
 /// Converts an error that occurred before the response, over HTTP/3 if `is_http3`.

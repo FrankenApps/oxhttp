@@ -7,6 +7,7 @@ import 'package:http_profile/http_profile.dart';
 import 'package:oxhttp/oxhttp.dart'
     show
         ClientSettings,
+        HttpHeaders,
         OxHttp,
         OxHttpClient,
         OxHttpConnectionException,
@@ -62,6 +63,26 @@ void main() {
   /// Returns the response body of [entry].
   String body(Map<String, dynamic> entry) =>
       utf8.decode(entry['responseBodyBytes'] as List<int>);
+
+  test('Should show the default headers of the client', () async {
+    final url = await serve((socket) async => socket.write('tent'));
+    await OxHttp.get(
+      url,
+      headers: const HttpHeaders.rawMap({'X-Both': 'request'}),
+      settings: const ClientSettings(
+        proxySettings: ProxySettings.noProxy(),
+        defaultHeaders: HttpHeaders.rawMap({
+          'x-both': 'default',
+          'x-default': 'default',
+        }),
+      ),
+    );
+    final request = (await entry(url))['requestData'] as Map<String, dynamic>;
+    expect(request['headers'], {
+      'X-Both': ['request'],
+      'x-default': ['default'],
+    });
+  });
 
   test('Should show a streamed response from its beginning', () async {
     final release = Completer<void>();

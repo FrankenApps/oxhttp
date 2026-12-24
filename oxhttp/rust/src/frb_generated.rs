@@ -2383,7 +2383,12 @@ impl SseDecode for crate::api::client::ClientSettings {
         let mut var_tlsSettings =
             <Option<crate::api::client::TlsSettings>>::sse_decode(deserializer);
         let mut var_dnsSettings = <Option<DnsSettings>>::sse_decode(deserializer);
+        let mut var_poolSettings =
+            <Option<crate::api::client::PoolSettings>>::sse_decode(deserializer);
         let mut var_userAgent = <Option<String>>::sse_decode(deserializer);
+        let mut var_defaultHeaders =
+            <Option<crate::api::http::HttpHeaders>>::sse_decode(deserializer);
+        let mut var_decompress = <bool>::sse_decode(deserializer);
         let mut var_loggerId = <Option<u32>>::sse_decode(deserializer);
         return crate::api::client::ClientSettings {
             cookie_settings: var_cookieSettings,
@@ -2394,7 +2399,10 @@ impl SseDecode for crate::api::client::ClientSettings {
             redirect_settings: var_redirectSettings,
             tls_settings: var_tlsSettings,
             dns_settings: var_dnsSettings,
+            pool_settings: var_poolSettings,
             user_agent: var_userAgent,
+            default_headers: var_defaultHeaders,
+            decompress: var_decompress,
             logger_id: var_loggerId,
         };
     }
@@ -3016,6 +3024,17 @@ impl SseDecode for Option<i64> {
     }
 }
 
+impl SseDecode for Option<crate::api::client::PoolSettings> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::client::PoolSettings>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::client::ProxySettings> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3308,6 +3327,18 @@ impl SseDecode for crate::api::web_socket::OxWebSocketOptions {
             close_timeout_ms: var_closeTimeoutMs,
             send_timeout_ms: var_sendTimeoutMs,
             ping_interval_ms: var_pingIntervalMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::client::PoolSettings {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_idleTimeout = <Option<chrono::Duration>>::sse_decode(deserializer);
+        let mut var_maxIdlePerHost = <Option<u32>>::sse_decode(deserializer);
+        return crate::api::client::PoolSettings {
+            idle_timeout: var_idleTimeout,
+            max_idle_per_host: var_maxIdlePerHost,
         };
     }
 }
@@ -3978,7 +4009,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::client::ClientSettings {
             self.redirect_settings.into_into_dart().into_dart(),
             self.tls_settings.into_into_dart().into_dart(),
             self.dns_settings.into_into_dart().into_dart(),
+            self.pool_settings.into_into_dart().into_dart(),
             self.user_agent.into_into_dart().into_dart(),
+            self.default_headers.into_into_dart().into_dart(),
+            self.decompress.into_into_dart().into_dart(),
             self.logger_id.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -4592,6 +4626,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::web_socket::OxWebSocketOption
     for crate::api::web_socket::OxWebSocketOptions
 {
     fn into_into_dart(self) -> crate::api::web_socket::OxWebSocketOptions {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::client::PoolSettings {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.idle_timeout.into_into_dart().into_dart(),
+            self.max_idle_per_host.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::client::PoolSettings
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::client::PoolSettings>
+    for crate::api::client::PoolSettings
+{
+    fn into_into_dart(self) -> crate::api::client::PoolSettings {
         self
     }
 }
@@ -5241,7 +5296,10 @@ impl SseEncode for crate::api::client::ClientSettings {
         );
         <Option<crate::api::client::TlsSettings>>::sse_encode(self.tls_settings, serializer);
         <Option<DnsSettings>>::sse_encode(self.dns_settings, serializer);
+        <Option<crate::api::client::PoolSettings>>::sse_encode(self.pool_settings, serializer);
         <Option<String>>::sse_encode(self.user_agent, serializer);
+        <Option<crate::api::http::HttpHeaders>>::sse_encode(self.default_headers, serializer);
+        <bool>::sse_encode(self.decompress, serializer);
         <Option<u32>>::sse_encode(self.logger_id, serializer);
     }
 }
@@ -5794,6 +5852,16 @@ impl SseEncode for Option<i64> {
     }
 }
 
+impl SseEncode for Option<crate::api::client::PoolSettings> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::client::PoolSettings>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::client::ProxySettings> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6038,6 +6106,14 @@ impl SseEncode for crate::api::web_socket::OxWebSocketOptions {
         <u32>::sse_encode(self.close_timeout_ms, serializer);
         <u32>::sse_encode(self.send_timeout_ms, serializer);
         <Option<u32>>::sse_encode(self.ping_interval_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::client::PoolSettings {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<chrono::Duration>>::sse_encode(self.idle_timeout, serializer);
+        <Option<u32>>::sse_encode(self.max_idle_per_host, serializer);
     }
 }
 

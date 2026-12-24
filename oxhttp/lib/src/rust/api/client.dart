@@ -116,8 +116,17 @@ class ClientSettings {
   /// Custom DNS resolution.
   final DnsSettings? dnsSettings;
 
+  /// The connections kept for later requests.
+  final PoolSettings? poolSettings;
+
   /// The `User-Agent` header sent with every request.
   final String? userAgent;
+
+  /// Headers sent with every request that does not have its own value for them.
+  final HttpHeaders? defaultHeaders;
+
+  /// Whether compressed bodies are requested and decompressed.
+  final bool decompress;
 
   /// The logger (see `register_logger`) that receives the records of this client.
   final int? loggerId;
@@ -131,7 +140,10 @@ class ClientSettings {
     this.redirectSettings,
     this.tlsSettings,
     this.dnsSettings,
+    this.poolSettings,
     this.userAgent,
+    this.defaultHeaders,
+    required this.decompress,
     this.loggerId,
   });
 
@@ -149,7 +161,10 @@ class ClientSettings {
       redirectSettings.hashCode ^
       tlsSettings.hashCode ^
       dnsSettings.hashCode ^
+      poolSettings.hashCode ^
       userAgent.hashCode ^
+      defaultHeaders.hashCode ^
+      decompress.hashCode ^
       loggerId.hashCode;
 
   @override
@@ -165,7 +180,10 @@ class ClientSettings {
           redirectSettings == other.redirectSettings &&
           tlsSettings == other.tlsSettings &&
           dnsSettings == other.dnsSettings &&
+          poolSettings == other.poolSettings &&
           userAgent == other.userAgent &&
+          defaultHeaders == other.defaultHeaders &&
+          decompress == other.decompress &&
           loggerId == other.loggerId;
 }
 
@@ -219,6 +237,28 @@ class CustomProxy {
           url == other.url &&
           condition == other.condition &&
           noProxy == other.noProxy;
+}
+
+/// The idle connections of a client that are kept for later requests.
+class PoolSettings {
+  /// How long an idle connection is kept; `None` means without a limit.
+  final Duration? idleTimeout;
+
+  /// The number of idle connections kept per host; `None` means without a limit.
+  final int? maxIdlePerHost;
+
+  const PoolSettings({this.idleTimeout, this.maxIdlePerHost});
+
+  @override
+  int get hashCode => idleTimeout.hashCode ^ maxIdlePerHost.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PoolSettings &&
+          runtimeType == other.runtimeType &&
+          idleTimeout == other.idleTimeout &&
+          maxIdlePerHost == other.maxIdlePerHost;
 }
 
 /// Selects the requests a proxy is used for by their URL scheme.

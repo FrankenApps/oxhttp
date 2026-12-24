@@ -26,6 +26,8 @@ const _keepRedirectSettings = _KeepRedirectSettings();
 const _keepTlsSettings = _KeepTlsSettings();
 const _keepDnsSettings = _KeepDnsSettings();
 const _keepTimeoutSettings = _KeepTimeoutSettings();
+const _keepPoolSettings = _KeepPoolSettings();
+const _keepDefaultHeaders = HttpHeaders.list([('__oxhttp_keep__', '')]);
 const _keepUserAgent = '__oxhttp_keep__';
 
 /// The type of the [ClientSettings.copyWith] sentinel for cookie settings.
@@ -58,6 +60,11 @@ class _KeepDnsSettings extends StaticDnsSettings {
 /// The type of the [ClientSettings.copyWith] sentinel for timeout settings.
 class _KeepTimeoutSettings extends TimeoutSettings {
   const _KeepTimeoutSettings();
+}
+
+/// The type of the [ClientSettings.copyWith] sentinel for pool settings.
+class _KeepPoolSettings extends PoolSettings {
+  const _KeepPoolSettings();
 }
 
 /// The configuration of a client.
@@ -94,6 +101,27 @@ class ClientSettings {
   /// DNS settings and resolver overrides.
   final DnsSettings? dnsSettings;
 
+  /// Which idle connections are kept for later requests.
+  /// By default, all of them for 90 seconds.
+  final PoolSettings? poolSettings;
+
+  /// Headers sent with every request, e.g. `Accept-Language` or an API key.
+  ///
+  /// A header of the request replaces the default values with the same name. So do the
+  /// content type of a JSON, form or multipart body, and [userAgent].
+  ///
+  /// The headers are sent to every server that the client is used for. As with the
+  /// headers of a request, only credentials such as `Authorization` are removed if a
+  /// redirect leads to another host. Interceptors do not see them.
+  final HttpHeaders? defaultHeaders;
+
+  /// Whether to request compressed responses (gzip, brotli, zstd, deflate) and to
+  /// decompress their bodies, which removes the `Content-Encoding` header.
+  ///
+  /// If false, no `Accept-Encoding` header is sent unless the request has one, and
+  /// bodies are returned as the server sends them.
+  final bool decompress;
+
   /// A convenient way to set the User-Agent header.
   /// By default, there is no User-Agent header.
   final String? userAgent;
@@ -121,6 +149,9 @@ class ClientSettings {
     this.redirectSettings,
     this.tlsSettings,
     this.dnsSettings,
+    this.poolSettings,
+    this.defaultHeaders,
+    this.decompress = true,
     this.userAgent,
     this.logger,
   });
@@ -137,6 +168,9 @@ class ClientSettings {
     RedirectSettings? redirectSettings = _keepRedirectSettings,
     TlsSettings? tlsSettings = _keepTlsSettings,
     DnsSettings? dnsSettings = _keepDnsSettings,
+    PoolSettings? poolSettings = _keepPoolSettings,
+    HttpHeaders? defaultHeaders = _keepDefaultHeaders,
+    bool? decompress,
     String? userAgent = _keepUserAgent,
     Logger? logger,
   }) {
@@ -162,12 +196,41 @@ class ClientSettings {
       dnsSettings: identical(dnsSettings, _keepDnsSettings)
           ? this.dnsSettings
           : dnsSettings,
+      poolSettings: identical(poolSettings, _keepPoolSettings)
+          ? this.poolSettings
+          : poolSettings,
+      defaultHeaders: identical(defaultHeaders, _keepDefaultHeaders)
+          ? this.defaultHeaders
+          : defaultHeaders,
+      decompress: decompress ?? this.decompress,
       userAgent: identical(userAgent, _keepUserAgent)
           ? this.userAgent
           : userAgent,
       logger: logger ?? this.logger,
     );
   }
+}
+
+/// Which idle connections a client keeps for later requests to the same server.
+///
+/// It does not limit the number of simultaneous requests or connections, and has no
+/// effect on HTTP/3, whose connections are closed after 30 seconds without traffic.
+class PoolSettings {
+  /// How long an idle connection is kept. [Duration.zero] closes every connection
+  /// after its request, null keeps it until the server closes it.
+  final Duration? idleTimeout;
+
+  /// The number of idle connections kept per host, or null for no limit. 0 closes
+  /// every connection after its request.
+  ///
+  /// Numbers above 0 have no effect on HTTP/2, which uses a single connection per host.
+  final int? maxIdlePerHost;
+
+  /// Creates pool settings; by default, every idle connection is kept for 90 seconds.
+  const PoolSettings({
+    this.idleTimeout = const Duration(seconds: 90),
+    this.maxIdlePerHost,
+  }) : assert(maxIdlePerHost == null || maxIdlePerHost >= 0);
 }
 
 /// Cookie settings for the client.
@@ -597,6 +660,9 @@ extension ClientSettingsExt on ClientSettings {
       redirectSettings: redirectSettings?.toRustType(),
       tlsSettings: tlsSettings?._toRustType(),
       dnsSettings: dnsSettings?._toRustType(),
+      poolSettings: poolSettings?._toRustType(),
+      defaultHeaders: defaultHeaders?.toRustType(),
+      decompress: decompress,
       userAgent: userAgent,
       loggerId: switch (logger) {
         final logger? => loggerId(logger),
@@ -677,6 +743,17 @@ extension on TimeoutSettings {
       readTimeout: readTimeout,
       keepAliveTimeout: keepAliveTimeout,
       keepAlivePing: keepAlivePing,
+    );
+  }
+}
+
+/// Conversion to the Rust type.
+extension on PoolSettings {
+  /// Returns the Rust type.
+  rust_client.PoolSettings _toRustType() {
+    return rust_client.PoolSettings(
+      idleTimeout: idleTimeout,
+      maxIdlePerHost: maxIdlePerHost,
     );
   }
 }

@@ -10,6 +10,9 @@ void main() {
     redirectSettings: RedirectSettings.limited(5),
     tlsSettings: const TlsSettings(rootCertSource: RootCertSource.none),
     dnsSettings: DnsSettings.static(fallback: '127.0.0.1'),
+    poolSettings: const PoolSettings(maxIdlePerHost: 1),
+    defaultHeaders: const HttpHeaders.rawMap({'x-default': '1'}),
+    decompress: false,
     userAgent: 'agent',
   );
 
@@ -22,6 +25,9 @@ void main() {
     expect(copy.redirectSettings, same(custom.redirectSettings));
     expect(copy.tlsSettings, same(custom.tlsSettings));
     expect(copy.dnsSettings, same(custom.dnsSettings));
+    expect(copy.poolSettings, same(custom.poolSettings));
+    expect(copy.defaultHeaders, same(custom.defaultHeaders));
+    expect(copy.decompress, custom.decompress);
     expect(copy.userAgent, custom.userAgent);
   });
 
@@ -32,6 +38,8 @@ void main() {
     const redirects = RedirectSettings.none();
     const tls = TlsSettings();
     const dns = DnsSettings.static();
+    const pool = PoolSettings();
+    const headers = HttpHeaders.empty;
     final copy = custom.copyWith(
       cookieSettings: cookies,
       timeoutSettings: timeouts,
@@ -39,6 +47,9 @@ void main() {
       redirectSettings: redirects,
       tlsSettings: tls,
       dnsSettings: dns,
+      poolSettings: pool,
+      defaultHeaders: headers,
+      decompress: true,
     );
     expect(copy.cookieSettings, same(cookies));
     expect(copy.timeoutSettings, same(timeouts));
@@ -46,6 +57,9 @@ void main() {
     expect(copy.redirectSettings, same(redirects));
     expect(copy.tlsSettings, same(tls));
     expect(copy.dnsSettings, same(dns));
+    expect(copy.poolSettings, same(pool));
+    expect(copy.defaultHeaders, same(headers));
+    expect(copy.decompress, isTrue);
   });
 
   test('Should throw on an invalid number of redirects', () {
@@ -63,6 +77,8 @@ void main() {
       redirectSettings: null,
       tlsSettings: null,
       dnsSettings: null,
+      poolSettings: null,
+      defaultHeaders: null,
       userAgent: null,
     );
     expect(copy.baseUrl, isNull);
@@ -72,6 +88,8 @@ void main() {
     expect(copy.redirectSettings, isNull);
     expect(copy.tlsSettings, isNull);
     expect(copy.dnsSettings, isNull);
+    expect(copy.poolSettings, isNull);
+    expect(copy.defaultHeaders, isNull);
     expect(copy.userAgent, isNull);
   });
 }

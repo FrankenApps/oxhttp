@@ -18,8 +18,8 @@ use crate::{
     api::client::{std_duration, ClientSettings, RequestClient},
     api::error::OxHttpError,
     api::http::{
-        request_error, response_head, run_cancellable, status_code_error, HttpResponse,
-        OxHttpRequest,
+        add_default_headers, request_error, response_head, run_cancellable, status_code_error,
+        HttpResponse, OxHttpRequest,
     },
     api::native_buffer::{self, NativeBuffer},
     frb_generated::{RustAutoOpaque, StreamSink},
@@ -384,10 +384,12 @@ async fn connect(
     let mut url = parse_url(&request)?;
     let ws_scheme = url.scheme().to_owned();
     options.validate()?;
-    let headers = match request.headers {
+    let mut headers = match request.headers {
         Some(headers) => headers.to_header_map()?,
         None => header::HeaderMap::new(),
     };
+    let client = RequestClient::for_web_socket(settings, parent.as_ref())?;
+    add_default_headers(&mut headers, &client.default_headers);
     if headers.keys().any(is_handshake_header) {
         return Err(error(
             OxWebSocketErrorKind::Configuration,
@@ -395,7 +397,6 @@ async fn connect(
         )
         .into());
     }
-    let client = RequestClient::for_web_socket(settings, parent.as_ref())?;
     let read_timeout = match request.read_timeout {
         Some(timeout) => Some(std_duration(timeout)?),
         None => client.read_timeout,

@@ -1,7 +1,7 @@
 //! Client configuration and construction of the underlying `reqwest::Client`.
 use crate::api::cookie::StoredCookie;
 use crate::api::error::OxHttpError;
-use crate::api::http::HttpVersionPref;
+use crate::api::http::{HttpHeaders, HttpVersionPref};
 use crate::utils::blocking::ConnectInTask;
 use crate::utils::cookie_jar::CookieJar;
 use crate::utils::logger;
@@ -11,6 +11,7 @@ use chrono::Duration;
 use flutter_rust_bridge::for_generated::anyhow;
 use flutter_rust_bridge::{frb, DartFnFuture};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
+use reqwest::header::{HeaderMap, USER_AGENT};
 use reqwest::redirect::Policy;
 use reqwest::Certificate;
 use std::collections::HashMap;
@@ -38,8 +39,14 @@ pub struct ClientSettings {
     pub tls_settings: Option<TlsSettings>,
     /// Custom DNS resolution.
     pub dns_settings: Option<DnsSettings>,
+    /// The connections kept for later requests.
+    pub pool_settings: Option<PoolSettings>,
     /// The `User-Agent` header sent with every request.
     pub user_agent: Option<String>,
+    /// Headers sent with every request that does not have its own value for them.
+    pub default_headers: Option<HttpHeaders>,
+    /// Whether compressed bodies are requested and decompressed.
+    pub decompress: bool,
     /// The logger (see `register_logger`) that receives the records of this client.
     pub logger_id: Option<u32>,
 }
@@ -131,6 +138,14 @@ pub(crate) async fn with_redirect_settings<T>(
         Some(settings) => REQUEST_REDIRECTS.scope(settings, request).await,
         None => request.await,
     }
+}
+
+/// The idle connections of a client that are kept for later requests.
+pub struct PoolSettings {
+    /// How long an idle connection is kept; `None` means without a limit.
+    pub idle_timeout: Option<Duration>,
+    /// The number of idle connections kept per host; `None` means without a limit.
+    pub max_idle_per_host: Option<u32>,
 }
 
 /// Timeouts of a client. `None` means no timeout.
@@ -257,7 +272,10 @@ impl Default for ClientSettings {
             redirect_settings: None,
             tls_settings: None,
             dns_settings: None,
+            pool_settings: None,
             user_agent: None,
+            default_headers: None,
+            decompress: true,
             logger_id: None,
         }
     }
@@ -272,6 +290,9 @@ pub struct RequestClient {
     pub(crate) http_version_pref: HttpVersionPref,
     /// Whether a 4xx or 5xx status code is returned as an error.
     pub(crate) throw_on_status_code: bool,
+    /// The headers of requests without their own value for them.
+    // Not those of reqwest, which keeps only one value per name.
+    pub(crate) default_headers: HeaderMap,
     /// The read timeout of requests without their own.
     pub(crate) read_timeout: Option<std::time::Duration>,
     /// Whether the platform verifies certificates, which can block, see `utils::blocking`.
@@ -349,6 +370,7 @@ fn create_client(
 ) -> Result<RequestClient, OxHttpError> {
     let mut cookie_jar = shared_jar;
     let mut read_timeout = None;
+    let mut default_headers = HeaderMap::new();
     let uses_platform_verifier = settings.tls_settings.as_ref().is_some_and(|tls_settings| {
         tls_settings.verify_certificates
             && matches!(tls_settings.root_cert_source, RootCertSource::Platform)
@@ -543,7 +565,27 @@ fn create_client(
             }
         }
 
+        let is_http3 = matches!(settings.http_version_pref, HttpVersionPref::Http3);
+        if let (false, Some(pool_settings)) = (is_http3, settings.pool_settings) {
+            let idle_timeout = pool_settings.idle_timeout.map(std_duration).transpose()?;
+            client = client.pool_idle_timeout(idle_timeout);
+            if idle_timeout.is_some_and(|timeout| timeout.is_zero()) {
+                // hyper would not reuse the connections, but keep them open.
+                client = client.pool_max_idle_per_host(0);
+            } else if let Some(max_idle) = pool_settings.max_idle_per_host {
+                client = client.pool_max_idle_per_host(max_idle as usize);
+            }
+        }
+
+        if !settings.decompress {
+            client = client.no_gzip().no_brotli().no_zstd().no_deflate();
+        }
+
+        if let Some(headers) = settings.default_headers {
+            default_headers = headers.to_header_map()?;
+        }
         if let Some(user_agent) = settings.user_agent {
+            default_headers.remove(USER_AGENT);
             client = client.user_agent(user_agent);
         }
 
@@ -556,6 +598,7 @@ fn create_client(
         client,
         http_version_pref: settings.http_version_pref,
         throw_on_status_code: settings.throw_on_status_code,
+        default_headers,
         read_timeout,
         uses_platform_verifier,
         cancel_token: CancellationToken::new(),

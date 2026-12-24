@@ -76,6 +76,7 @@ serve the same routes. `server/src/routes.rs` has the full list:
   connection, which shows whether requests shared one.
 - `/delay?ms=N`, `/status?code=N`, `/response-headers?name=value...`
 - `/cookies?set=<Set-Cookie>...&redirect=<path>`
+- `/gzip`: the text `compressed`, compressed with gzip.
 - `/stream?id=X&chunks=N&interval_ms=M` and `/stream-stats?id=X`: a slow response.
   The server records whether the client aborted it, so cancellation is checked
   on the server, not only in the client.
