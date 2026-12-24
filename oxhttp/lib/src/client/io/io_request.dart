@@ -37,6 +37,9 @@ class OxHttpIoRequest implements HttpClientRequest {
   /// Completes with the response once its head arrives.
   final _responseCompleter = Completer<HttpClientResponse>();
 
+  /// The response of [_responseCompleter], once it arrived.
+  HttpClientResponse? _response;
+
   /// Completed by [abort] to cancel the request.
   final _abort = Completer<void>();
 
@@ -84,7 +87,7 @@ class OxHttpIoRequest implements HttpClientRequest {
     // a stream is added throws.
     response
         .then((value) {
-          _responseCompleter.complete(OxHttpIoResponse(value));
+          _responseCompleter.complete(_response = OxHttpIoResponse(value));
           _completeFlush();
         })
         .catchError((error, stackTrace) {
@@ -222,9 +225,10 @@ class OxHttpIoRequest implements HttpClientRequest {
     return done;
   }
 
-  /// Not supported; throws an [UnimplementedError].
+  /// The addresses of the connection. Null before the response arrives, and over HTTP/3,
+  /// where they are not available.
   @override
-  HttpConnectionInfo? get connectionInfo => throw UnimplementedError();
+  HttpConnectionInfo? get connectionInfo => _response?.connectionInfo;
 
   /// The cookies to send. If there are any, those stored by the client are not sent.
   /// Must be changed before the first write.

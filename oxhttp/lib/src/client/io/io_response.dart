@@ -37,9 +37,17 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
       // removes the content-encoding header, so the body is never compressed.
       HttpClientResponseCompressionState.notCompressed;
 
-  /// Not supported; throws an [UnimplementedError].
+  /// The addresses of the connection, or null over HTTP/3, where they are not available.
   @override
-  HttpConnectionInfo? get connectionInfo => throw UnimplementedError();
+  HttpConnectionInfo? get connectionInfo => switch (_response) {
+    HttpStreamResponse(
+      :final remoteIp?,
+      :final remotePort?,
+      :final localPort?,
+    ) =>
+      _ConnectionInfo(InternetAddress(remoteIp), remotePort, localPort),
+    _ => null,
+  };
 
   /// The cookies set by the response, without those that cannot be parsed.
   @override
@@ -107,4 +115,18 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   /// Always empty: the redirects are not passed from Rust.
   @override
   List<RedirectInfo> get redirects => [];
+}
+
+/// The addresses of the connection that a response was received on.
+class _ConnectionInfo implements HttpConnectionInfo {
+  @override
+  final InternetAddress remoteAddress;
+
+  @override
+  final int remotePort;
+
+  @override
+  final int localPort;
+
+  const _ConnectionInfo(this.remoteAddress, this.remotePort, this.localPort);
 }

@@ -11,11 +11,18 @@ import 'package:oxhttp/src/util/x509_certificate.dart';
 
 /// A response; the subtype depends on the expected body of the request.
 sealed class HttpResponse {
-  /// The remote IP address of the server
+  /// The IP address of the server, or of the proxy if one is used.
   ///
-  /// Based on empirical evidence, it seems that this null when
-  /// HTTP/3 is used.
+  /// Null over HTTP/3, where it is not available.
   final String? remoteIp;
+
+  /// The port that belongs to [remoteIp].
+  final int? remotePort;
+
+  /// The port of the connection on this device.
+  ///
+  /// Null over HTTP/3, where it is not available.
+  final int? localPort;
 
   /// The HTTP request that this response is associated with.
   final HttpRequest request;
@@ -64,6 +71,8 @@ sealed class HttpResponse {
     required this.version,
     required this.statusCode,
     required this.headers,
+    this.remotePort,
+    this.localPort,
     this.reasonPhrase,
     this.certificate,
     this._url,
@@ -82,6 +91,8 @@ class HttpTextResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.remotePort,
+    super.localPort,
     super.reasonPhrase,
     super.certificate,
     super.url,
@@ -109,6 +120,8 @@ class HttpBytesResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.remotePort,
+    super.localPort,
     super.reasonPhrase,
     super.certificate,
     super.url,
@@ -133,6 +146,8 @@ class HttpStreamResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.remotePort,
+    super.localPort,
     super.reasonPhrase,
     super.certificate,
     super.url,
@@ -157,6 +172,8 @@ class HttpFileResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.remotePort,
+    super.localPort,
     super.reasonPhrase,
     super.certificate,
     super.url,
@@ -188,6 +205,8 @@ HttpResponse parseHttpResponse(
     rust.HttpResponseBody_Text text => HttpTextResponse(
       url: response.url,
       remoteIp: response.remoteIp,
+      remotePort: response.remotePort,
+      localPort: response.localPort,
       request: request,
       version: parseHttpVersion(response.version),
       statusCode: response.statusCode,
@@ -199,6 +218,8 @@ HttpResponse parseHttpResponse(
     rust.HttpResponseBody_Bytes bytes => HttpBytesResponse(
       url: response.url,
       remoteIp: response.remoteIp,
+      remotePort: response.remotePort,
+      localPort: response.localPort,
       request: request,
       version: parseHttpVersion(response.version),
       statusCode: response.statusCode,
@@ -210,6 +231,8 @@ HttpResponse parseHttpResponse(
     rust.HttpResponseBody_Stream _ => HttpStreamResponse(
       url: response.url,
       remoteIp: response.remoteIp,
+      remotePort: response.remotePort,
+      localPort: response.localPort,
       request: request,
       version: parseHttpVersion(response.version),
       statusCode: response.statusCode,
@@ -230,6 +253,8 @@ HttpFileResponse parseFileResponse(
 ) => HttpFileResponse(
   url: response.url,
   remoteIp: response.remoteIp,
+  remotePort: response.remotePort,
+  localPort: response.localPort,
   request: request,
   version: parseHttpVersion(response.version),
   statusCode: response.statusCode,

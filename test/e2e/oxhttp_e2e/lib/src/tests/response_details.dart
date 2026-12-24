@@ -6,8 +6,8 @@ import 'package:oxhttp/oxhttp.dart';
 
 import 'package:oxhttp_e2e/src/context.dart';
 
-/// The reason phrase and the server certificate of responses, and the cookies of the
-/// `dart:io` adapter, over every transport.
+/// The reason phrase, server certificate and connection of responses, and the cookies of
+/// the `dart:io` adapter, over every transport.
 void defineResponseDetailTests(E2eContext e2e) {
   for (final transport in Transport.values) {
     e2e.group('Response details over ${transport.label}', () {
@@ -33,6 +33,21 @@ void defineResponseDetailTests(E2eContext e2e) {
         expect(certificate.issuer, isNot(certificate.subject));
         expect(certificate.startValidity.isBefore(now), isTrue);
         expect(certificate.endValidity.isAfter(now), isTrue);
+      });
+
+      e2e.test('Should return the addresses of the connection', () async {
+        final client = await e2e.client(transport);
+        final response = await client.get(e2e.url(transport, '/echo'));
+        if (transport == Transport.http3) {
+          expect(response.remoteIp, isNull);
+          expect(response.remotePort, isNull);
+          expect(response.localPort, isNull);
+          return;
+        }
+        expect(response.remoteIp, e2e.server.host);
+        expect(response.remotePort, e2e.port(transport));
+        // The server may see another port, behind the NAT of an emulator.
+        expect(response.localPort, isPositive);
       });
 
       e2e.test('Should exchange cookies with the dart:io adapter', () async {
