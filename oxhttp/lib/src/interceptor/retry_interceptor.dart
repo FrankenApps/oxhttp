@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io' show HttpDate;
+import 'dart:math';
 
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
@@ -50,6 +52,13 @@ class RetryInterceptor extends Interceptor {
   /// The callback used by [beforeRetry].
   final BeforeRetry? beforeRetryFunc;
 
+  /// The longest wait a server may ask for with a `Retry-After` header.
+  ///
+  /// If set, a retry waits as long as the server asks for, or for [getDelay] if that is
+  /// longer. If the server asks for more than this, the request is not retried and ends
+  /// with the response or exception at hand. If null, the header is ignored.
+  final Duration? maxRetryAfter;
+
   /// Creates an interceptor that retries once, without delay, unless configured
   /// otherwise.
   ///
@@ -61,9 +70,31 @@ class RetryInterceptor extends Interceptor {
     RetryCondition? shouldRetry,
     RetryDelay? delay,
     BeforeRetry? beforeRetry,
+    this.maxRetryAfter,
   }) : shouldRetryFunc = shouldRetry ?? _defaultRetryCondition,
        delayFunc = delay ?? _defaultDelay,
        beforeRetryFunc = beforeRetry;
+
+  /// Returns a delay that starts at [initial] and doubles with every retry up to [max].
+  ///
+  /// The actual delay is random, between half of this value and the full value, so that
+  /// many clients do not retry at the same time after a failure of the server.
+  static RetryDelay exponentialDelay({
+    Duration initial = const Duration(milliseconds: 500),
+    Duration max = const Duration(seconds: 30),
+  }) {
+    final random = Random();
+    return (attempt) {
+      var delay = initial;
+      for (var i = 0; i < attempt && delay < max; i++) {
+        delay *= 2;
+      }
+      if (delay > max) {
+        delay = max;
+      }
+      return delay * (0.5 + random.nextDouble() / 2);
+    };
+  }
 
   /// Passes the request on unchanged.
   @override
@@ -139,8 +170,9 @@ class RetryInterceptor extends Interceptor {
   }
 
   /// Retries up to [maxRetries] times with the original abort trigger, as long as
-  /// [shouldRetry] accepts the result. Then resolves with the last response or throws
-  /// the last exception; continues unchanged if there was no retry.
+  /// [shouldRetry] accepts the result and the server does not ask for a longer wait than
+  /// [maxRetryAfter]. Then resolves with the last response or throws the last exception;
+  /// continues unchanged if there was no retry.
   Future<InterceptorResult<T>> _retry<T>(
     HttpResponse? response,
     OxHttpException? exception,
@@ -156,7 +188,23 @@ class RetryInterceptor extends Interceptor {
     final aborted = abortTrigger?.then((_) => true, onError: (_) => true);
 
     for (var i = 0; i < maxRetries; i++) {
-      final delay = getDelay(i);
+      var delay = getDelay(i);
+      if (maxRetryAfter case final maxRetryAfter?) {
+        final retryAfter = _retryAfter(response, exception);
+        if (retryAfter > maxRetryAfter) {
+          request.settings?.logger?.info(
+            'Not retrying ${request.method.value} ${request.url}: '
+            'the server asks to wait for $retryAfter',
+          );
+          if (i == 0) {
+            return Interceptor.next();
+          }
+          break;
+        }
+        if (retryAfter > delay) {
+          delay = retryAfter;
+        }
+      }
       if (delay != Duration.zero && await _waitUnlessAborted(delay, aborted)) {
         throw OxHttpCancelException(request);
       }
@@ -200,6 +248,56 @@ class RetryInterceptor extends Interceptor {
       return Interceptor.resolve(response);
     }
     Error.throwWithStackTrace(exception!, stackTrace!);
+  }
+}
+
+/// Returns how long the server asks to wait with a `Retry-After` header, or zero without
+/// a valid one.
+Duration _retryAfter(HttpResponse? response, OxHttpException? exception) {
+  final headers = switch (exception) {
+    OxHttpStatusCodeException e => e.headers,
+    _ => response?.headers ?? const [],
+  };
+  final value = _headerValue(headers, 'retry-after');
+  if (value == null) {
+    return Duration.zero;
+  }
+
+  if (RegExp(r'^\d+$').hasMatch(value)) {
+    // Larger values would overflow a [Duration].
+    const maxSeconds = 1 << 32;
+    return Duration(
+      seconds: min(int.tryParse(value) ?? maxSeconds, maxSeconds),
+    );
+  }
+
+  final date = _tryParseDate(value);
+  if (date == null) {
+    return Duration.zero;
+  }
+  // The clocks of the server and of this device may differ.
+  final now =
+      _tryParseDate(_headerValue(headers, 'date') ?? '') ?? DateTime.now();
+  final wait = date.difference(now);
+  return wait.isNegative ? Duration.zero : wait;
+}
+
+/// Returns the first value of the header with the lowercase [name].
+String? _headerValue(List<(String, String)> headers, String name) {
+  for (final (key, value) in headers) {
+    if (key.toLowerCase() == name) {
+      return value.trim();
+    }
+  }
+  return null;
+}
+
+/// Parses an HTTP date; returns null if it is invalid.
+DateTime? _tryParseDate(String value) {
+  try {
+    return HttpDate.parse(value);
+  } on Exception {
+    return null;
   }
 }
 
