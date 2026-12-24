@@ -161,11 +161,11 @@ mod tests {
     use std::net::TcpListener;
     use std::time::{Duration, Instant};
 
-    use rustls::pki_types::pem::PemObject;
-    use rustls::pki_types::PrivateKeyDer;
-
     use crate::api::client::{RootCertSource, TlsSettings};
     use crate::api::http::HttpVersionPref;
+    #[cfg(feature = "http3")]
+    use crate::utils::test_server::quic_server;
+    use crate::utils::test_server::server_config;
     use crate::utils::tls::{config_with_verifier, crypto_provider};
 
     /// How long [`SlowVerifier`] blocks.
@@ -235,21 +235,6 @@ mod tests {
             .no_proxy()
             .tls_backend_preconfigured(config.unwrap())
             .connector_layer(ConnectInTask { logger_id: None })
-    }
-
-    /// Returns the configuration of a server with the certificate of the WebSocket fixtures.
-    fn server_config() -> rustls::ServerConfig {
-        let certificate = include_bytes!("../../../test/fixtures/websocket/server.pem");
-        let key = include_bytes!("../../../test/fixtures/websocket/server.key");
-        rustls::ServerConfig::builder_with_provider(crypto_provider())
-            .with_safe_default_protocol_versions()
-            .unwrap()
-            .with_no_client_auth()
-            .with_single_cert(
-                vec![CertificateDer::from_pem_slice(certificate).unwrap()],
-                PrivateKeyDer::from_pem_slice(key).unwrap(),
-            )
-            .unwrap()
     }
 
     /// Starts a server that answers one HTTP/1.1 request per connection and returns its URL.
@@ -323,12 +308,7 @@ mod tests {
     #[cfg(feature = "http3")]
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn times_out_during_a_check_over_http3() {
-        let mut config = server_config();
-        config.alpn_protocols = vec![b"h3".to_vec()];
-        let config = quinn::crypto::rustls::QuicServerConfig::try_from(config).unwrap();
-        let config = quinn::ServerConfig::with_crypto(Arc::new(config));
-        let server = quinn::Endpoint::server(config, "127.0.0.1:0".parse().unwrap()).unwrap();
-        let url = format!("https://{}", server.local_addr().unwrap());
+        let (server, url) = quic_server();
         tokio::spawn(async move {
             while let Some(connection) = server.accept().await {
                 tokio::spawn(connection.into_future());

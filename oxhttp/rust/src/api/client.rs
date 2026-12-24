@@ -313,6 +313,12 @@ impl RequestClient {
     }
 }
 
+/// The number of bytes a server may send on an HTTP/3 stream ahead of what was read.
+// It limits the speed of a download to the window per round trip. The default of quinn,
+// 1.25 MB, allows 100 Mbit/s with 100 ms.
+#[cfg(feature = "http3")]
+const HTTP3_STREAM_WINDOW: u64 = 8 * 1024 * 1024;
+
 /// Builds the reqwest client and its cookie jar from `settings`.
 fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
     let mut cookie_jar = None;
@@ -464,7 +470,9 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             HttpVersionPref::Http10 | HttpVersionPref::Http11 => client.http1_only(),
             HttpVersionPref::Http2 => client.http2_prior_knowledge(),
             #[cfg(feature = "http3")]
-            HttpVersionPref::Http3 => client.http3_prior_knowledge(),
+            HttpVersionPref::Http3 => client
+                .http3_prior_knowledge()
+                .http3_stream_receive_window(HTTP3_STREAM_WINDOW),
             #[cfg(not(feature = "http3"))]
             HttpVersionPref::Http3 => {
                 return Err(OxHttpError::OxHttpUnknownError(
@@ -607,4 +615,52 @@ pub fn create_dynamic_resolver_sync(
     DnsSettings::DynamicDns(DynamicDnsSettings {
         resolver: Arc::new(resolver),
     })
+}
+
+#[cfg(all(test, feature = "http3"))]
+mod tests {
+    use super::*;
+    use crate::utils::test_server::quic_server;
+    use std::time::Duration;
+
+    #[tokio::test]
+    async fn lets_http3_servers_send_a_full_window_ahead() {
+        let (server, url) = quic_server();
+        let client = RequestClient::new(ClientSettings {
+            http_version_pref: HttpVersionPref::Http3,
+            tls_settings: Some(TlsSettings {
+                root_cert_source: RootCertSource::None,
+                trusted_root_certificates: vec![],
+                verify_certificates: false,
+                certificate_pins: vec![],
+                client_certificate: None,
+                min_tls_version: None,
+                max_tls_version: None,
+                sni: true,
+            }),
+            ..ClientSettings::default()
+        })
+        .unwrap();
+        let request = client.client.get(&url).version(reqwest::Version::HTTP_3);
+        let mut request = Box::pin(request.send());
+
+        // From then on the request is not polled, so that nothing reads the stream.
+        let (_connection, mut stream) = tokio::select! {
+            response = &mut request => panic!("{response:?}"),
+            accepted = async {
+                let connection = server.accept().await.unwrap().await.unwrap();
+                let (stream, _) = connection.accept_bi().await.unwrap();
+                (connection, stream)
+            } => accepted,
+        };
+        let mut sent = 0;
+        let chunk = [0; 64 * 1024];
+        // Loops until the window is full.
+        while let Ok(length) =
+            tokio::time::timeout(Duration::from_secs(1), stream.write(&chunk)).await
+        {
+            sent += length.unwrap() as u64;
+        }
+        assert_eq!(sent, HTTP3_STREAM_WINDOW);
+    }
 }
