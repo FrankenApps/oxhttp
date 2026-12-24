@@ -72,9 +72,8 @@ host and the plain HTTP port, and fetch the rest from there. All transports
 serve the same routes. `server/src/routes.rs` has the full list:
 
 - `/echo`: the request as JSON, including the method, the raw and decoded query,
-  the headers in order, the body, the HTTP version, TLS, and the client address.
-  Requests that share a connection report the same client address, which the
-  multiplexing tests use.
+  the headers in order, the body, the HTTP version, TLS, and the number of the
+  connection, which shows whether requests shared one.
 - `/delay?ms=N`, `/status?code=N`, `/response-headers?name=value...`
 - `/cookies?set=<Set-Cookie>...&redirect=<path>`
 - `/stream?id=X&chunks=N&interval_ms=M` and `/stream-stats?id=X`: a slow response.

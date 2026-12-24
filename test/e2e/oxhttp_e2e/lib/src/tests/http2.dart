@@ -60,7 +60,10 @@ void defineHttp2Tests(E2eContext e2e) {
               query: {'ms': '300'},
             ),
         ]);
-        expect(responses.map(Echo.of).map((e) => e.peer).toSet(), hasLength(4));
+        expect(
+          responses.map(Echo.of).map((e) => e.connection).toSet(),
+          hasLength(4),
+        );
       },
     );
 

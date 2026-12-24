@@ -503,6 +503,9 @@ fn create_client(
             #[cfg(feature = "http3")]
             HttpVersionPref::Http3 => client
                 .http3_prior_knowledge()
+                // It would abort the running responses of a connection opened longer ago,
+                // once there is another request. QUIC closes idle connections itself.
+                .pool_idle_timeout(None)
                 .http3_stream_receive_window(HTTP3_STREAM_WINDOW),
             #[cfg(not(feature = "http3"))]
             HttpVersionPref::Http3 => {

@@ -25,7 +25,7 @@ void defineMultiplexingTests(E2eContext e2e, Transport transport) {
       ]);
       final echos = responses.map(Echo.of).toList();
       expect(echos.map((e) => e.version).toSet(), {transport.serverVersion});
-      expect(echos.map((e) => e.peer).toSet(), {first.peer});
+      expect(echos.map((e) => e.connection).toSet(), {first.connection});
     },
   );
 
@@ -33,7 +33,7 @@ void defineMultiplexingTests(E2eContext e2e, Transport transport) {
     final client = await e2e.client(transport);
     final first = Echo.of(await client.get(e2e.url(transport, '/echo')));
     final second = Echo.of(await client.get(e2e.url(transport, '/echo')));
-    expect(second.peer, first.peer);
+    expect(second.connection, first.connection);
   });
 
   e2e.test('Should send a large request body', () async {

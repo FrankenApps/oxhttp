@@ -197,8 +197,8 @@ class Echo {
   /// Whether the request arrived over TLS.
   final bool tls;
 
-  /// The client address; requests sharing it shared a connection.
-  final String peer;
+  /// The number of the connection; requests with the same one shared it.
+  final int connection;
 
   /// Parses the JSON body of [response] and checks that the server saw the
   /// same HTTP version as the client.
@@ -223,7 +223,7 @@ class Echo {
       bodyLength = json['bodyLength'] as int,
       version = json['version'] as String,
       tls = json['tls'] as bool,
-      peer = json['peer'] as String;
+      connection = json['connection'] as int;
 
   /// Converts a JSON list of `[key, value]` lists to records.
   static List<(String, String)> _pairs(Object? json) => [
