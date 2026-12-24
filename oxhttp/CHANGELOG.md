@@ -102,6 +102,7 @@
 - HTTP/3: fix a running download failing once another request is sent to the same server more than 90 seconds after the previous one started.
 - Add `ClientSettings.defaultHeaders` to send headers with every request, `ClientSettings.poolSettings` to limit how long and how many idle connections are kept, and `ClientSettings.decompress` to receive compressed bodies as they are sent (see "Client Settings" in the README).
 - `IoCompatibleClient`: `autoUncompress` and `idleTimeout` return the values of `ClientSettings.decompress` and `PoolSettings.idleTimeout`; `idleTimeout` was the keep-alive timeout before. `HttpClientResponse.compressionState` is `compressed` if the body was not decompressed.
+- Add `ProxySettings.system()` to use the proxy configured in the settings of the operating system on Android, iOS and macOS (see "Proxy" in the README).
 
 ## 0.1.0
 

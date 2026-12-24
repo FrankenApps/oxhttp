@@ -14,6 +14,7 @@ import 'package:oxhttp_e2e/src/tests/http2.dart';
 import 'package:oxhttp_e2e/src/tests/http3.dart';
 import 'package:oxhttp_e2e/src/tests/multipart.dart';
 import 'package:oxhttp_e2e/src/tests/progress.dart';
+import 'package:oxhttp_e2e/src/tests/proxy.dart';
 import 'package:oxhttp_e2e/src/tests/query.dart';
 import 'package:oxhttp_e2e/src/tests/redirects.dart';
 import 'package:oxhttp_e2e/src/tests/response_details.dart';
@@ -23,12 +24,14 @@ import 'package:oxhttp_e2e/src/tests/websocket.dart';
 /// Declares all end-to-end tests with [harness].
 ///
 /// Initializes oxhttp and calls [locateServer] once before the tests; it must
-/// return a running server reachable from this process.
+/// return a running server reachable from this process. [isSystemProxy] tells that the
+/// plain HTTP port of the server is set as the proxy of the operating system.
 void defineE2eTests(
   TestHarness harness,
-  Future<E2eServer> Function() locateServer,
-) {
-  final e2e = E2eContext(harness, locateServer);
+  Future<E2eServer> Function() locateServer, {
+  bool isSystemProxy = false,
+}) {
+  final e2e = E2eContext(harness, locateServer, isSystemProxy: isSystemProxy);
   harness.setUpAll(() async {
     await OxHttp.init();
     await e2e.locateServer();
@@ -37,6 +40,7 @@ void defineE2eTests(
   defineHeaderTests(e2e);
   defineQueryTests(e2e);
   defineRedirectTests(e2e);
+  defineProxyTests(e2e);
   defineMultipartTests(e2e);
   defineFileTransferTests(e2e);
   defineProgressTests(e2e);

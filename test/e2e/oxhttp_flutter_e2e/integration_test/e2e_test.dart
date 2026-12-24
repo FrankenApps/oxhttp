@@ -15,6 +15,9 @@ const _host = String.fromEnvironment('OXHTTP_E2E_HOST');
 /// The plain HTTP port of the test server.
 const _port = int.fromEnvironment('OXHTTP_E2E_HTTP_PORT', defaultValue: 8080);
 
+/// Whether the server is the proxy in the settings of the device.
+const _isSystemProxy = bool.fromEnvironment('OXHTTP_E2E_SYSTEM_PROXY');
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -33,6 +36,7 @@ void main() {
       addTearDown: addTearDown,
     ),
     () => E2eServer.fetch(host, _port),
+    isSystemProxy: _isSystemProxy,
   );
 }
 

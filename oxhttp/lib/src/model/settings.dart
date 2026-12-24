@@ -86,8 +86,9 @@ class ClientSettings {
 
   /// Proxy settings.
   /// By default, the proxies in the environment variables `HTTP_PROXY`,
-  /// `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are used. Proxies configured in
-  /// the settings of the operating system are not detected.
+  /// `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are used. Use
+  /// [ProxySettings.system] for those in the settings of the operating system.
+  /// [HttpVersionPref.http3] does not support proxies and ignores them.
   final ProxySettings? proxySettings;
 
   /// Redirect settings.
@@ -280,6 +281,18 @@ sealed class ProxySettings {
   /// Disables all proxies, including those of the environment variables.
   const factory ProxySettings.noProxy() = NoProxy._;
 
+  /// Uses the proxy configured in the settings of the operating system, e.g. of the
+  /// current Wi-Fi network. Changed settings apply to new connections.
+  ///
+  /// - Android: requires the `oxhttp_flutter` package. Creating the client fails
+  ///   without it.
+  /// - iOS and macOS: a proxy that is configured automatically with a script (PAC) is
+  ///   not supported; requests are sent directly then.
+  /// - Windows and Linux: uses the environment variables, as by default.
+  ///
+  /// Does not support proxies that require authentication.
+  const factory ProxySettings.system() = SystemProxy._;
+
   /// Use a single proxy for all requests.
   /// Example: `ProxySettings.proxy('http://localhost:8080')`
   ///
@@ -303,6 +316,11 @@ sealed class ProxySettings {
 /// Disables all proxies, including those of the environment variables.
 class NoProxy extends ProxySettings {
   const NoProxy._();
+}
+
+/// Uses the proxy configured in the settings of the operating system.
+class SystemProxy extends ProxySettings {
+  const SystemProxy._();
 }
 
 /// A single proxy, also usable as an entry of [ProxySettings.list].
@@ -689,6 +707,7 @@ extension on ProxySettings {
   rust_client.ProxySettings _toRustType() {
     return switch (this) {
       NoProxy() => const rust_client.ProxySettings.noProxy(),
+      SystemProxy() => const rust_client.ProxySettings.system(),
       CustomProxy proxy => rust_client.ProxySettings.customProxyList([
         proxy._toRustType(),
       ]),

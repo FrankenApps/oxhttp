@@ -56,12 +56,13 @@ extension ProxySettingsPatterns on ProxySettings {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ProxySettings_NoProxy value)?  noProxy,TResult Function( ProxySettings_CustomProxyList value)?  customProxyList,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ProxySettings_NoProxy value)?  noProxy,TResult Function( ProxySettings_CustomProxyList value)?  customProxyList,TResult Function( ProxySettings_System value)?  system,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case ProxySettings_NoProxy() when noProxy != null:
 return noProxy(_that);case ProxySettings_CustomProxyList() when customProxyList != null:
-return customProxyList(_that);case _:
+return customProxyList(_that);case ProxySettings_System() when system != null:
+return system(_that);case _:
   return orElse();
 
 }
@@ -79,12 +80,13 @@ return customProxyList(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ProxySettings_NoProxy value)  noProxy,required TResult Function( ProxySettings_CustomProxyList value)  customProxyList,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ProxySettings_NoProxy value)  noProxy,required TResult Function( ProxySettings_CustomProxyList value)  customProxyList,required TResult Function( ProxySettings_System value)  system,}){
 final _that = this;
 switch (_that) {
 case ProxySettings_NoProxy():
 return noProxy(_that);case ProxySettings_CustomProxyList():
-return customProxyList(_that);}
+return customProxyList(_that);case ProxySettings_System():
+return system(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -98,12 +100,13 @@ return customProxyList(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ProxySettings_NoProxy value)?  noProxy,TResult? Function( ProxySettings_CustomProxyList value)?  customProxyList,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ProxySettings_NoProxy value)?  noProxy,TResult? Function( ProxySettings_CustomProxyList value)?  customProxyList,TResult? Function( ProxySettings_System value)?  system,}){
 final _that = this;
 switch (_that) {
 case ProxySettings_NoProxy() when noProxy != null:
 return noProxy(_that);case ProxySettings_CustomProxyList() when customProxyList != null:
-return customProxyList(_that);case _:
+return customProxyList(_that);case ProxySettings_System() when system != null:
+return system(_that);case _:
   return null;
 
 }
@@ -120,11 +123,12 @@ return customProxyList(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  noProxy,TResult Function( List<CustomProxy> field0)?  customProxyList,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  noProxy,TResult Function( List<CustomProxy> field0)?  customProxyList,TResult Function()?  system,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ProxySettings_NoProxy() when noProxy != null:
 return noProxy();case ProxySettings_CustomProxyList() when customProxyList != null:
-return customProxyList(_that.field0);case _:
+return customProxyList(_that.field0);case ProxySettings_System() when system != null:
+return system();case _:
   return orElse();
 
 }
@@ -142,11 +146,12 @@ return customProxyList(_that.field0);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  noProxy,required TResult Function( List<CustomProxy> field0)  customProxyList,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  noProxy,required TResult Function( List<CustomProxy> field0)  customProxyList,required TResult Function()  system,}) {final _that = this;
 switch (_that) {
 case ProxySettings_NoProxy():
 return noProxy();case ProxySettings_CustomProxyList():
-return customProxyList(_that.field0);}
+return customProxyList(_that.field0);case ProxySettings_System():
+return system();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -160,11 +165,12 @@ return customProxyList(_that.field0);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  noProxy,TResult? Function( List<CustomProxy> field0)?  customProxyList,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  noProxy,TResult? Function( List<CustomProxy> field0)?  customProxyList,TResult? Function()?  system,}) {final _that = this;
 switch (_that) {
 case ProxySettings_NoProxy() when noProxy != null:
 return noProxy();case ProxySettings_CustomProxyList() when customProxyList != null:
-return customProxyList(_that.field0);case _:
+return customProxyList(_that.field0);case ProxySettings_System() when system != null:
+return system();case _:
   return null;
 
 }
@@ -277,6 +283,38 @@ as List<CustomProxy>,
 
 
 }
+
+/// @nodoc
+
+
+class ProxySettings_System extends ProxySettings {
+  const ProxySettings_System(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ProxySettings_System);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'ProxySettings.system()';
+}
+
+
+}
+
+
+
 
 /// @nodoc
 mixin _$RedirectSettings {

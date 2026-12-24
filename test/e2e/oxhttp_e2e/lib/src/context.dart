@@ -67,10 +67,13 @@ class E2eContext {
   /// Locates or starts the server; called once before all tests.
   final Future<E2eServer> Function() _locate;
 
+  /// Whether the server is the proxy in the settings of the operating system.
+  final bool isSystemProxy;
+
   E2eServer? _server;
 
   /// Creates a context that obtains the server from [_locate].
-  E2eContext(this.harness, this._locate);
+  E2eContext(this.harness, this._locate, {this.isSystemProxy = false});
 
   /// The server; only available inside tests.
   E2eServer get server =>

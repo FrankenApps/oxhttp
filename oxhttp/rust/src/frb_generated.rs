@@ -3369,6 +3369,9 @@ impl SseDecode for crate::api::client::ProxySettings {
                     <Vec<crate::api::client::CustomProxy>>::sse_decode(deserializer);
                 return crate::api::client::ProxySettings::CustomProxyList(var_field0);
             }
+            2 => {
+                return crate::api::client::ProxySettings::System;
+            }
             _ => {
                 unimplemented!("");
             }
@@ -4680,6 +4683,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::client::ProxySettings {
             crate::api::client::ProxySettings::CustomProxyList(field0) => {
                 [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
+            crate::api::client::ProxySettings::System => [2.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -6144,6 +6148,9 @@ impl SseEncode for crate::api::client::ProxySettings {
             crate::api::client::ProxySettings::CustomProxyList(field0) => {
                 <i32>::sse_encode(1, serializer);
                 <Vec<crate::api::client::CustomProxy>>::sse_encode(field0, serializer);
+            }
+            crate::api::client::ProxySettings::System => {
+                <i32>::sse_encode(2, serializer);
             }
             _ => {
                 unimplemented!("");

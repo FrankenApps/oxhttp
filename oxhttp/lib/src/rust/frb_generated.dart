@@ -3229,6 +3229,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         return ProxySettings_CustomProxyList(
           dco_decode_list_custom_proxy(raw[1]),
         );
+      case 2:
+        return ProxySettings_System();
       default:
         throw Exception("unreachable");
     }
@@ -5212,6 +5214,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 1:
         var var_field0 = sse_decode_list_custom_proxy(deserializer);
         return ProxySettings_CustomProxyList(var_field0);
+      case 2:
+        return ProxySettings_System();
       default:
         throw UnimplementedError('');
     }
@@ -7253,6 +7257,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case ProxySettings_CustomProxyList(field0: final field0):
         sse_encode_i_32(1, serializer);
         sse_encode_list_custom_proxy(field0, serializer);
+      case ProxySettings_System():
+        sse_encode_i_32(2, serializer);
     }
   }
 

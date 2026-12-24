@@ -98,6 +98,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   Client work runs in `logger::scope` (a tokio task-local holding `ClientSettings::logger_id`);
   records outside any scope (spawned connection tasks) go to every logger. `tracing` events of
   h2/h3/quinn arrive through `tracing`'s `log` feature.
+- `utils/system_proxy.rs`: `system_proxy`, which looks up the proxy of the operating system for every connection, on
+  Android with `java.net.ProxySelector` through JNI, on iOS and macOS with CFNetwork.
 - `utils/tls.rs`: certificate verifiers that reqwest does not offer. `pinned_config` and `platform_config` build the
   whole rustls configuration for `TlsSettings::certificate_pins` and `RootCertSource::Platform`, because reqwest
   ignores its own TLS options with a preconfigured one: new TLS settings must be added in both places.

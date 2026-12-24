@@ -283,6 +283,10 @@ sealed class ProxySettings with _$ProxySettings {
   /// Uses the given proxies instead of those of the environment variables.
   const factory ProxySettings.customProxyList(List<CustomProxy> field0) =
       ProxySettings_CustomProxyList;
+
+  /// Uses the proxies configured in the settings of the operating system. On Windows and
+  /// Linux, those of the environment variables.
+  const factory ProxySettings.system() = ProxySettings_System;
 }
 
 @freezed

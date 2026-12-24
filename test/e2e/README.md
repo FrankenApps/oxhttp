@@ -85,6 +85,10 @@ serve the same routes. `server/src/routes.rs` has the full list:
   `close:<code>:<reason>` to make the server close the connection, or `hang` to make it stop
   reading and sending.
 
+The plain HTTP port also works as an HTTP proxy: requests to other hosts are answered as if they were for the server,
+and `CONNECT` opens a tunnel to its TLS port. `run_mobile.sh` sets it as the system proxy of an Android emulator during
+the tests, and restores the previous proxy afterwards.
+
 ## Writing tests
 
 The suite in `oxhttp_e2e/lib/src/tests/` imports neither `package:test` nor

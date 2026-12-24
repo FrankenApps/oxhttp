@@ -1246,6 +1246,7 @@ dependencies = [
  "chrono",
  "cookie",
  "cookie_store",
+ "core-foundation",
  "flutter_rust_bridge",
  "futures-util",
  "h2",

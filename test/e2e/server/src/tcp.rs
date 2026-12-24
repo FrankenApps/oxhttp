@@ -5,14 +5,14 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use futures_util::stream;
-use http::{Request, Response};
+use http::{Method, Request, Response};
 use http_body_util::{combinators::BoxBody, BodyExt, Full, StreamBody};
 use hyper::body::{Frame, Incoming};
 use hyper::service::service_fn;
 use hyper_util::rt::{TokioExecutor, TokioIo};
 use hyper_util::server::conn::auto;
-use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::TcpListener;
+use tokio::io::{copy_bidirectional, AsyncRead, AsyncWrite};
+use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::TlsAcceptor;
 
 use crate::routes::{self, Aborted, ConnInfo, ReplyBody, State};
@@ -74,6 +74,9 @@ async fn respond(
     conn: ConnInfo,
     state: Arc<State>,
 ) -> Response<BoxBody<Bytes, Aborted>> {
+    if request.method() == Method::CONNECT {
+        return open_tunnel(request, &state);
+    }
     if request.uri().path() == "/ws" {
         return websocket::accept(request, conn).map(infallible);
     }
@@ -107,6 +110,31 @@ async fn respond(
         response.headers_mut().append(name, value);
     }
     response
+}
+
+/// Answers a `CONNECT` request with a tunnel to the TLS port of this server, or to its plain
+/// port if the request asks for that one, whatever the host.
+fn open_tunnel(
+    request: Request<Incoming>,
+    state: &Arc<State>,
+) -> Response<BoxBody<Bytes, Aborted>> {
+    let port = match request.uri().port_u16() {
+        Some(port) if port == state.ports.http => port,
+        _ => state.ports.https,
+    };
+    let state = state.clone();
+    tokio::spawn(async move {
+        let result = async {
+            let client = hyper::upgrade::on(request).await?;
+            let mut server = TcpStream::connect(("127.0.0.1", port)).await?;
+            copy_bidirectional(&mut TokioIo::new(client), &mut server).await?;
+            Ok::<_, Box<dyn std::error::Error + Send + Sync>>(())
+        };
+        if let (Err(e), true) = (result.await, state.verbose) {
+            eprintln!("A tunnel ended with an error: {e:?}");
+        }
+    });
+    Response::new(infallible(Full::default()))
 }
 
 /// Boxes a `body` that cannot fail.
