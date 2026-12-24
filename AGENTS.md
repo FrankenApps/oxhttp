@@ -78,6 +78,9 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `api/init.rs`: frb init (installs the Dart log bridge, backtraces) and, on Android, the JNI entry points
   `init_android` / `deinit_android` called by `OxHttpFlutterPlugin.kt` to initialize
   `ndk_context` and `rustls-platform-verifier` exactly once per process.
+- `utils/blocking.rs`: keeps the platform's certificate check, which blocks its thread, from delaying timeouts,
+  cancellation and other requests. TCP connections are opened in a task of their own (`ConnectInTask`), HTTP/3
+  requests are dropped on another thread (`drop_in_background`).
 - `utils/connection_error.rs`: recognizes failed and lost connections by the error types of hyper, h2 and
   h3, whose versions must therefore match those of reqwest.
 - `utils/cookie_jar.rs`: `CookieJar`, a `cookie_store::CookieStore` (the store behind reqwest's
@@ -93,9 +96,9 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   Client work runs in `logger::scope` (a tokio task-local holding `ClientSettings::logger_id`);
   records outside any scope (spawned connection tasks) go to every logger. `tracing` events of
   h2/h3/quinn arrive through `tracing`'s `log` feature.
-- `utils/tls.rs`: certificate verifiers that reqwest does not offer. `pinned_config` builds the whole rustls
-  configuration for `TlsSettings::certificate_pins`, because reqwest ignores its own TLS options with a
-  preconfigured one: new TLS settings must be added in both places.
+- `utils/tls.rs`: certificate verifiers that reqwest does not offer. `pinned_config` and `platform_config` build the
+  whole rustls configuration for `TlsSettings::certificate_pins` and `RootCertSource::Platform`, because reqwest
+  ignores its own TLS options with a preconfigured one: new TLS settings must be added in both places.
 - `utils/response_body.rs`: replaces the body of a response with one that observes the read timeout, or that must be
   as long as announced (HTTP/3). The read timeout of reqwest is not used, because it also limits uploads and a request
   cannot replace it. Also joins the chunks of a streamed response that have already arrived (`join_ready_chunks`).

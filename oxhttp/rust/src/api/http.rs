@@ -22,6 +22,7 @@ use crate::api::progress::TransferProgress;
 use crate::api::response_stream::ResponseStreamMonitor;
 use crate::api::{error, stream};
 use crate::frb_generated::{RustAutoOpaque, StreamSink, FLUTTER_RUST_BRIDGE_HANDLER};
+use crate::utils::blocking::drop_in_background;
 use crate::utils::connection_error::{cause, is_connection_lost, is_http3_connect_error};
 use crate::utils::file_body::{file_body, file_part};
 use crate::utils::logger;
@@ -662,14 +663,17 @@ pub(crate) async fn make_http_request_helper(
     let is_head = request.method() == Method::HEAD;
     // The timeout must not end a long upload.
     let head_timeout = read_timeout.filter(|_| is_sent_at_once(&request));
-    let response = with_redirect_settings(redirect_settings, client.client.execute(request));
+    let is_http3 = matches!(client.http_version_pref, HttpVersionPref::Http3);
+    let response = drop_in_background(
+        with_redirect_settings(redirect_settings, client.client.execute(request)),
+        is_http3 && client.uses_platform_verifier,
+    );
     let response = match head_timeout {
         Some(timeout) => tokio::time::timeout(timeout, response)
             .await
             .map_err(|_| OxHttpError::OxHttpTimeoutError)?,
         None => response.await,
     };
-    let is_http3 = matches!(client.http_version_pref, HttpVersionPref::Http3);
     let response = response.map_err(|e| {
         log::debug!("Request failed: {e:?}");
         if is_redirect_error(&e) {

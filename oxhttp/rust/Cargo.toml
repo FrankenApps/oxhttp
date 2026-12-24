@@ -35,7 +35,10 @@ tracing = { version = "0.1.44", default-features = false, features = [
 ] }
 webpki-root-certs = "1.0"
 tokio = { version = "1.52", features = ["fs", "io-util", "macros", "rt", "sync", "time"] }
-tokio-util = "0.7.18"
+tokio-util = { version = "0.7.18", features = ["rt"] }
+# Same versions as reqwest's, for the layers of its connector.
+tower-layer = "0.3"
+tower-service = "0.3"
 # Same version as reqwest's: a preconfigured `rustls::ClientConfig` must be its type.
 rustls = { version = "0.23.40", default-features = false, features = ["aws_lc_rs", "std"] }
 # The platform verifier of reqwest, and the crypto library of rustls for certificate pins.
@@ -52,6 +55,10 @@ cookie_store = "0.22"
 # Same version as url's.
 idna = "1"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+[dev-dependencies]
+# Same version as reqwest's, for a QUIC server.
+quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.22"
