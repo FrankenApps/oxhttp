@@ -1472,30 +1472,24 @@ fn wire__crate__api__web_socket__web_socket_connect_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_client =
+                <Option<RustAutoOpaqueMoi<RequestClient>>>::sse_decode(&mut deserializer);
             let api_settings = <crate::api::client::ClientSettings>::sse_decode(&mut deserializer);
-            let api_url = <String>::sse_decode(&mut deserializer);
-            let api_headers = <Vec<(String, String)>>::sse_decode(&mut deserializer);
-            let api_protocols = <Vec<String>>::sse_decode(&mut deserializer);
-            let api_max_message_size = <u32>::sse_decode(&mut deserializer);
-            let api_close_timeout_ms = <u32>::sse_decode(&mut deserializer);
-            let api_send_timeout_ms = <u32>::sse_decode(&mut deserializer);
-            let api_ping_interval_ms = <Option<u32>>::sse_decode(&mut deserializer);
-            let api_isolate =
-                <Option<RustAutoOpaqueMoi<IsolateHandle>>>::sse_decode(&mut deserializer);
+            let api_request = <crate::api::http::OxHttpRequest>::sse_decode(&mut deserializer);
+            let api_options =
+                <crate::api::web_socket::OxWebSocketOptions>::sse_decode(&mut deserializer);
+            let api_cancel_token =
+                <Option<RustAutoOpaqueMoi<CancellationToken>>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
-                transform_result_sse::<_, crate::api::web_socket::OxWebSocketError>(
+                transform_result_sse::<_, crate::api::web_socket::OxWebSocketConnectError>(
                     (move || async move {
                         let output_ok = crate::api::web_socket::web_socket_connect(
+                            api_client,
                             api_settings,
-                            api_url,
-                            api_headers,
-                            api_protocols,
-                            api_max_message_size,
-                            api_close_timeout_ms,
-                            api_send_timeout_ms,
-                            api_ping_interval_ms,
-                            api_isolate,
+                            api_request,
+                            api_options,
+                            api_cancel_token,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -3208,6 +3202,18 @@ impl SseDecode for crate::api::http::OxHttpRequest {
     }
 }
 
+impl SseDecode for crate::api::web_socket::OxWebSocketConnectError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_error = <crate::api::web_socket::OxWebSocketError>::sse_decode(deserializer);
+        let mut var_requestError = <crate::api::error::OxHttpError>::sse_decode(deserializer);
+        return crate::api::web_socket::OxWebSocketConnectError {
+            error: var_error,
+            request_error: var_requestError,
+        };
+    }
+}
+
 impl SseDecode for crate::api::web_socket::OxWebSocketError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3288,6 +3294,24 @@ impl SseDecode for crate::api::web_socket::OxWebSocketMessage {
     }
 }
 
+impl SseDecode for crate::api::web_socket::OxWebSocketOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_protocols = <Vec<String>>::sse_decode(deserializer);
+        let mut var_maxMessageSize = <u32>::sse_decode(deserializer);
+        let mut var_closeTimeoutMs = <u32>::sse_decode(deserializer);
+        let mut var_sendTimeoutMs = <u32>::sse_decode(deserializer);
+        let mut var_pingIntervalMs = <Option<u32>>::sse_decode(deserializer);
+        return crate::api::web_socket::OxWebSocketOptions {
+            protocols: var_protocols,
+            max_message_size: var_maxMessageSize,
+            close_timeout_ms: var_closeTimeoutMs,
+            send_timeout_ms: var_sendTimeoutMs,
+            ping_interval_ms: var_pingIntervalMs,
+        };
+    }
+}
+
 impl SseDecode for crate::api::client::ProxyCondition {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3335,6 +3359,15 @@ impl SseDecode for (NativeBuffer, i64) {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_field0 = <NativeBuffer>::sse_decode(deserializer);
         let mut var_field1 = <i64>::sse_decode(deserializer);
+        return (var_field0, var_field1);
+    }
+}
+
+impl SseDecode for (OxWebSocketHandle, crate::api::http::HttpResponse) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field0 = <OxWebSocketHandle>::sse_decode(deserializer);
+        let mut var_field1 = <crate::api::http::HttpResponse>::sse_decode(deserializer);
         return (var_field0, var_field1);
     }
 }
@@ -4411,6 +4444,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::http::OxHttpRequest>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::web_socket::OxWebSocketConnectError {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.error.into_into_dart().into_dart(),
+            self.request_error.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::web_socket::OxWebSocketConnectError
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::web_socket::OxWebSocketConnectError>
+    for crate::api::web_socket::OxWebSocketConnectError
+{
+    fn into_into_dart(self) -> crate::api::web_socket::OxWebSocketConnectError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::web_socket::OxWebSocketError {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4514,6 +4568,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::web_socket::OxWebSocketMessag
     for crate::api::web_socket::OxWebSocketMessage
 {
     fn into_into_dart(self) -> crate::api::web_socket::OxWebSocketMessage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::web_socket::OxWebSocketOptions {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.protocols.into_into_dart().into_dart(),
+            self.max_message_size.into_into_dart().into_dart(),
+            self.close_timeout_ms.into_into_dart().into_dart(),
+            self.send_timeout_ms.into_into_dart().into_dart(),
+            self.ping_interval_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::web_socket::OxWebSocketOptions
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::web_socket::OxWebSocketOptions>
+    for crate::api::web_socket::OxWebSocketOptions
+{
+    fn into_into_dart(self) -> crate::api::web_socket::OxWebSocketOptions {
         self
     }
 }
@@ -5872,6 +5950,14 @@ impl SseEncode for crate::api::http::OxHttpRequest {
     }
 }
 
+impl SseEncode for crate::api::web_socket::OxWebSocketConnectError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::web_socket::OxWebSocketError>::sse_encode(self.error, serializer);
+        <crate::api::error::OxHttpError>::sse_encode(self.request_error, serializer);
+    }
+}
+
 impl SseEncode for crate::api::web_socket::OxWebSocketError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5944,6 +6030,17 @@ impl SseEncode for crate::api::web_socket::OxWebSocketMessage {
     }
 }
 
+impl SseEncode for crate::api::web_socket::OxWebSocketOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<String>>::sse_encode(self.protocols, serializer);
+        <u32>::sse_encode(self.max_message_size, serializer);
+        <u32>::sse_encode(self.close_timeout_ms, serializer);
+        <u32>::sse_encode(self.send_timeout_ms, serializer);
+        <Option<u32>>::sse_encode(self.ping_interval_ms, serializer);
+    }
+}
+
 impl SseEncode for crate::api::client::ProxyCondition {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5992,6 +6089,14 @@ impl SseEncode for (NativeBuffer, i64) {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <NativeBuffer>::sse_encode(self.0, serializer);
         <i64>::sse_encode(self.1, serializer);
+    }
+}
+
+impl SseEncode for (OxWebSocketHandle, crate::api::http::HttpResponse) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <OxWebSocketHandle>::sse_encode(self.0, serializer);
+        <crate::api::http::HttpResponse>::sse_encode(self.1, serializer);
     }
 }
 

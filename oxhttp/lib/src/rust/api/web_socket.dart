@@ -4,47 +4,49 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import '../lib.dart';
 import 'client.dart';
 import 'cookie.dart';
+import 'error.dart';
 import 'http.dart';
 import 'isolate.dart';
 import 'native_buffer.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+
+import 'progress.dart';
+import 'stream.dart';
 part 'web_socket.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `add`, `closed`, `command`, `connect`, `error`, `is_full`, `is_token`, `is_unanswered`, `map_error`, `map_reqwest_error`, `new`, `new`, `ping`, `restart`, `run_session`, `valid_close_code`, `validate_handshake`
+// These functions are ignored because they are not marked as `pub`: `add`, `closed`, `command`, `connect`, `error`, `is_full`, `is_handshake_header`, `is_token`, `is_unanswered`, `map_error`, `map_reqwest_error`, `new`, `new`, `parse_url`, `ping`, `restart`, `run_session`, `valid_close_code`, `validate_handshake`, `validate`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Command`, `Heartbeat`, `Session`, `Unread`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `drop`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `drop`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
-/// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
+/// Opens a WebSocket to the `ws://` or `wss://` URL of `request` with the opening handshake
+/// and returns it with the server's response.
 ///
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
-/// redirects. Messages are only received after `web_socket_listen`.
+/// redirects. If there is a `client`, its cookies are used, and cancelling its requests also
+/// ends the WebSocket; `settings` should be those of the client. `cancel_token` only cancels
+/// the handshake. The method, body and redirect settings of `request` are ignored.
+///
+/// Messages are only received after `web_socket_listen`.
 ///
 /// A ping is sent every `ping_interval_ms`. If nothing at all is received until the next one
-/// is due, the connection fails with a timeout error. Without an interval, no pings are sent.
-Future<OxWebSocketHandle> webSocketConnect({
+/// is due, the connection fails with a timeout error.
+Future<(OxWebSocketHandle, HttpResponse)> webSocketConnect({
+  RequestClient? client,
   required ClientSettings settings,
-  required String url,
-  required List<(String, String)> headers,
-  required List<String> protocols,
-  required int maxMessageSize,
-  required int closeTimeoutMs,
-  required int sendTimeoutMs,
-  int? pingIntervalMs,
-  IsolateHandle? isolate,
+  required OxHttpRequest request,
+  required OxWebSocketOptions options,
+  CancellationToken? cancelToken,
 }) => RustLib.instance.api.crateApiWebSocketWebSocketConnect(
+  client: client,
   settings: settings,
-  url: url,
-  headers: headers,
-  protocols: protocols,
-  maxMessageSize: maxMessageSize,
-  closeTimeoutMs: closeTimeoutMs,
-  sendTimeoutMs: sendTimeoutMs,
-  pingIntervalMs: pingIntervalMs,
-  isolate: isolate,
+  request: request,
+  options: options,
+  cancelToken: cancelToken,
 );
 
 /// Returns the subprotocol selected by the server.
@@ -109,6 +111,31 @@ void webSocketAbort({required OxWebSocketHandle handle}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<OxWebSocketHandle>>
 abstract class OxWebSocketHandle implements RustOpaqueInterface {}
+
+/// A failed opening handshake.
+class OxWebSocketConnectError implements FrbException {
+  /// The failure as a WebSocket error.
+  final OxWebSocketError error;
+
+  /// The failure as the error of an HTTP request, for interceptors.
+  final OxHttpError requestError;
+
+  const OxWebSocketConnectError({
+    required this.error,
+    required this.requestError,
+  });
+
+  @override
+  int get hashCode => error.hashCode ^ requestError.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OxWebSocketConnectError &&
+          runtimeType == other.runtimeType &&
+          error == other.error &&
+          requestError == other.requestError;
+}
 
 /// An error of a WebSocket connection.
 class OxWebSocketError implements FrbException {
@@ -194,4 +221,49 @@ sealed class OxWebSocketMessage with _$OxWebSocketMessage {
   /// A binary message.
   const factory OxWebSocketMessage.binary(Uint8List field0) =
       OxWebSocketMessage_Binary;
+}
+
+/// The options of a WebSocket connection.
+class OxWebSocketOptions {
+  /// The subprotocols the server can select from.
+  final List<String> protocols;
+
+  /// The maximum size of a received message and of each of its frames in bytes.
+  final int maxMessageSize;
+
+  /// The maximum time to wait for the peer's close frame.
+  final int closeTimeoutMs;
+
+  /// The maximum time to send one message.
+  final int sendTimeoutMs;
+
+  /// The time between two pings; `None` sends no pings.
+  final int? pingIntervalMs;
+
+  const OxWebSocketOptions({
+    required this.protocols,
+    required this.maxMessageSize,
+    required this.closeTimeoutMs,
+    required this.sendTimeoutMs,
+    this.pingIntervalMs,
+  });
+
+  @override
+  int get hashCode =>
+      protocols.hashCode ^
+      maxMessageSize.hashCode ^
+      closeTimeoutMs.hashCode ^
+      sendTimeoutMs.hashCode ^
+      pingIntervalMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OxWebSocketOptions &&
+          runtimeType == other.runtimeType &&
+          protocols == other.protocols &&
+          maxMessageSize == other.maxMessageSize &&
+          closeTimeoutMs == other.closeTimeoutMs &&
+          sendTimeoutMs == other.sendTimeoutMs &&
+          pingIntervalMs == other.pingIntervalMs;
 }

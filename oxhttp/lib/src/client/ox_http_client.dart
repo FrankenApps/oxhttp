@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:meta/meta.dart';
 import 'package:oxhttp/src/client/cookies.dart';
+import 'package:oxhttp/src/client/ox_web_socket_connection.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/model/cookie.dart';
 import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
+import 'package:oxhttp/src/model/websocket.dart';
 import 'package:oxhttp/src/request.dart';
 import 'package:oxhttp/src/rust/api/client.dart' as rust_client;
 import 'package:oxhttp/src/rust/api/cookie.dart' as rust_cookie;
@@ -87,6 +89,9 @@ class OxHttpClient {
   /// Disposes the client.
   /// This frees the resources associated with the client.
   /// After calling this method, the client should not be used anymore.
+  ///
+  /// If [cancelRunningRequests] is true, running requests are cancelled and WebSockets of
+  /// [connectWebSocket] end without a close handshake; otherwise, both continue.
   ///
   /// Note:
   /// This might improve performance but it is not necessary because the client
@@ -395,6 +400,51 @@ class OxHttpClient {
     );
     return response as HttpFileResponse;
   }
+
+  /// Opens a WebSocket to [url] with the settings and the cookies of this client.
+  ///
+  /// The [url] must be a ws:// or wss:// URL, unless there is a [ClientSettings.baseUrl]:
+  /// its http:// or https:// stands for ws:// or wss://.
+  ///
+  /// The interceptors of this client run for the handshake, unless [skipInterceptors] is
+  /// true. They receive a `GET` request with [HttpExpectBody.webSocket] and either an
+  /// [HttpWebSocketResponse] or an [OxHttpException]. Every status but 101 is an
+  /// [OxHttpStatusCodeException] without a body, even if
+  /// [ClientSettings.throwOnStatusCode] is false. A `RetryInterceptor` repeats a failed
+  /// handshake, but does not reconnect later.
+  ///
+  /// Each WebSocket has its own connection, which stays open when the client is disposed,
+  /// except with `cancelRunningRequests`.
+  ///
+  /// See [OxWebSocketConnection.connect] for the other parameters. Throws an
+  /// [OxWebSocketException] if the handshake fails; an [OxHttpException] that an
+  /// interceptor throws is passed on.
+  Future<OxWebSocketConnection> connectWebSocket(
+    String url, {
+    HttpHeaders? headers,
+    List<String> protocols = const [],
+    int maxMessageSize = 16 * 1024 * 1024,
+    Duration closeTimeout = const Duration(seconds: 5),
+    Duration sendTimeout = const Duration(seconds: 30),
+    Duration? pingInterval,
+    bool skipInterceptors = false,
+  }) async => connectWebSocketInternal(
+    HttpRequest(
+      client: this,
+      settings: settings,
+      interceptor: skipInterceptors ? null : interceptor,
+      url: url,
+      headers: headers,
+      expectBody: HttpExpectBody.webSocket,
+      webSocketOptions: OxWebSocketOptions(
+        protocols: protocols,
+        maxMessageSize: maxMessageSize,
+        closeTimeout: closeTimeout,
+        sendTimeout: sendTimeout,
+        pingInterval: pingInterval,
+      ),
+    ),
+  );
 
   /// Alias for [getText].
   Future<HttpTextResponse> get(

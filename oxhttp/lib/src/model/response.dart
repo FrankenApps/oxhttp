@@ -3,6 +3,7 @@ import 'dart:io' show X509Certificate;
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
+import 'package:oxhttp/src/client/ox_web_socket_connection.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
@@ -186,6 +187,32 @@ class HttpFileResponse extends HttpResponse {
   }
 }
 
+/// The response to a successful WebSocket handshake, with the status code 101.
+class HttpWebSocketResponse extends HttpResponse {
+  /// The open connection.
+  final OxWebSocketConnection connection;
+
+  /// Creates the response that opened [connection].
+  const HttpWebSocketResponse({
+    required super.remoteIp,
+    required super.request,
+    required super.version,
+    required super.statusCode,
+    required super.headers,
+    super.remotePort,
+    super.localPort,
+    super.reasonPhrase,
+    super.certificate,
+    super.url,
+    required this.connection,
+  });
+
+  @override
+  String toString() {
+    return 'HttpWebSocketResponse(${version.name}, status: $statusCode)';
+  }
+}
+
 /// The HTTP version of a response.
 enum HttpVersion { http09, http1_0, http1_1, http2, http3, other }
 
@@ -262,6 +289,26 @@ HttpFileResponse parseFileResponse(
   reasonPhrase: response.reasonPhrase,
   certificate: _parseCertificate(response),
   path: path,
+);
+
+/// Converts the Rust response of the handshake that opened [connection].
+@internal
+HttpWebSocketResponse parseWebSocketResponse(
+  HttpRequest request,
+  rust.HttpResponse response,
+  OxWebSocketConnection connection,
+) => HttpWebSocketResponse(
+  url: response.url,
+  remoteIp: response.remoteIp,
+  remotePort: response.remotePort,
+  localPort: response.localPort,
+  request: request,
+  version: parseHttpVersion(response.version),
+  statusCode: response.statusCode,
+  headers: response.headers,
+  reasonPhrase: response.reasonPhrase,
+  certificate: _parseCertificate(response),
+  connection: connection,
 );
 
 /// Returns the certificate of the server that sent [response], if known.

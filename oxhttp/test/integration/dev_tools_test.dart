@@ -10,6 +10,7 @@ import 'package:oxhttp/oxhttp.dart'
         OxHttp,
         OxHttpClient,
         OxHttpConnectionException,
+        OxWebSocketException,
         ProxySettings;
 import 'package:test/test.dart';
 
@@ -116,6 +117,34 @@ void main() {
     expect(response(profile)['endTime'], isNotNull);
     expect(response(profile)['error'], contains('UnexpectedEof'));
     expect(body(profile), 'con');
+  });
+
+  test('Should show the handshake of a WebSocket', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      if (request.uri.path == '/rejected') {
+        request.response.statusCode = 403;
+        await request.response.close();
+      } else {
+        await WebSocketTransformer.upgrade(request);
+      }
+    });
+
+    final url = 'ws://127.0.0.1:${server.port}';
+    final connection = await client.connectWebSocket(url);
+    addTearDown(connection.abort);
+    var profile = await entry(url);
+    expect(response(profile)['statusCode'], 101);
+    expect(response(profile)['endTime'], isNotNull);
+
+    await expectLater(
+      client.connectWebSocket('$url/rejected'),
+      throwsA(isA<OxWebSocketException>()),
+    );
+    profile = await entry('$url/rejected');
+    expect(response(profile)['statusCode'], 403);
+    expect(response(profile)['endTime'], isNotNull);
   });
 
   test('Should show complete and failed bytes with progress', () async {

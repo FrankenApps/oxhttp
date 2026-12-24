@@ -403,6 +403,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OxWebSocketMessage dco_decode_box_autoadd_ox_web_socket_message(dynamic raw);
 
   @protected
+  OxWebSocketOptions dco_decode_box_autoadd_ox_web_socket_options(dynamic raw);
+
+  @protected
   ProxySettings dco_decode_box_autoadd_proxy_settings(dynamic raw);
 
   @protected
@@ -635,6 +638,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OxHttpRequest dco_decode_ox_http_request(dynamic raw);
 
   @protected
+  OxWebSocketConnectError dco_decode_ox_web_socket_connect_error(dynamic raw);
+
+  @protected
   OxWebSocketError dco_decode_ox_web_socket_error(dynamic raw);
 
   @protected
@@ -645,6 +651,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OxWebSocketMessage dco_decode_ox_web_socket_message(dynamic raw);
+
+  @protected
+  OxWebSocketOptions dco_decode_ox_web_socket_options(dynamic raw);
 
   @protected
   ProxyCondition dco_decode_proxy_condition(dynamic raw);
@@ -661,6 +670,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   (NativeBuffer, PlatformInt64)
   dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_native_buffer_i_64(
+    dynamic raw,
+  );
+
+  @protected
+  (OxWebSocketHandle, HttpResponse)
+  dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_ox_web_socket_handle_http_response(
     dynamic raw,
   );
 
@@ -1048,6 +1063,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OxWebSocketOptions sse_decode_box_autoadd_ox_web_socket_options(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProxySettings sse_decode_box_autoadd_proxy_settings(
     SseDeserializer deserializer,
   );
@@ -1326,6 +1346,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OxHttpRequest sse_decode_ox_http_request(SseDeserializer deserializer);
 
   @protected
+  OxWebSocketConnectError sse_decode_ox_web_socket_connect_error(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   OxWebSocketError sse_decode_ox_web_socket_error(SseDeserializer deserializer);
 
   @protected
@@ -1338,6 +1363,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OxWebSocketMessage sse_decode_ox_web_socket_message(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  OxWebSocketOptions sse_decode_ox_web_socket_options(
     SseDeserializer deserializer,
   );
 
@@ -1356,6 +1386,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   (NativeBuffer, PlatformInt64)
   sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_native_buffer_i_64(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  (OxWebSocketHandle, HttpResponse)
+  sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_ox_web_socket_handle_http_response(
     SseDeserializer deserializer,
   );
 
@@ -1838,6 +1874,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_ox_web_socket_options(
+    OxWebSocketOptions self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_proxy_settings(
     ProxySettings self,
     SseSerializer serializer,
@@ -2199,6 +2241,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_ox_http_request(OxHttpRequest self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ox_web_socket_connect_error(
+    OxWebSocketConnectError self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_ox_web_socket_error(
     OxWebSocketError self,
     SseSerializer serializer,
@@ -2223,6 +2271,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_ox_web_socket_options(
+    OxWebSocketOptions self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_proxy_condition(
     ProxyCondition self,
     SseSerializer serializer,
@@ -2242,6 +2296,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_native_buffer_i_64(
     (NativeBuffer, PlatformInt64) self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_ox_web_socket_handle_http_response(
+    (OxWebSocketHandle, HttpResponse) self,
     SseSerializer serializer,
   );
 

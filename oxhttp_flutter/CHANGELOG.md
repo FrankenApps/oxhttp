@@ -99,6 +99,10 @@
 - Add `HttpResponse.reasonPhrase` and `HttpResponse.certificate`, the certificate of the server (not available over HTTP/3). `IoCompatibleClient` returns both as well, `OxHttpCompatibleClient` the reason phrase.
 - `IoCompatibleClient`: support `cookies` of requests and responses, and `done` of requests, which threw an `UnimplementedError`.
 - Add `HttpResponse.remotePort` and `HttpResponse.localPort`, and support `connectionInfo` in `IoCompatibleClient`, which threw an `UnimplementedError` (not available over HTTP/3).
+- Add `OxHttpClient.connectWebSocket`, which opens a WebSocket with the settings, cookies and interceptors of the client; `skipInterceptors` turns the latter off. Cancelling the running requests of the client also ends its WebSockets (see "WebSockets of a Client" in the README).
+- `OxCompatibleWebSocketChannel.of` also accepts a connection that is still being established, e.g. by `OxHttpClient.connectWebSocket`.
+- Add `HttpExpectBody.webSocket` with `BaseHttpRequest.webSocketOptions`, and `HttpWebSocketResponse`, on which `connectWebSocket` is based. Exhaustive `switch`es over `HttpExpectBody` or `HttpResponse` need another case.
+- WebSockets: accept an `http://` or `https://` URL as `ClientSettings.baseUrl`, apply `TimeoutSettings.readTimeout` to the handshake, and show the handshake in DevTools.
 
 ## 0.18.0
 

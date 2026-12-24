@@ -303,12 +303,34 @@ impl RequestClient {
     pub(crate) fn new(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
         logger::sync_scope(settings.logger_id, || {
             let version = settings.http_version_pref;
-            let client = create_client(settings);
+            let client = create_client(settings, None);
             match &client {
                 Ok(_) => log::debug!("Created a client for {version:?}"),
                 Err(e) => log::warn!("Failed to create a client: {e:?}"),
             }
             client
+        })
+    }
+
+    /// Creates the client of one WebSocket handshake from `settings`. It shares the cookies
+    /// and the cancel token of `parent`, if given.
+    pub(crate) fn for_web_socket(
+        mut settings: ClientSettings,
+        parent: Option<&RequestClient>,
+    ) -> Result<RequestClient, OxHttpError> {
+        // ALPN must agree with the HTTP/1.1 upgrade, even when HTTP/2 or HTTP/3 was requested.
+        settings.http_version_pref = HttpVersionPref::Http11;
+        // Redirecting an upgrade can forward credentials or downgrade wss to ws.
+        settings.redirect_settings = Some(RedirectSettings::NoRedirect);
+        logger::sync_scope(settings.logger_id, || {
+            let mut client = create_client(
+                settings,
+                parent.and_then(|parent| parent.cookie_jar.clone()),
+            )?;
+            if let Some(parent) = parent {
+                client.cancel_token = parent.cancel_token.clone();
+            }
+            Ok(client)
         })
     }
 }
@@ -319,9 +341,13 @@ impl RequestClient {
 #[cfg(feature = "http3")]
 const HTTP3_STREAM_WINDOW: u64 = 8 * 1024 * 1024;
 
-/// Builds the reqwest client and its cookie jar from `settings`.
-fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
-    let mut cookie_jar = None;
+/// Builds the reqwest client from `settings`, and its cookie jar unless there is a
+/// `shared_jar`.
+fn create_client(
+    settings: ClientSettings,
+    shared_jar: Option<Arc<CookieJar>>,
+) -> Result<RequestClient, OxHttpError> {
+    let mut cookie_jar = shared_jar;
     let mut read_timeout = None;
     let uses_platform_verifier = settings.tls_settings.as_ref().is_some_and(|tls_settings| {
         tls_settings.verify_certificates
@@ -341,16 +367,17 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             }
         }
 
-        if let Some(cookie_settings) = settings.cookie_settings {
+        if let (None, Some(cookie_settings)) = (&cookie_jar, settings.cookie_settings) {
             if cookie_settings.store_cookies {
                 // Our own jar instead of reqwest's `Jar`, which cannot be read.
-                let jar = Arc::new(
+                cookie_jar = Some(Arc::new(
                     CookieJar::new(cookie_settings.cookies)
                         .map_err(OxHttpError::OxHttpUnknownError)?,
-                );
-                client = client.cookie_provider(jar.clone());
-                cookie_jar = Some(jar);
+                ));
             }
+        }
+        if let Some(jar) = &cookie_jar {
+            client = client.cookie_provider(jar.clone());
         }
 
         client = client.redirect(redirect_policy(settings.redirect_settings));

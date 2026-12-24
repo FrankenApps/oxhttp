@@ -70,6 +70,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   channel and emits `OxWebSocketEvent`s. Dart reports consumed messages with `web_socket_consumed`: the
   session stops reading while more than `MAX_UNREAD` bytes are unread. `Heartbeat` schedules the optional pings;
   any received byte counts as an answer (`utils/last_read.rs`). Redirects are forced off and HTTP/1.1 is forced.
+  Each connection has its own reqwest client (`RequestClient::for_web_socket`), which shares the cookie jar and the
+  cancel token of the client from Dart, if there is one.
 - `api/isolate.rs`: `IsolateHandle`, kept by each Dart isolate until it exits and passed with every
   request. Its native finalizer cancels the requests of the isolate, e.g. on a hot restart.
 - `api/log.rs`: `LogLevel`, `LogRecord` and the registration of Dart loggers (`create_logger_id`,
@@ -120,7 +122,9 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `src/interceptor/`: `Interceptor`, `SimpleInterceptor`, `SequentialInterceptor`, `RetryInterceptor`.
 - `src/client/compatible_client.dart` (`package:http` `BaseClient`) and `src/client/io/`
   (`dart:io` `HttpClient`): adapters on top of `OxHttpClient`.
-- `src/client/ox_web_socket_connection.dart`: Dart side of WebSockets.
+- `src/client/ox_web_socket_connection.dart`: Dart side of WebSockets. The handshake is an `HttpRequest` with
+  `HttpExpectBody.webSocket` that passes through `requestInternalGeneric`, so that interceptors and retries work.
+  They see `OxHttpException`s, which `connectWebSocketInternal` replaces by the original `OxWebSocketException`.
 - `src/client/compatible_web_socket.dart`: adapters on top of `OxWebSocketConnection` for `package:web_socket`
   (`WebSocket`) and, through its `AdapterWebSocketChannel`, `package:web_socket_channel`.
 - `src/logging.dart`: registers each `ClientSettings.logger` with Rust once per isolate, keeps its

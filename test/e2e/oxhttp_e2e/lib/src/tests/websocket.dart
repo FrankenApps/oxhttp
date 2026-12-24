@@ -180,6 +180,69 @@ void defineWebSocketTests(E2eContext e2e) {
         },
       );
 
+      e2e.test(
+        'Should share the cookies, base URL and interceptors of a client',
+        () async {
+          final responses = <HttpResponse>[];
+          final client = await OxHttpClient.create(
+            settings: e2e.settings(
+              transport,
+              baseUrl: e2e.url(transport, '', host: 'example.test'),
+              cookieSettings: const CookieSettings(),
+            ),
+            interceptors: [
+              SimpleInterceptor(
+                beforeRequest: (request) async => Interceptor.next(
+                  request.addHeader(
+                    name: HttpHeaderName.authorization,
+                    value: 'Bearer e2e',
+                  ),
+                ),
+                afterResponse: (response) async {
+                  responses.add(response);
+                  return Interceptor.next();
+                },
+              ),
+            ],
+          );
+          e2e.harness.addTearDown(
+            () => client.dispose(cancelRunningRequests: true),
+          );
+          await client.get(
+            '/cookies',
+            queryRaw: [
+              (
+                'set',
+                'session=abc; Path=/${transport.secure ? '; Secure' : ''}',
+              ),
+            ],
+          );
+
+          final connection = await client.connectWebSocket('/ws');
+          final hello = await connection.stream.first as OxWebSocketText;
+          final handshake = jsonDecode(hello.text) as Map<String, Object?>;
+          expect(
+            handshake['headers'],
+            allOf(
+              contains(equals(['cookie', 'session=abc'])),
+              contains(equals(['authorization', 'Bearer e2e'])),
+            ),
+          );
+          final response = responses.last;
+          expect(response, isA<HttpWebSocketResponse>());
+          expect(response.url, url('/ws', host: 'example.test'));
+          expect(response.certificate, transport.secure ? isNotNull : isNull);
+        },
+      );
+
+      e2e.test('Should end with the running requests of a client', () async {
+        final client = await e2e.client(transport);
+        final connection = await client.connectWebSocket(url('/ws'));
+        client.dispose(cancelRunningRequests: true);
+        await connection.done;
+        expect(connection.closeCode, 1006);
+      });
+
       if (transport.secure) {
         e2e.test('Should reject the server unless its CA is trusted', () async {
           await expectLater(

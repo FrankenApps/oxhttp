@@ -8,6 +8,7 @@ import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/header.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
+import 'package:oxhttp/src/model/websocket.dart';
 import 'package:oxhttp/src/request.dart';
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/util/collection.dart';
@@ -61,6 +62,9 @@ class BaseHttpRequest {
   /// Where to save the response body if [expectBody] is [HttpExpectBody.file].
   final DownloadTarget? downloadTarget;
 
+  /// The options of the WebSocket if [expectBody] is [HttpExpectBody.webSocket].
+  final OxWebSocketOptions? webSocketOptions;
+
   /// Cancels the request when it completes, like `Abortable.abortTrigger` of
   /// `package:http`; the request then fails with an [OxHttpCancelException].
   ///
@@ -91,7 +95,9 @@ class BaseHttpRequest {
   final Map<String, dynamic> additionalData = {};
 
   /// Creates a request; throws an [ArgumentError] if both [query] and [queryRaw] are
-  /// given, or if [expectBody] is [HttpExpectBody.file] without a [downloadTarget].
+  /// given, if [expectBody] is [HttpExpectBody.file] without a [downloadTarget], or if it
+  /// is [HttpExpectBody.webSocket] without [webSocketOptions], with a [body] or with a
+  /// [method] other than `GET`.
   BaseHttpRequest({
     this.method = HttpMethod.get,
     required this.url,
@@ -101,6 +107,7 @@ class BaseHttpRequest {
     this.body,
     this.expectBody = HttpExpectBody.stream,
     this.downloadTarget,
+    this.webSocketOptions,
     this.abortTrigger,
     this.redirectSettings,
     this.timeout,
@@ -113,6 +120,18 @@ class BaseHttpRequest {
     }
     if (expectBody == HttpExpectBody.file && downloadTarget == null) {
       throw ArgumentError('HttpExpectBody.file requires a downloadTarget');
+    }
+    if (expectBody == HttpExpectBody.webSocket) {
+      if (webSocketOptions == null) {
+        throw ArgumentError(
+          'HttpExpectBody.webSocket requires webSocketOptions',
+        );
+      }
+      if (method.value != HttpMethod.get.value || body != null) {
+        throw ArgumentError(
+          'HttpExpectBody.webSocket requires a GET request without a body',
+        );
+      }
     }
   }
 }
@@ -142,6 +161,7 @@ class HttpRequest extends BaseHttpRequest {
     super.body,
     super.expectBody,
     super.downloadTarget,
+    super.webSocketOptions,
     super.abortTrigger,
     super.redirectSettings,
     super.timeout,
@@ -168,6 +188,7 @@ class HttpRequest extends BaseHttpRequest {
     body: request.body,
     expectBody: request.expectBody,
     downloadTarget: request.downloadTarget,
+    webSocketOptions: request.webSocketOptions,
     abortTrigger: request.abortTrigger,
     redirectSettings: request.redirectSettings,
     timeout: request.timeout,
@@ -193,6 +214,7 @@ class HttpRequest extends BaseHttpRequest {
     HttpBody? body = _keepBody,
     HttpExpectBody? expectBody,
     DownloadTarget? downloadTarget,
+    OxWebSocketOptions? webSocketOptions,
     Future<void>? abortTrigger,
     RedirectSettings? redirectSettings,
     Duration? timeout,
@@ -210,6 +232,7 @@ class HttpRequest extends BaseHttpRequest {
       body: identical(body, _keepBody) ? this.body : body,
       expectBody: expectBody ?? this.expectBody,
       downloadTarget: downloadTarget ?? this.downloadTarget,
+      webSocketOptions: webSocketOptions ?? this.webSocketOptions,
       abortTrigger: abortTrigger ?? this.abortTrigger,
       redirectSettings: redirectSettings ?? this.redirectSettings,
       timeout: timeout ?? this.timeout,
@@ -248,6 +271,10 @@ enum HttpExpectBody {
 
   /// The response body is saved to [BaseHttpRequest.downloadTarget].
   file,
+
+  /// The request opens a WebSocket with [BaseHttpRequest.webSocketOptions]; the response
+  /// is an `HttpWebSocketResponse`.
+  webSocket,
 }
 
 /// Where the response body of a request is saved, see [HttpExpectBody.file].
@@ -687,14 +714,15 @@ class MultiPartFile extends MultipartItem {
 /// Conversion to the Rust type.
 @internal
 extension HttpExpectBodyExt on HttpExpectBody {
-  /// Returns the Rust type; [HttpExpectBody.stream] and [HttpExpectBody.file] have none
-  /// and throw.
+  /// Returns the Rust type; only [HttpExpectBody.text] and [HttpExpectBody.bytes] have one,
+  /// the others throw.
   rust.HttpExpectBody toRustType() {
     return switch (this) {
       HttpExpectBody.text => rust.HttpExpectBody.text,
       HttpExpectBody.bytes => rust.HttpExpectBody.bytes,
       HttpExpectBody.stream ||
-      HttpExpectBody.file => throw UnimplementedError(),
+      HttpExpectBody.file ||
+      HttpExpectBody.webSocket => throw UnimplementedError(),
     };
   }
 }

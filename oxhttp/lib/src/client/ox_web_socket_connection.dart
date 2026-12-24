@@ -3,11 +3,15 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
-import 'package:oxhttp/src/isolate.dart';
+import 'package:oxhttp/src/client/ox_http_client.dart';
+import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/request.dart';
+import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/model/websocket.dart';
+import 'package:oxhttp/src/rust/api/http.dart' as rust_http;
 import 'package:oxhttp/src/rust/api/web_socket.dart' as rust;
+import 'package:oxhttp/src/rust/lib.dart' as rust_lib;
 import 'package:oxhttp/src/util/native_buffer.dart';
 
 /// The number of consumed messages that are reported to Rust at once: reporting
@@ -20,10 +24,10 @@ const _consumedLengthBatch = 1024 * 1024;
 
 /// One WebSocket connection. Initialize OxHttp before calling [connect].
 ///
-/// Uses HTTP/1.1 with the HTTP client's TLS, proxy and DNS configuration.
-/// Redirects are rejected. HTTP interceptors, retries and connection pools are
-/// not shared. Ping frames are answered automatically, and sent if [connect] is
-/// called with a `pingInterval`.
+/// Uses HTTP/1.1 with the TLS, proxy and DNS configuration of the settings.
+/// Redirects are rejected. Use [OxHttpClient.connectWebSocket] to share the cookies
+/// and interceptors of a client. Ping frames are answered automatically, and sent if
+/// [connect] is called with a `pingInterval`.
 class OxWebSocketConnection {
   /// The Rust connection.
   final rust.OxWebSocketHandle _handle;
@@ -175,7 +179,8 @@ class OxWebSocketConnection {
   }
 
   /// Connects to a ws:// or wss:// URL. [ClientSettings.baseUrl] is prepended
-  /// using the same convention as HTTP requests.
+  /// using the same convention as HTTP requests; an http:// or https:// base URL
+  /// stands for ws:// or wss://.
   ///
   /// [TlsSettings.rootCertSource] supports both bundled Mozilla roots (default)
   /// and the platform trust store, as well as custom roots and mutual TLS.
@@ -198,38 +203,21 @@ class OxWebSocketConnection {
     Duration sendTimeout = const Duration(seconds: 30),
     Duration? pingInterval,
   }) async {
-    _checkLimit(maxMessageSize, 'maxMessageSize');
-    _checkLimit(closeTimeout.inMilliseconds, 'closeTimeout');
-    _checkLimit(sendTimeout.inMilliseconds, 'sendTimeout');
-    if (pingInterval != null) {
-      _checkLimit(pingInterval.inMilliseconds, 'pingInterval');
-    }
-    final headerList = switch (headers) {
-      null => <(String, String)>[],
-      HttpHeaderMap(:final map) => [
-        for (final entry in map.entries) (entry.key.httpName, entry.value),
-      ],
-      HttpHeaderRawMap(:final map) => [
-        for (final entry in map.entries) (entry.key, entry.value),
-      ],
-      HttpHeaderList(:final list) => list,
-    };
-    try {
-      final handle = await rust.webSocketConnect(
-        settings: settings.toRustType(),
-        url: '${settings.baseUrl ?? ''}$url',
-        headers: headerList,
-        protocols: protocols,
-        maxMessageSize: maxMessageSize,
-        closeTimeoutMs: closeTimeout.inMilliseconds,
-        sendTimeoutMs: sendTimeout.inMilliseconds,
-        pingIntervalMs: pingInterval?.inMilliseconds,
-        isolate: isolateHandle,
-      );
-      return OxWebSocketConnection._(handle);
-    } catch (e) {
-      throw _convertError(e);
-    }
+    return connectWebSocketInternal(
+      HttpRequest(
+        settings: settings,
+        url: url,
+        headers: headers,
+        expectBody: HttpExpectBody.webSocket,
+        webSocketOptions: OxWebSocketOptions(
+          protocols: protocols,
+          maxMessageSize: maxMessageSize,
+          closeTimeout: closeTimeout,
+          sendTimeout: sendTimeout,
+          pingInterval: pingInterval,
+        ),
+      ),
+    );
   }
 
   /// Completes when the message is flushed to the transport. Calls are ordered.
@@ -330,11 +318,73 @@ class OxWebSocketConnection {
   }
 }
 
-/// Throws an [ArgumentError] unless [value] fits an unsigned 32-bit integer and is positive.
-void _checkLimit(int value, String name) {
-  if (value <= 0 || value > 0xffffffff) {
-    throw ArgumentError.value(value, name, 'Must be between 1 and 4294967295');
+/// The [OxWebSocketException]s of failed handshakes by the exceptions that stand for them
+/// in the request pipeline, where interceptors expect an [OxHttpException].
+final _handshakeErrors = Expando<OxWebSocketException>();
+
+/// Sends the handshake [request] through its interceptors and returns the connection.
+///
+/// Throws an [OxWebSocketException] if the handshake fails, or the [OxHttpException] that
+/// an interceptor replaced it with.
+@internal
+Future<OxWebSocketConnection> connectWebSocketInternal(
+  HttpRequest request,
+) async {
+  final HttpResponse response;
+  try {
+    response = await request.send();
+  } on OxHttpException catch (e, st) {
+    Error.throwWithStackTrace(_handshakeErrors[e] ?? e, st);
   }
+  if (response is HttpWebSocketResponse) {
+    return response.connection;
+  }
+  throw OxWebSocketException(
+    kind: OxWebSocketErrorKind.handshake,
+    message:
+        'An interceptor resolved the handshake with a response that is not '
+        'an HttpWebSocketResponse: $response',
+    statusCode: response.statusCode,
+  );
+}
+
+/// Opens the WebSocket of [request], whose Rust equivalent is [rustRequest]. Throws an
+/// [OxHttpException] if that fails.
+@internal
+Future<HttpWebSocketResponse> openWebSocket(
+  HttpRequest request,
+  rust_http.OxHttpRequest rustRequest,
+  rust_lib.CancellationToken? cancelToken,
+) async {
+  final options = request.webSocketOptions!;
+  final settings =
+      request.client?.settings ?? request.settings ?? const ClientSettings();
+  final rust.OxWebSocketHandle handle;
+  final rust_http.HttpResponse response;
+  try {
+    (handle, response) = await rust.webSocketConnect(
+      client: request.client?.ref,
+      settings: settings.toRustType(),
+      request: rustRequest,
+      options: rust.OxWebSocketOptions(
+        protocols: options.protocols,
+        maxMessageSize: options.maxMessageSize,
+        closeTimeoutMs: options.closeTimeout.inMilliseconds,
+        sendTimeoutMs: options.sendTimeout.inMilliseconds,
+        pingIntervalMs: options.pingInterval?.inMilliseconds,
+      ),
+      cancelToken: cancelToken,
+    );
+  } on rust.OxWebSocketConnectError catch (e, st) {
+    final exception = parseError(request, e.requestError);
+    _handshakeErrors[exception] = _convertError(e.error);
+    Error.throwWithStackTrace(exception, st);
+  }
+  return parseWebSocketResponse(
+    request,
+    response,
+    OxWebSocketConnection._(handle),
+  );
 }
 
 /// Whether an application may send [code] (RFC 6455, section 7.4).

@@ -82,6 +82,26 @@ pub enum HttpHeaders {
     List(Vec<(String, String)>),
 }
 
+impl HttpHeaders {
+    /// Converts the headers; fails if a name or value is invalid.
+    pub(crate) fn to_header_map(&self) -> Result<HeaderMap, OxHttpError> {
+        let mut headers = HeaderMap::new();
+        let mut append = |name: &String, value: &String| {
+            let name = HeaderName::from_str(name)
+                .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
+            let value = HeaderValue::from_bytes(value.as_bytes())
+                .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
+            headers.append(name, value);
+            Ok::<_, OxHttpError>(())
+        };
+        match self {
+            HttpHeaders::Map(map) => map.iter().try_for_each(|(k, v)| append(k, v))?,
+            HttpHeaders::List(list) => list.iter().try_for_each(|(k, v)| append(k, v))?,
+        }
+        Ok(headers)
+    }
+}
+
 /// The request body.
 pub enum HttpBody {
     /// A UTF-8 text body.
@@ -297,13 +317,13 @@ pub async fn make_http_request(
 
 /// Runs `request` with the logger `logger_id` until it completes, `isolate` exits, or the
 /// token of `client` or `cancel_token` is cancelled.
-pub(crate) async fn run_cancellable<T>(
+pub(crate) async fn run_cancellable<T, E: From<OxHttpError>>(
     logger_id: Option<u32>,
     isolate: Option<RustAutoOpaque<IsolateHandle>>,
     client: Option<RustAutoOpaque<RequestClient>>,
     cancel_token: Option<RustAutoOpaque<CancellationToken>>,
-    request: impl Future<Output = Result<T, OxHttpError>>,
-) -> Result<T, OxHttpError> {
+    request: impl Future<Output = Result<T, E>>,
+) -> Result<T, E> {
     let isolate_exited = isolate::exit_token(isolate);
     let cancel_tokens = build_cancel_tokens(client, cancel_token).await;
 
@@ -311,9 +331,9 @@ pub(crate) async fn run_cancellable<T>(
         tokio::select! {
             // Check the tokens first: a token cancelled before the call must win.
             biased;
-            _ = isolate_exited.cancelled() => Err(OxHttpError::OxHttpCancelError),
-            _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
-            _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError),
+            _ = isolate_exited.cancelled() => Err(OxHttpError::OxHttpCancelError.into()),
+            _ = cancel_tokens.request_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError.into()),
+            _ = cancel_tokens.client_cancel_token.cancelled() => Err(OxHttpError::OxHttpCancelError.into()),
             response = request => response,
         }
     })
@@ -602,27 +622,9 @@ pub(crate) async fn make_http_request_helper(
             request = request.query(&query);
         }
 
-        match headers {
-            Some(HttpHeaders::Map(map)) => {
-                for (k, v) in map {
-                    let header_name = HeaderName::from_str(&k)
-                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
-                    let header_value = HeaderValue::from_bytes(v.as_bytes())
-                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
-                    request = request.header(header_name, header_value);
-                }
-            }
-            Some(HttpHeaders::List(list)) => {
-                for (k, v) in list {
-                    let header_name = HeaderName::from_str(&k)
-                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
-                    let header_value = HeaderValue::from_bytes(v.as_bytes())
-                        .map_err(|e| OxHttpError::OxHttpUnknownError(e.to_string()))?;
-                    request = request.header(header_name, header_value);
-                }
-            }
-            None => (),
-        };
+        if let Some(headers) = headers {
+            request = request.headers(headers.to_header_map()?);
+        }
 
         let is_multipart = matches!(body, Some(HttpBody::Multipart(_)));
         let mut file_length = None;
@@ -709,26 +711,7 @@ pub(crate) async fn make_http_request_helper(
     };
     let response = response.map_err(|e| {
         log::debug!("Request failed: {e:?}");
-        if is_redirect_error(&e) {
-            OxHttpError::OxHttpRedirectError
-        } else if e.is_timeout() {
-            OxHttpError::OxHttpTimeoutError
-        } else {
-            let cause = cause(&e);
-            // TODO: This is a hacky way to check if the error is a certificate error.
-            // Over TCP it is a `rustls::Error::InvalidCertificate`; quinn only
-            // keeps the message of it, "invalid peer certificate: ...".
-            if cause.contains("InvalidCertificate") || cause.contains("invalid peer certificate") {
-                OxHttpError::OxHttpInvalidCertificateError(cause)
-            } else if e.is_connect()
-                || is_connection_lost(&e)
-                || (is_http3 && is_http3_connect_error(&e))
-            {
-                OxHttpError::OxHttpConnectionError(cause)
-            } else {
-                OxHttpError::OxHttpUnknownError(cause)
-            }
-        }
+        request_error(&e, is_http3)
     })?;
 
     // hyper and h2 check the length themselves, h3 does not.
@@ -751,6 +734,28 @@ pub(crate) async fn make_http_request_helper(
     }
 
     Ok(response)
+}
+
+/// Converts an error that occurred before the response, over HTTP/3 if `is_http3`.
+pub(crate) fn request_error(e: &reqwest::Error, is_http3: bool) -> OxHttpError {
+    if is_redirect_error(e) {
+        OxHttpError::OxHttpRedirectError
+    } else if e.is_timeout() {
+        OxHttpError::OxHttpTimeoutError
+    } else {
+        let cause = cause(e);
+        // TODO: This is a hacky way to check if the error is a certificate error.
+        // Over TCP it is a `rustls::Error::InvalidCertificate`; quinn only
+        // keeps the message of it, "invalid peer certificate: ...".
+        if cause.contains("InvalidCertificate") || cause.contains("invalid peer certificate") {
+            OxHttpError::OxHttpInvalidCertificateError(cause)
+        } else if e.is_connect() || is_connection_lost(e) || (is_http3 && is_http3_connect_error(e))
+        {
+            OxHttpError::OxHttpConnectionError(cause)
+        } else {
+            OxHttpError::OxHttpUnknownError(cause)
+        }
+    }
 }
 
 /// Returns the error for the status of `response` with its body read as `expect_body`, or

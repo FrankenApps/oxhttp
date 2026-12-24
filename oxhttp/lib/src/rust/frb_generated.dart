@@ -222,16 +222,12 @@ abstract class RustLibApi extends BaseApi {
     required String reason,
   });
 
-  Future<OxWebSocketHandle> crateApiWebSocketWebSocketConnect({
+  Future<(OxWebSocketHandle, HttpResponse)> crateApiWebSocketWebSocketConnect({
+    RequestClient? client,
     required ClientSettings settings,
-    required String url,
-    required List<(String, String)> headers,
-    required List<String> protocols,
-    required int maxMessageSize,
-    required int closeTimeoutMs,
-    required int sendTimeoutMs,
-    int? pingIntervalMs,
-    IsolateHandle? isolate,
+    required OxHttpRequest request,
+    required OxWebSocketOptions options,
+    CancellationToken? cancelToken,
   });
 
   void crateApiWebSocketWebSocketConsumed({
@@ -1461,31 +1457,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<OxWebSocketHandle> crateApiWebSocketWebSocketConnect({
+  Future<(OxWebSocketHandle, HttpResponse)> crateApiWebSocketWebSocketConnect({
+    RequestClient? client,
     required ClientSettings settings,
-    required String url,
-    required List<(String, String)> headers,
-    required List<String> protocols,
-    required int maxMessageSize,
-    required int closeTimeoutMs,
-    required int sendTimeoutMs,
-    int? pingIntervalMs,
-    IsolateHandle? isolate,
+    required OxHttpRequest request,
+    required OxWebSocketOptions options,
+    CancellationToken? cancelToken,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRequestClient(
+            client,
+            serializer,
+          );
           sse_encode_box_autoadd_client_settings(settings, serializer);
-          sse_encode_String(url, serializer);
-          sse_encode_list_record_string_string(headers, serializer);
-          sse_encode_list_String(protocols, serializer);
-          sse_encode_u_32(maxMessageSize, serializer);
-          sse_encode_u_32(closeTimeoutMs, serializer);
-          sse_encode_u_32(sendTimeoutMs, serializer);
-          sse_encode_opt_box_autoadd_u_32(pingIntervalMs, serializer);
-          sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerIsolateHandle(
-            isolate,
+          sse_encode_box_autoadd_ox_http_request(request, serializer);
+          sse_encode_box_autoadd_ox_web_socket_options(options, serializer);
+          sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCancellationToken(
+            cancelToken,
             serializer,
           );
           pdeCallFfi(
@@ -1497,21 +1488,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData:
-              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle,
-          decodeErrorData: sse_decode_ox_web_socket_error,
+              sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_ox_web_socket_handle_http_response,
+          decodeErrorData: sse_decode_ox_web_socket_connect_error,
         ),
         constMeta: kCrateApiWebSocketWebSocketConnectConstMeta,
-        argValues: [
-          settings,
-          url,
-          headers,
-          protocols,
-          maxMessageSize,
-          closeTimeoutMs,
-          sendTimeoutMs,
-          pingIntervalMs,
-          isolate,
-        ],
+        argValues: [client, settings, request, options, cancelToken],
         apiImpl: this,
       ),
     );
@@ -1520,17 +1501,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiWebSocketWebSocketConnectConstMeta =>
       const TaskConstMeta(
         debugName: "web_socket_connect",
-        argNames: [
-          "settings",
-          "url",
-          "headers",
-          "protocols",
-          "maxMessageSize",
-          "closeTimeoutMs",
-          "sendTimeoutMs",
-          "pingIntervalMs",
-          "isolate",
-        ],
+        argNames: ["client", "settings", "request", "options", "cancelToken"],
       );
 
   @override
@@ -2465,6 +2436,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  OxWebSocketOptions dco_decode_box_autoadd_ox_web_socket_options(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ox_web_socket_options(raw);
+  }
+
+  @protected
   ProxySettings dco_decode_box_autoadd_proxy_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_proxy_settings(raw);
@@ -3127,6 +3104,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  OxWebSocketConnectError dco_decode_ox_web_socket_connect_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return OxWebSocketConnectError(
+      error: dco_decode_ox_web_socket_error(arr[0]),
+      requestError: dco_decode_ox_http_error(arr[1]),
+    );
+  }
+
+  @protected
   OxWebSocketError dco_decode_ox_web_socket_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3180,6 +3169,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  OxWebSocketOptions dco_decode_ox_web_socket_options(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return OxWebSocketOptions(
+      protocols: dco_decode_list_String(arr[0]),
+      maxMessageSize: dco_decode_u_32(arr[1]),
+      closeTimeoutMs: dco_decode_u_32(arr[2]),
+      sendTimeoutMs: dco_decode_u_32(arr[3]),
+      pingIntervalMs: dco_decode_opt_box_autoadd_u_32(arr[4]),
+    );
   }
 
   @protected
@@ -3238,6 +3242,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         arr[0],
       ),
       dco_decode_i_64(arr[1]),
+    );
+  }
+
+  @protected
+  (OxWebSocketHandle, HttpResponse)
+  dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_ox_web_socket_handle_http_response(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) {
+      throw Exception('Expected 2 elements, got ${arr.length}');
+    }
+    return (
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+        arr[0],
+      ),
+      dco_decode_http_response(arr[1]),
     );
   }
 
@@ -4066,6 +4088,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_ox_web_socket_message(deserializer));
+  }
+
+  @protected
+  OxWebSocketOptions sse_decode_box_autoadd_ox_web_socket_options(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ox_web_socket_options(deserializer));
   }
 
   @protected
@@ -4992,6 +5022,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  OxWebSocketConnectError sse_decode_ox_web_socket_connect_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_error = sse_decode_ox_web_socket_error(deserializer);
+    var var_requestError = sse_decode_ox_http_error(deserializer);
+    return OxWebSocketConnectError(
+      error: var_error,
+      requestError: var_requestError,
+    );
+  }
+
+  @protected
   OxWebSocketError sse_decode_ox_web_socket_error(
     SseDeserializer deserializer,
   ) {
@@ -5062,6 +5105,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  OxWebSocketOptions sse_decode_ox_web_socket_options(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_protocols = sse_decode_list_String(deserializer);
+    var var_maxMessageSize = sse_decode_u_32(deserializer);
+    var var_closeTimeoutMs = sse_decode_u_32(deserializer);
+    var var_sendTimeoutMs = sse_decode_u_32(deserializer);
+    var var_pingIntervalMs = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return OxWebSocketOptions(
+      protocols: var_protocols,
+      maxMessageSize: var_maxMessageSize,
+      closeTimeoutMs: var_closeTimeoutMs,
+      sendTimeoutMs: var_sendTimeoutMs,
+      pingIntervalMs: var_pingIntervalMs,
+    );
+  }
+
+  @protected
   ProxyCondition sse_decode_proxy_condition(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -5112,6 +5174,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           deserializer,
         );
     var var_field1 = sse_decode_i_64(deserializer);
+    return (var_field0, var_field1);
+  }
+
+  @protected
+  (OxWebSocketHandle, HttpResponse)
+  sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_ox_web_socket_handle_http_response(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_field0 =
+        sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+          deserializer,
+        );
+    var var_field1 = sse_decode_http_response(deserializer);
     return (var_field0, var_field1);
   }
 
@@ -6099,6 +6175,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_ox_web_socket_options(
+    OxWebSocketOptions self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ox_web_socket_options(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_proxy_settings(
     ProxySettings self,
     SseSerializer serializer,
@@ -6969,6 +7054,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ox_web_socket_connect_error(
+    OxWebSocketConnectError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ox_web_socket_error(self.error, serializer);
+    sse_encode_ox_http_error(self.requestError, serializer);
+  }
+
+  @protected
   void sse_encode_ox_web_socket_error(
     OxWebSocketError self,
     SseSerializer serializer,
@@ -7025,6 +7120,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ox_web_socket_options(
+    OxWebSocketOptions self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.protocols, serializer);
+    sse_encode_u_32(self.maxMessageSize, serializer);
+    sse_encode_u_32(self.closeTimeoutMs, serializer);
+    sse_encode_u_32(self.sendTimeoutMs, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.pingIntervalMs, serializer);
+  }
+
+  @protected
   void sse_encode_proxy_condition(
     ProxyCondition self,
     SseSerializer serializer,
@@ -7074,6 +7182,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serializer,
     );
     sse_encode_i_64(self.$2, serializer);
+  }
+
+  @protected
+  void
+  sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_ox_web_socket_handle_http_response(
+    (OxWebSocketHandle, HttpResponse) self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerOxWebSocketHandle(
+      self.$1,
+      serializer,
+    );
+    sse_encode_http_response(self.$2, serializer);
   }
 
   @protected
