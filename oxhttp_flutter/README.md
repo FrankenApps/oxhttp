@@ -102,6 +102,7 @@ Checkout the benchmark code [here](https://github.com/FrankenApps/oxhttp/tree/ma
   - [Throw on Status Code](#-throw-on-status-code)
 - [Compatibility Layer](#compatibility-layer)
   - [WebSocketChannel](#-websocketchannel)
+- [Limitations of reqwest](#limitations-of-reqwest)
 
 ## Getting Started
 
@@ -728,10 +729,8 @@ response begins, `readTimeout` does not apply to requests with a body that is st
 HTTP/3 ignores `connectTimeout`: connecting to a server that does not answer fails after 30 seconds unless
 `readTimeout` or `timeout` is shorter.
 
-HTTP/3 also closes a connection on which nothing is transferred for 30 seconds, or less if the server asks for it. A
-request that waits this long for the response or for more of its body, e.g. with long polling or server-sent events,
-fails with an `OxHttpConnectionException`, whatever its timeouts. Use HTTP/2 for such requests, or let the server send
-something at least every 15 seconds.
+Over HTTP/3, a request also fails if the server is silent for 30 seconds, whatever its timeouts
+(see [Limitations of reqwest](#limitations-of-reqwest)).
 
 Every request can replace `timeout` and `readTimeout`, or lift them with `TimeoutSettings.noTimeout`:
 
@@ -1628,6 +1627,30 @@ Compared to the default `WebSocketChannel`, there are a few differences:
 - the server must select one of the requested `protocols`
 - received binary messages are unmodifiable
 - nothing more is read while 64 MiB of messages are unread, so always listen to the stream (see [WebSockets](#websockets))
+
+## Limitations of reqwest
+
+Requests are sent by the Rust crate [reqwest](https://crates.io/crates/reqwest), whose HTTP/3 support is still
+experimental. The following limitations have their cause there.
+
+With `HttpVersionPref.http3`:
+
+- **A request fails if the server is silent for 30 seconds.** The connection is closed if nothing is transferred on it
+  for that long, or for less if the server asks for it. A request that is waiting for the response or for more of its
+  body then fails with an `OxHttpConnectionException`, whatever its timeouts, e.g. with long polling or server-sent
+  events. Use HTTP/2 for such requests, or let the server send something at least every 15 seconds.
+- **A cancelled request can fail others.** Requests to the same server that start while its connection is being opened
+  wait for the first of them. If that one is cancelled or times out before the connection is open, the waiting ones fail
+  with an `OxHttpConnectionException`. They were not sent yet, so they can be retried.
+- **Some settings have no effect:** `connectTimeout` (see [Timeout](#-timeout)), `keepAliveTimeout` and `PoolSettings`
+  (see [Keep-Alive](#-keep-alive)), and `proxySettings` (see [Proxy](#-proxy)).
+- **Details of the connection are missing:** `remoteIp`, `remotePort`, `localPort` and `certificate` of the response are
+  null.
+
+With every HTTP version:
+
+- **A custom `Host` header is also sent after a redirect to another host**, which may then answer with an error or the
+  wrong site. Disable [redirects](#-redirects) for requests with such a header, and follow them yourself.
 
 ## License
 
