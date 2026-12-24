@@ -3,7 +3,7 @@
 
 /// The license and version as comments, an empty line, and the rules: one per line, sorted
 /// by their bytes, with international names in Unicode.
-/// `tool/update_public_suffixes.sh` generates the file.
+/// `tool/update_public_suffixes.dart` generates the file.
 const LIST: &str = include_str!("public_suffixes.txt");
 
 /// Returns whether `domain`, in lowercase and Punycode, is a public suffix.
