@@ -11,9 +11,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'client.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `for_web_socket`, `new`, `policy`, `redirect_policy`, `shared_default`, `std_duration`, `webpki_root_certs`, `with_redirect_settings`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `DynamicDnsSettings`, `DynamicResolver`, `StaticResolver`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`, `resolve`, `resolve`
+// These functions are ignored because they are not marked as `pub`: `create_client`, `create_proxy`, `follow`, `for_web_socket`, `new`, `redirect_policy`, `redirected_method`, `shared_default`, `std_duration`, `webpki_root_certs`, `with_redirect_settings`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `DynamicDnsSettings`, `DynamicResolver`, `RequestRedirects`, `StaticResolver`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `resolve`, `resolve`
 
 /// Creates DNS settings with fixed entries.
 DnsSettings createStaticResolverSync({required StaticDnsSettings settings}) =>
@@ -287,6 +287,36 @@ sealed class ProxySettings with _$ProxySettings {
   /// Uses the proxies configured in the settings of the operating system. On Windows and
   /// Linux, those of the environment variables.
   const factory ProxySettings.system() = ProxySettings_System;
+}
+
+/// A redirect that was followed.
+class Redirect {
+  /// The status code of the redirect response.
+  final int statusCode;
+
+  /// The method of the request to `location`.
+  final String method;
+
+  /// The absolute URL that the redirect leads to.
+  final String location;
+
+  const Redirect({
+    required this.statusCode,
+    required this.method,
+    required this.location,
+  });
+
+  @override
+  int get hashCode => statusCode.hashCode ^ method.hashCode ^ location.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Redirect &&
+          runtimeType == other.runtimeType &&
+          statusCode == other.statusCode &&
+          method == other.method &&
+          location == other.location;
 }
 
 @freezed

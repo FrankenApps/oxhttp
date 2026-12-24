@@ -16,7 +16,7 @@ use std::str::FromStr;
 use tokio_util::sync::CancellationToken;
 
 use crate::api::client::{
-    std_duration, with_redirect_settings, ClientSettings, RedirectSettings, RequestClient,
+    std_duration, with_redirect_settings, ClientSettings, Redirect, RedirectSettings, RequestClient,
 };
 use crate::api::error::OxHttpError;
 use crate::api::isolate::{self, IsolateHandle};
@@ -208,6 +208,8 @@ impl HttpVersion {
 pub struct HttpResponse {
     /// The URL that sent the response, after following redirects.
     pub url: String,
+    /// The redirects that were followed, in order.
+    pub redirects: Vec<Redirect>,
     /// The IP address of the server, or of the proxy if there is one; `None` over HTTP/3.
     pub remote_ip: Option<String>,
     /// The port that belongs to `remote_ip`.
@@ -408,11 +410,20 @@ async fn make_http_request_inner(
     })
 }
 
+/// The redirects that led to a response, stored in its extensions.
+#[derive(Clone)]
+struct FollowedRedirects(Vec<Redirect>);
+
 /// Returns `response` without its body, which is `Stream`.
 pub(crate) fn response_head(response: &Response) -> HttpResponse {
     let connection = response.extensions().get::<HttpInfo>();
     HttpResponse {
         url: response.url().to_string(),
+        redirects: response
+            .extensions()
+            .get::<FollowedRedirects>()
+            .map(|redirects| redirects.0.clone())
+            .unwrap_or_default(),
         remote_ip: connection.map(|info| info.remote_addr().ip().to_string()),
         remote_port: connection.map(|info| info.remote_addr().port()),
         local_port: connection.map(|info| info.local_addr().port()),
@@ -542,7 +553,7 @@ async fn make_http_request_receive_stream_inner(
             Err(e) => {
                 let message = match e {
                     OxHttpError::OxHttpTimeoutError => error::STREAM_TIMEOUT_ERROR.to_string(),
-                    OxHttpError::OxHttpConnectionError(message) => {
+                    OxHttpError::OxHttpConnectionLostError(message) => {
                         format!("{}{message}", error::STREAM_CONNECTION_ERROR)
                     }
                     e => e.to_string(),
@@ -698,24 +709,35 @@ pub(crate) async fn make_http_request_helper(
         request
     };
 
-    let is_head = request.method() == Method::HEAD;
+    let method = request.method().clone();
+    let is_head = method == Method::HEAD;
     // The timeout must not end a long upload.
     let head_timeout = read_timeout.filter(|_| is_sent_at_once(&request));
     let is_http3 = matches!(client.http_version_pref, HttpVersionPref::Http3);
     let response = drop_in_background(
-        with_redirect_settings(redirect_settings, client.client.execute(request)),
+        with_redirect_settings(redirect_settings, method, client.client.execute(request)),
         is_http3 && client.uses_platform_verifier,
     );
-    let response = match head_timeout {
+    let (response, redirects) = match head_timeout {
         Some(timeout) => tokio::time::timeout(timeout, response)
             .await
             .map_err(|_| OxHttpError::OxHttpTimeoutError)?,
         None => response.await,
     };
-    let response = response.map_err(|e| {
+    let mut response = response.map_err(|e| {
         log::debug!("Request failed: {e:?}");
-        request_error(&e, is_http3)
+        match request_error(&e, is_http3) {
+            OxHttpError::OxHttpRedirectError(_) => {
+                OxHttpError::OxHttpRedirectError(redirects.clone())
+            }
+            error => error,
+        }
     })?;
+    if !redirects.is_empty() {
+        response
+            .extensions_mut()
+            .insert(FollowedRedirects(redirects));
+    }
 
     // hyper and h2 check the length themselves, h3 does not.
     let has_body = !is_head && response.status() != StatusCode::NOT_MODIFIED;
@@ -750,10 +772,11 @@ pub(crate) fn add_default_headers(headers: &mut HeaderMap, defaults: &HeaderMap)
     }
 }
 
-/// Converts an error that occurred before the response, over HTTP/3 if `is_http3`.
+/// Converts an error that occurred before the response, over HTTP/3 if `is_http3`. A
+/// redirect error is returned without the redirects.
 pub(crate) fn request_error(e: &reqwest::Error, is_http3: bool) -> OxHttpError {
     if is_redirect_error(e) {
-        OxHttpError::OxHttpRedirectError
+        OxHttpError::OxHttpRedirectError(Vec::new())
     } else if e.is_timeout() {
         OxHttpError::OxHttpTimeoutError
     } else {
@@ -763,8 +786,11 @@ pub(crate) fn request_error(e: &reqwest::Error, is_http3: bool) -> OxHttpError {
         // keeps the message of it, "invalid peer certificate: ...".
         if cause.contains("InvalidCertificate") || cause.contains("invalid peer certificate") {
             OxHttpError::OxHttpInvalidCertificateError(cause)
-        } else if e.is_connect() || is_connection_lost(e) || (is_http3 && is_http3_connect_error(e))
-        {
+        } else if e.is_connect() {
+            OxHttpError::OxHttpConnectionError(cause)
+        } else if is_connection_lost(e) {
+            OxHttpError::OxHttpConnectionLostError(cause)
+        } else if is_http3 && is_http3_connect_error(e) {
             OxHttpError::OxHttpConnectionError(cause)
         } else {
             OxHttpError::OxHttpUnknownError(cause)
@@ -851,7 +877,7 @@ pub(crate) fn body_error(error: reqwest::Error) -> OxHttpError {
     if error.is_timeout() {
         OxHttpError::OxHttpTimeoutError
     } else if is_connection_lost(&error) {
-        OxHttpError::OxHttpConnectionError(cause(&error))
+        OxHttpError::OxHttpConnectionLostError(cause(&error))
     } else {
         OxHttpError::OxHttpUnknownError(cause(&error))
     }

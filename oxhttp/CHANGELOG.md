@@ -103,6 +103,9 @@
 - Add `ClientSettings.defaultHeaders` to send headers with every request, `ClientSettings.poolSettings` to limit how long and how many idle connections are kept, and `ClientSettings.decompress` to receive compressed bodies as they are sent (see "Client Settings" in the README).
 - `IoCompatibleClient`: `autoUncompress` and `idleTimeout` return the values of `ClientSettings.decompress` and `PoolSettings.idleTimeout`; `idleTimeout` was the keep-alive timeout before. `HttpClientResponse.compressionState` is `compressed` if the body was not decompressed.
 - Add `ProxySettings.system()` to use the proxy configured in the settings of the operating system on Android, iOS and macOS (see "Proxy" in the README).
+- **BREAKING**: `IoCompatibleClient` throws the exceptions of `dart:io`, so that existing error handling works: `SocketException`, `HandshakeException`, `RedirectException` and `HttpException`. Each is still the `OxHttpException` it was before, so only code that also catches the types of `dart:io` can behave differently. Opening a request after `close()` throws a `StateError`.
+- `IoCompatibleClient`: `HttpClientResponse.redirects` contains the followed redirects instead of always being empty, and `HttpClientRequest.abort` respects its exception. With `IOClient` of the `http` package, `BaseResponseWithUrl.url` is therefore correct after a redirect.
+- Add `HttpResponse.redirects` and `OxHttpRedirectException.redirects`, and `OxHttpConnectionException.wasConnected`, which tells whether an established connection was lost. The server may then already have processed the request.
 
 ## 0.1.0
 

@@ -1,4 +1,5 @@
 //! The errors of HTTP requests.
+use crate::api::client::Redirect;
 use crate::api::http::HttpResponseBody;
 use std::fmt::Display;
 
@@ -9,14 +10,16 @@ pub enum OxHttpError {
     OxHttpCancelError,
     /// The request timed out.
     OxHttpTimeoutError,
-    /// Following a redirect failed, e.g. the redirect limit was exceeded.
-    OxHttpRedirectError,
+    /// The redirect limit was exceeded after following these redirects.
+    OxHttpRedirectError(Vec<Redirect>),
     /// The server responded with a 4xx or 5xx status: status code, headers and body.
     OxHttpStatusCodeError(u16, Vec<(String, String)>, HttpResponseBody),
     /// The server certificate was rejected.
     OxHttpInvalidCertificateError(String),
-    /// The connection could not be established or was lost.
+    /// The connection could not be established.
     OxHttpConnectionError(String),
+    /// The connection was lost after it was established.
+    OxHttpConnectionLostError(String),
     /// A file could not be read or written.
     OxHttpFileError(String),
     /// The file at this path exists and must not be replaced.
@@ -41,7 +44,7 @@ impl Display for OxHttpError {
         match self {
             OxHttpError::OxHttpCancelError => write!(f, "OxHttpCancelError"),
             OxHttpError::OxHttpTimeoutError => write!(f, "OxHttpTimeoutError"),
-            OxHttpError::OxHttpRedirectError => write!(f, "OxHttpRedirectError"),
+            OxHttpError::OxHttpRedirectError(_) => write!(f, "OxHttpRedirectError"),
             OxHttpError::OxHttpStatusCodeError(i, _, _) => {
                 write!(f, "OxHttpStatusCodeError: {i}")
             }
@@ -49,6 +52,9 @@ impl Display for OxHttpError {
                 write!(f, "OxHttpInvalidCertificateError: {d}")
             }
             OxHttpError::OxHttpConnectionError(e) => write!(f, "OxHttpConnectionError: {e}"),
+            OxHttpError::OxHttpConnectionLostError(e) => {
+                write!(f, "OxHttpConnectionLostError: {e}")
+            }
             OxHttpError::OxHttpFileError(e) => write!(f, "OxHttpFileError: {e}"),
             OxHttpError::OxHttpFileExistsError(path) => {
                 write!(f, "OxHttpFileExistsError: {path}")

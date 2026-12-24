@@ -1,3 +1,4 @@
+import 'dart:io' show RedirectInfo;
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
@@ -5,6 +6,7 @@ import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/rust/api/error.dart' as rust;
 import 'package:oxhttp/src/rust/api/http.dart' as rust_http;
 import 'package:oxhttp/src/util/http_header.dart';
+import 'package:oxhttp/src/util/redirects.dart';
 
 /// The base class of the exceptions of the `oxhttp` library: request
 /// failures ([OxHttpException]), client creation failures
@@ -63,10 +65,13 @@ class OxHttpTimeoutException extends OxHttpException {
   String toString() => '[$runtimeType] Request timed out. URL: ${request.url}';
 }
 
-/// An exception thrown when there are issues related to redirects.
+/// An exception thrown when a request is redirected more often than allowed.
 class OxHttpRedirectException extends OxHttpException {
+  /// The redirects that were followed before the limit was exceeded.
+  final List<RedirectInfo> redirects;
+
   /// Creates the exception for the redirect failure of [request].
-  const OxHttpRedirectException(super.request);
+  const OxHttpRedirectException(super.request, [this.redirects = const []]);
 
   @override
   String toString() => '[$runtimeType] Redirect error. URL: ${request.url}';
@@ -123,14 +128,21 @@ class OxHttpInvalidCertificateException extends OxHttpException {
 
 /// An exception thrown when a connection error occurs.
 /// For example, when the server is unreachable or internet is not available, or when the
-/// connection is lost before the response is complete. In the latter case, the server may
-/// already have processed the request.
+/// connection is lost before the response is complete, see [wasConnected].
 class OxHttpConnectionException extends OxHttpException {
   /// The more detailed error message.
   final String message;
 
+  /// Whether the connection was lost after it was established. The server may then
+  /// already have processed the request.
+  final bool wasConnected;
+
   /// Creates the exception for a failed connection.
-  const OxHttpConnectionException(super.request, this.message);
+  const OxHttpConnectionException(
+    super.request,
+    this.message, {
+    this.wasConnected = false,
+  });
 
   @override
   String toString() =>
@@ -202,7 +214,8 @@ OxHttpException parseError(HttpRequest request, rust.OxHttpError error) {
   return switch (error) {
     rust.OxHttpError_OxHttpCancelError() => OxHttpCancelException(request),
     rust.OxHttpError_OxHttpTimeoutError() => OxHttpTimeoutException(request),
-    rust.OxHttpError_OxHttpRedirectError() => OxHttpRedirectException(request),
+    rust.OxHttpError_OxHttpRedirectError(field0: final redirects) =>
+      OxHttpRedirectException(request, parseRedirects(redirects)),
     rust.OxHttpError_OxHttpStatusCodeError(
       field0: final code,
       field1: final headers,
@@ -222,6 +235,8 @@ OxHttpException parseError(HttpRequest request, rust.OxHttpError error) {
       OxHttpInvalidCertificateException(request: request, message: message),
     rust.OxHttpError_OxHttpConnectionError(field0: final message) =>
       OxHttpConnectionException(request, message),
+    rust.OxHttpError_OxHttpConnectionLostError(field0: final message) =>
+      OxHttpConnectionException(request, message, wasConnected: true),
     rust.OxHttpError_OxHttpFileError(field0: final message) =>
       OxHttpFileException(request, message),
     rust.OxHttpError_OxHttpFileExistsError(field0: final path) =>

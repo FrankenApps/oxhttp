@@ -8,6 +8,7 @@ import 'package:oxhttp/oxhttp.dart'
         BaseHttpRequest,
         ClientSettings,
         DownloadTarget,
+        HttpBody,
         HttpExpectBody,
         HttpMethod,
         HttpRequest,
@@ -227,6 +228,135 @@ void main() {
 
       expect(response.statusCode, 302);
       expect(received, 2);
+    });
+  });
+
+  group('Followed redirects', () {
+    /// The status codes with which the server answers in turn before it answers with the
+    /// method of the request.
+    late List<int> statuses;
+
+    /// The URL of the server.
+    late String target;
+
+    setUp(() async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      target = 'http://127.0.0.1:${server.port}';
+      server.listen((request) {
+        final step = int.parse(request.uri.pathSegments.single);
+        final response = request.response;
+        if (step < statuses.length) {
+          response
+            ..statusCode = statuses[step]
+            // Alternates between absolute and relative locations.
+            ..headers.set(
+              'location',
+              step.isEven ? '$target/${step + 1}' : '/${step + 1}',
+            );
+        } else {
+          response
+            ..headers.set('x-method', request.method)
+            ..write(request.method);
+        }
+        response.close();
+      });
+    });
+
+    /// Returns the status code, method and location path of [redirects].
+    List<(int, String, String)> describe(List<RedirectInfo> redirects) => [
+      for (final redirect in redirects)
+        (redirect.statusCode, redirect.method, '${redirect.location}'),
+    ];
+
+    for (final (method, codes, methods) in [
+      ('GET', [301, 302, 303, 307, 308], List.filled(5, 'GET')),
+      ('POST', [307, 308, 302, 307], ['POST', 'POST', 'GET', 'GET']),
+      ('POST', [301], ['GET']),
+      ('PUT', [302, 303], ['PUT', 'GET']),
+      ('HEAD', [303, 302], ['HEAD', 'HEAD']),
+    ]) {
+      test('Should be returned for $method with $codes', () async {
+        statuses = codes;
+        final client = await OxHttpClient.create(settings: settings(null));
+        addTearDown(client.dispose);
+
+        final response = await client.requestStream(
+          method: HttpMethod(method),
+          url: '$target/0',
+          body: method == 'POST' || method == 'PUT'
+              ? const HttpBody.text('body')
+              : null,
+        );
+        await response.body.drain<void>();
+
+        expect(describe(response.redirects), [
+          for (final (i, code) in codes.indexed)
+            (code, methods[i], '$target/${i + 1}'),
+        ]);
+        expect(response.headerMap['x-method'], methods.last);
+      });
+    }
+
+    test('Should be empty without any, or if they are disabled', () async {
+      final client = await OxHttpClient.create(settings: settings(null));
+      addTearDown(client.dispose);
+
+      statuses = [];
+      expect((await client.get('$target/0')).redirects, isEmpty);
+      statuses = [302];
+      final disabled = await client.requestText(
+        method: HttpMethod.get,
+        url: '$target/0',
+        redirectSettings: const RedirectSettings.none(),
+      );
+      expect(disabled.redirects, isEmpty);
+    });
+
+    test('Should not contain one whose body cannot be sent again', () async {
+      statuses = [307];
+      final client = await OxHttpClient.create(settings: settings(null));
+      addTearDown(client.dispose);
+
+      final response = await client.post(
+        '$target/0',
+        body: HttpBody.stream(Stream.value([1, 2, 3])),
+      );
+
+      expect(response.statusCode, 307);
+      expect(response.redirects, isEmpty);
+    });
+
+    test('Should not be mixed up between concurrent requests', () async {
+      statuses = [302, 302, 302];
+      final client = await OxHttpClient.create(settings: settings(null));
+      addTearDown(client.dispose);
+
+      final responses = await Future.wait([
+        for (var i = 0; i < 30; i++) client.get('$target/${i % 4}'),
+      ]);
+
+      for (final (i, response) in responses.indexed) {
+        expect(response.redirects, hasLength(3 - i % 4));
+      }
+    });
+
+    test('Should be part of the exception if there are too many', () async {
+      statuses = [302, 303, 307];
+      final client = await OxHttpClient.create(
+        settings: settings(RedirectSettings.limited(2)),
+      );
+      addTearDown(client.dispose);
+
+      try {
+        await client.get('$target/0');
+        fail('Should throw');
+      } on OxHttpRedirectException catch (e) {
+        expect(describe(e.redirects), [
+          (302, 'GET', '$target/1'),
+          (303, 'GET', '$target/2'),
+        ]);
+      }
     });
   });
 

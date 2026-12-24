@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io' show X509Certificate;
+import 'dart:io' show RedirectInfo, X509Certificate;
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
@@ -8,6 +8,7 @@ import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/util/http_header.dart';
+import 'package:oxhttp/src/util/redirects.dart';
 import 'package:oxhttp/src/util/x509_certificate.dart';
 
 /// A response; the subtype depends on the expected body of the request.
@@ -37,6 +38,10 @@ sealed class HttpResponse {
   ///
   /// The URL of the [request] if none was given to the constructor.
   String get url => _url ?? request.url;
+
+  /// The redirects that were followed, in order. Each has the status code of the
+  /// redirect, and the absolute URL and method of the request that followed it.
+  final List<RedirectInfo> redirects;
 
   /// The HTTP version of this response.
   final HttpVersion version;
@@ -76,6 +81,7 @@ sealed class HttpResponse {
     this.localPort,
     this.reasonPhrase,
     this.certificate,
+    this.redirects = const [],
     this._url,
   });
 }
@@ -96,6 +102,7 @@ class HttpTextResponse extends HttpResponse {
     super.localPort,
     super.reasonPhrase,
     super.certificate,
+    super.redirects,
     super.url,
     required this.body,
   });
@@ -125,6 +132,7 @@ class HttpBytesResponse extends HttpResponse {
     super.localPort,
     super.reasonPhrase,
     super.certificate,
+    super.redirects,
     super.url,
     required this.body,
   });
@@ -151,6 +159,7 @@ class HttpStreamResponse extends HttpResponse {
     super.localPort,
     super.reasonPhrase,
     super.certificate,
+    super.redirects,
     super.url,
     required this.body,
   });
@@ -177,6 +186,7 @@ class HttpFileResponse extends HttpResponse {
     super.localPort,
     super.reasonPhrase,
     super.certificate,
+    super.redirects,
     super.url,
     required this.path,
   });
@@ -203,6 +213,7 @@ class HttpWebSocketResponse extends HttpResponse {
     super.localPort,
     super.reasonPhrase,
     super.certificate,
+    super.redirects,
     super.url,
     required this.connection,
   });
@@ -231,6 +242,7 @@ HttpResponse parseHttpResponse(
   return switch (body) {
     rust.HttpResponseBody_Text text => HttpTextResponse(
       url: response.url,
+      redirects: parseRedirects(response.redirects),
       remoteIp: response.remoteIp,
       remotePort: response.remotePort,
       localPort: response.localPort,
@@ -244,6 +256,7 @@ HttpResponse parseHttpResponse(
     ),
     rust.HttpResponseBody_Bytes bytes => HttpBytesResponse(
       url: response.url,
+      redirects: parseRedirects(response.redirects),
       remoteIp: response.remoteIp,
       remotePort: response.remotePort,
       localPort: response.localPort,
@@ -257,6 +270,7 @@ HttpResponse parseHttpResponse(
     ),
     rust.HttpResponseBody_Stream _ => HttpStreamResponse(
       url: response.url,
+      redirects: parseRedirects(response.redirects),
       remoteIp: response.remoteIp,
       remotePort: response.remotePort,
       localPort: response.localPort,
@@ -279,6 +293,7 @@ HttpFileResponse parseFileResponse(
   String path,
 ) => HttpFileResponse(
   url: response.url,
+  redirects: parseRedirects(response.redirects),
   remoteIp: response.remoteIp,
   remotePort: response.remotePort,
   localPort: response.localPort,
@@ -299,6 +314,7 @@ HttpWebSocketResponse parseWebSocketResponse(
   OxWebSocketConnection connection,
 ) => HttpWebSocketResponse(
   url: response.url,
+  redirects: parseRedirects(response.redirects),
   remoteIp: response.remoteIp,
   remotePort: response.remotePort,
   localPort: response.localPort,

@@ -2531,6 +2531,7 @@ impl SseDecode for crate::api::http::HttpResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_redirects = <Vec<crate::api::client::Redirect>>::sse_decode(deserializer);
         let mut var_remoteIp = <Option<String>>::sse_decode(deserializer);
         let mut var_remotePort = <Option<u16>>::sse_decode(deserializer);
         let mut var_localPort = <Option<u16>>::sse_decode(deserializer);
@@ -2543,6 +2544,7 @@ impl SseDecode for crate::api::http::HttpResponse {
         let mut var_largeBody = <Option<RustAutoOpaqueMoi<LargeBody>>>::sse_decode(deserializer);
         return crate::api::http::HttpResponse {
             url: var_url,
+            redirects: var_redirects,
             remote_ip: var_remoteIp,
             remote_port: var_remotePort,
             local_port: var_localPort,
@@ -2727,6 +2729,18 @@ impl SseDecode for Vec<(String, String)> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<(String, String)>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::client::Redirect> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::client::Redirect>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -3152,7 +3166,8 @@ impl SseDecode for crate::api::error::OxHttpError {
                 return crate::api::error::OxHttpError::OxHttpTimeoutError;
             }
             2 => {
-                return crate::api::error::OxHttpError::OxHttpRedirectError;
+                let mut var_field0 = <Vec<crate::api::client::Redirect>>::sse_decode(deserializer);
+                return crate::api::error::OxHttpError::OxHttpRedirectError(var_field0);
             }
             3 => {
                 let mut var_field0 = <u16>::sse_decode(deserializer);
@@ -3172,13 +3187,17 @@ impl SseDecode for crate::api::error::OxHttpError {
             }
             6 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::error::OxHttpError::OxHttpFileError(var_field0);
+                return crate::api::error::OxHttpError::OxHttpConnectionLostError(var_field0);
             }
             7 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::error::OxHttpError::OxHttpFileExistsError(var_field0);
+                return crate::api::error::OxHttpError::OxHttpFileError(var_field0);
             }
             8 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::api::error::OxHttpError::OxHttpFileExistsError(var_field0);
+            }
+            9 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
                 return crate::api::error::OxHttpError::OxHttpUnknownError(var_field0);
             }
@@ -3439,6 +3458,20 @@ impl SseDecode for (String, String) {
         let mut var_field0 = <String>::sse_decode(deserializer);
         let mut var_field1 = <String>::sse_decode(deserializer);
         return (var_field0, var_field1);
+    }
+}
+
+impl SseDecode for crate::api::client::Redirect {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_statusCode = <u16>::sse_decode(deserializer);
+        let mut var_method = <String>::sse_decode(deserializer);
+        let mut var_location = <String>::sse_decode(deserializer);
+        return crate::api::client::Redirect {
+            status_code: var_statusCode,
+            method: var_method,
+            location: var_location,
+        };
     }
 }
 
@@ -4196,6 +4229,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::HttpResponse {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.url.into_into_dart().into_dart(),
+            self.redirects.into_into_dart().into_dart(),
             self.remote_ip.into_into_dart().into_dart(),
             self.remote_port.into_into_dart().into_dart(),
             self.local_port.into_into_dart().into_dart(),
@@ -4410,7 +4444,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::error::OxHttpError {
         match self {
             crate::api::error::OxHttpError::OxHttpCancelError => [0.into_dart()].into_dart(),
             crate::api::error::OxHttpError::OxHttpTimeoutError => [1.into_dart()].into_dart(),
-            crate::api::error::OxHttpError::OxHttpRedirectError => [2.into_dart()].into_dart(),
+            crate::api::error::OxHttpError::OxHttpRedirectError(field0) => {
+                [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
             crate::api::error::OxHttpError::OxHttpStatusCodeError(field0, field1, field2) => [
                 3.into_dart(),
                 field0.into_into_dart().into_dart(),
@@ -4424,14 +4460,17 @@ impl flutter_rust_bridge::IntoDart for crate::api::error::OxHttpError {
             crate::api::error::OxHttpError::OxHttpConnectionError(field0) => {
                 [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::error::OxHttpError::OxHttpFileError(field0) => {
+            crate::api::error::OxHttpError::OxHttpConnectionLostError(field0) => {
                 [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::error::OxHttpError::OxHttpFileExistsError(field0) => {
+            crate::api::error::OxHttpError::OxHttpFileError(field0) => {
                 [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::error::OxHttpError::OxHttpUnknownError(field0) => {
+            crate::api::error::OxHttpError::OxHttpFileExistsError(field0) => {
                 [8.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::error::OxHttpError::OxHttpUnknownError(field0) => {
+                [9.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -4698,6 +4737,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::client::ProxySettings>
     for crate::api::client::ProxySettings
 {
     fn into_into_dart(self) -> crate::api::client::ProxySettings {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::client::Redirect {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.status_code.into_into_dart().into_dart(),
+            self.method.into_into_dart().into_dart(),
+            self.location.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::client::Redirect {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::client::Redirect>
+    for crate::api::client::Redirect
+{
+    fn into_into_dart(self) -> crate::api::client::Redirect {
         self
     }
 }
@@ -5426,6 +5484,7 @@ impl SseEncode for crate::api::http::HttpResponse {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.url, serializer);
+        <Vec<crate::api::client::Redirect>>::sse_encode(self.redirects, serializer);
         <Option<String>>::sse_encode(self.remote_ip, serializer);
         <Option<u16>>::sse_encode(self.remote_port, serializer);
         <Option<u16>>::sse_encode(self.local_port, serializer);
@@ -5600,6 +5659,16 @@ impl SseEncode for Vec<(String, String)> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <(String, String)>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::client::Redirect> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::client::Redirect>::sse_encode(item, serializer);
         }
     }
 }
@@ -5966,8 +6035,9 @@ impl SseEncode for crate::api::error::OxHttpError {
             crate::api::error::OxHttpError::OxHttpTimeoutError => {
                 <i32>::sse_encode(1, serializer);
             }
-            crate::api::error::OxHttpError::OxHttpRedirectError => {
+            crate::api::error::OxHttpError::OxHttpRedirectError(field0) => {
                 <i32>::sse_encode(2, serializer);
+                <Vec<crate::api::client::Redirect>>::sse_encode(field0, serializer);
             }
             crate::api::error::OxHttpError::OxHttpStatusCodeError(field0, field1, field2) => {
                 <i32>::sse_encode(3, serializer);
@@ -5983,16 +6053,20 @@ impl SseEncode for crate::api::error::OxHttpError {
                 <i32>::sse_encode(5, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::error::OxHttpError::OxHttpFileError(field0) => {
+            crate::api::error::OxHttpError::OxHttpConnectionLostError(field0) => {
                 <i32>::sse_encode(6, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::error::OxHttpError::OxHttpFileExistsError(field0) => {
+            crate::api::error::OxHttpError::OxHttpFileError(field0) => {
                 <i32>::sse_encode(7, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::error::OxHttpError::OxHttpUnknownError(field0) => {
+            crate::api::error::OxHttpError::OxHttpFileExistsError(field0) => {
                 <i32>::sse_encode(8, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            crate::api::error::OxHttpError::OxHttpUnknownError(field0) => {
+                <i32>::sse_encode(9, serializer);
                 <String>::sse_encode(field0, serializer);
             }
             _ => {
@@ -6212,6 +6286,15 @@ impl SseEncode for (String, String) {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.0, serializer);
         <String>::sse_encode(self.1, serializer);
+    }
+}
+
+impl SseEncode for crate::api::client::Redirect {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u16>::sse_encode(self.status_code, serializer);
+        <String>::sse_encode(self.method, serializer);
+        <String>::sse_encode(self.location, serializer);
     }
 }
 

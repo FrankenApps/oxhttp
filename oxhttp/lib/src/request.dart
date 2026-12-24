@@ -729,6 +729,7 @@ OxHttpException _mapStreamError(HttpRequest request, Object error) =>
           OxHttpConnectionException(
             request,
             message.substring(_streamConnectionError.length),
+            wasConnected: true,
           ),
         final message => OxHttpUnknownException(request, message),
       },

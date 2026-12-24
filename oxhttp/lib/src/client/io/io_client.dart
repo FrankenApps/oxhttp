@@ -12,6 +12,11 @@ import 'package:oxhttp/src/model/settings.dart';
 ///
 /// Like [HttpClient], it returns 4xx and 5xx responses instead of throwing,
 /// whatever the value of [ClientSettings.throwOnStatusCode].
+///
+/// It also throws the same exceptions: a [SocketException] if there is no connection or a
+/// timeout expires, a [HandshakeException] if the certificate is rejected, a
+/// [RedirectException] if there are too many redirects and an [HttpException] otherwise.
+/// Each is also the `OxHttpException` that an [OxHttpClient] throws.
 class IoCompatibleClient implements HttpClient {
   /// The actual client that is used to make requests.
   final OxHttpClient client;
@@ -50,12 +55,15 @@ class IoCompatibleClient implements HttpClient {
   static ClientSettings _digest(ClientSettings? settings) =>
       (settings ?? const ClientSettings()).copyWith(throwOnStatusCode: false);
 
-  /// Creates a new request.
+  /// Creates a new request, or throws a [StateError] if the client is closed.
   ///
   /// Note:
   /// The request is not sent
   /// until you add a body or call [HttpClientRequest.close].
   Future<OxHttpIoRequest> _createRequest(String method, Uri url) async {
+    if (client.ref.isDisposed) {
+      throw StateError('Client is closed');
+    }
     return OxHttpIoRequest(client, method, url);
   }
 

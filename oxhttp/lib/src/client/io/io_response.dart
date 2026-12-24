@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:meta/meta.dart';
+import 'package:oxhttp/src/client/io/io_exceptions.dart';
 import 'package:oxhttp/src/client/io/io_headers.dart';
+import 'package:oxhttp/src/model/exception.dart';
 import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/util/redirects.dart';
 
@@ -87,12 +89,20 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
     void Function()? onDone,
     bool? cancelOnError,
   }) {
-    return _response.body.listen(
-      onData,
-      onError: onError,
-      onDone: onDone,
-      cancelOnError: cancelOnError,
-    );
+    return _response.body
+        .handleError(
+          (Object e, StackTrace st) => Error.throwWithStackTrace(
+            toIoException(e as OxHttpException),
+            st,
+          ),
+          test: (e) => e is OxHttpException,
+        )
+        .listen(
+          onData,
+          onError: onError,
+          onDone: onDone,
+          cancelOnError: cancelOnError,
+        );
   }
 
   /// Whether the response does not ask to close the connection.
@@ -118,9 +128,10 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
     throw UnimplementedError();
   }
 
-  /// Always empty: the redirects are not passed from Rust.
+  /// The redirects that were followed. Unlike those of [HttpClient], their locations are
+  /// always absolute.
   @override
-  List<RedirectInfo> get redirects => [];
+  List<RedirectInfo> get redirects => _response.redirects;
 }
 
 /// The addresses of the connection that a response was received on.
