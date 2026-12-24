@@ -17,7 +17,8 @@ void defineFileTransferTests(E2eContext e2e) {
 
   /// Checks that [directory] only contains [file] with the content `old`.
   void expectUnchanged(Directory directory, File file) {
-    expect(directory.listSync().map((e) => e.path), [file.path]);
+    // Not the paths, whose separators differ on Windows.
+    expect(directory.listSync().map((e) => e.uri), [file.uri]);
     expect(file.readAsStringSync(), 'old');
   }
 
