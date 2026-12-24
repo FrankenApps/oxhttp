@@ -2663,18 +2663,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HttpResponse dco_decode_http_response(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return HttpResponse(
       url: dco_decode_String(arr[0]),
       remoteIp: dco_decode_opt_String(arr[1]),
       headers: dco_decode_list_record_string_string(arr[2]),
       version: dco_decode_http_version(arr[3]),
       statusCode: dco_decode_u_16(arr[4]),
-      body: dco_decode_http_response_body(arr[5]),
+      reasonPhrase: dco_decode_opt_String(arr[5]),
+      certificate: dco_decode_opt_list_prim_u_8_strict(arr[6]),
+      body: dco_decode_http_response_body(arr[7]),
       largeBody:
           dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLargeBody(
-            arr[6],
+            arr[8],
           ),
     );
   }
@@ -3043,6 +3045,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_prim_u_8_strict(raw);
   }
 
   @protected
@@ -4293,6 +4301,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_headers = sse_decode_list_record_string_string(deserializer);
     var var_version = sse_decode_http_version(deserializer);
     var var_statusCode = sse_decode_u_16(deserializer);
+    var var_reasonPhrase = sse_decode_opt_String(deserializer);
+    var var_certificate = sse_decode_opt_list_prim_u_8_strict(deserializer);
     var var_body = sse_decode_http_response_body(deserializer);
     var var_largeBody =
         sse_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLargeBody(
@@ -4304,6 +4314,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       headers: var_headers,
       version: var_version,
       statusCode: var_statusCode,
+      reasonPhrase: var_reasonPhrase,
+      certificate: var_certificate,
       body: var_body,
       largeBody: var_largeBody,
     );
@@ -4859,6 +4871,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_prim_u_8_strict(deserializer));
     } else {
       return null;
     }
@@ -6293,6 +6316,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_record_string_string(self.headers, serializer);
     sse_encode_http_version(self.version, serializer);
     sse_encode_u_16(self.statusCode, serializer);
+    sse_encode_opt_String(self.reasonPhrase, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.certificate, serializer);
     sse_encode_http_response_body(self.body, serializer);
     sse_encode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLargeBody(
       self.largeBody,
@@ -6838,6 +6863,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_prim_u_8_strict(self, serializer);
     }
   }
 

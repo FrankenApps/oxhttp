@@ -3,7 +3,9 @@ use chrono::Duration;
 use flutter_rust_bridge::for_generated::{anyhow, DcoCodec};
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
+use hyper::ext::ReasonPhrase;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE};
+use reqwest::tls::TlsInfo;
 use reqwest::{Method, Response, StatusCode, Url, Version};
 use std::collections::HashMap;
 use std::error::Error;
@@ -193,6 +195,10 @@ pub struct HttpResponse {
     pub version: HttpVersion,
     /// The status code.
     pub status_code: u16,
+    /// The reason phrase; `None` over HTTP/2 and HTTP/3, which have none.
+    pub reason_phrase: Option<String>,
+    /// The DER encoded certificate of the server; `None` without TLS and over HTTP/3.
+    pub certificate: Option<Vec<u8>>,
     /// The body, or `Stream` if it is delivered through a stream.
     pub body: HttpResponseBody,
     /// The complete body if it is large; `body` is `Stream` then.
@@ -385,8 +391,27 @@ pub(crate) fn response_head(response: &Response) -> HttpResponse {
         headers: header_to_vec(response.headers()),
         version: HttpVersion::from_version(response.version()),
         status_code: response.status().as_u16(),
+        reason_phrase: reason_phrase(response),
+        certificate: response
+            .extensions()
+            .get::<TlsInfo>()
+            .and_then(|info| info.peer_certificate())
+            .map(<[u8]>::to_vec),
         body: HttpResponseBody::Stream,
         large_body: None,
+    }
+}
+
+/// Returns the reason phrase that the server sent with the status code of `response`.
+fn reason_phrase(response: &Response) -> Option<String> {
+    if response.version() > Version::HTTP_11 {
+        return None;
+    }
+    // hyper only stores phrases that differ from the standard one, and empty ones instead of
+    // those that are not ASCII.
+    match response.extensions().get::<ReasonPhrase>() {
+        Some(phrase) => Some(String::from_utf8_lossy(phrase.as_bytes()).into_owned()),
+        None => response.status().canonical_reason().map(str::to_string),
     }
 }
 
@@ -841,6 +866,23 @@ mod tests {
         }
         let values: Vec<_> = header_to_vec(&headers).into_iter().map(|h| h.1).collect();
         assert_eq!(values, ["ascii", "ü 🌍", "ü.txt"]);
+    }
+
+    #[test]
+    fn returns_reason_phrases() {
+        let phrase = |version, status, phrase| {
+            let mut response = http::Response::builder().version(version).status(status);
+            if let Some(phrase) = phrase {
+                response = response.extension(ReasonPhrase::from_static(phrase));
+            }
+            reason_phrase(&response.body("").unwrap().into())
+        };
+        let http11 = Version::HTTP_11;
+        assert_eq!(phrase(http11, 404, None).unwrap(), "Not Found");
+        assert_eq!(phrase(http11, 200, Some(b"Fine")).unwrap(), "Fine");
+        assert_eq!(phrase(http11, 599, None), None);
+        assert_eq!(phrase(Version::HTTP_2, 200, None), None);
+        assert_eq!(phrase(Version::HTTP_3, 200, None), None);
     }
 
     #[cfg(feature = "http3")]

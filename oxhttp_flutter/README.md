@@ -393,6 +393,8 @@ They all extend the `HttpResponse` class, which contains the following propertie
 | `HttpRequest request`                     | The HTTP request that this response is associated with.         |
 | `HttpVersion version`                     | The HTTP version of this response.                              |
 | `int statusCode`                          | The HTTP status code of this response.                          |
+| `String? reasonPhrase`                    | The text sent with the status code. Null over HTTP/2 and 3.     |
+| `X509Certificate? certificate`            | The server's certificate. Null without TLS and over HTTP/3.     |
 | `List<(String, String)> headers`          | The HTTP headers of this response.                              |
 | `Map<String, String> headerMap`           | Response headers converted as a map.                            |
 | `Map<String, List<String>> headerMapList` | Response headers converted as a map respecting multiple values. |
@@ -1399,6 +1401,9 @@ void main() async {
 ```
 
 Like `HttpClient`, it returns 4xx and 5xx responses instead of throwing.
+
+`HttpClientRequest.cookies` are sent instead of the cookies that the client stores
+(see `CookieSettings`), not in addition to them. `HttpClientResponse.certificate` is null over HTTP/3.
 
 TLS and proxies are configured with `ClientSettings` when creating the client. Setting `badCertificateCallback`,
 `findProxy`, or `connectionFactory` throws an `UnimplementedError`.

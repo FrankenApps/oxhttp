@@ -87,6 +87,8 @@
 - Fix timeouts and cancellation being delayed with `RootCertSource.platform` while the operating system checks a certificate, which can take seconds if it looks up revoked certificates online. Such checks could also hold up unrelated requests.
 - HTTP/3: download faster from servers that are far away. The server can now send 8 MB instead of 1.25 MB ahead, which limited a download to about 100 Mbit/s with a round trip of 100 ms.
 - Add `addCookie`, `removeCookie` and `removeAllCookies` to `OxHttpClient` to change its stored cookies, e.g. on a logout (see "Cookies" in the README).
+- Add `HttpResponse.reasonPhrase` and `HttpResponse.certificate`, the certificate of the server (not available over HTTP/3). `IoCompatibleClient` returns both as well, `OxHttpCompatibleClient` the reason phrase.
+- `IoCompatibleClient`: support `cookies` of requests and responses, and `done` of requests, which threw an `UnimplementedError`.
 
 ## 0.1.0
 

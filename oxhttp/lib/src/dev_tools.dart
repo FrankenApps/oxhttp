@@ -72,6 +72,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
 
     trackCustomResponse(
       statusCode: response.statusCode,
+      reasonPhrase: response.reasonPhrase,
       headers: response.headers,
       body: switch (response) {
         HttpTextResponse() => utf8.encode(response.body),
@@ -86,12 +87,14 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
   /// [trackStreamEnd].
   void trackStreamHead({
     required int statusCode,
+    required String? reasonPhrase,
     required List<(String, String)> headers,
   }) {
     requestData.close();
 
     responseData
       ..statusCode = statusCode
+      ..reasonPhrase = reasonPhrase
       ..headersListValues = headers.asHeaderMapList;
   }
 
@@ -110,6 +113,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
   /// Reports a response with the given status, headers and text or binary body.
   void trackCustomResponse({
     required int statusCode,
+    String? reasonPhrase,
     required List<(String, String)> headers,
     required Object? body,
   }) {
@@ -119,6 +123,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
 
     profile.responseData
       ..statusCode = statusCode
+      ..reasonPhrase = reasonPhrase
       ..headersListValues = headers.asHeaderMapList;
 
     final bodyBytes = switch (body) {

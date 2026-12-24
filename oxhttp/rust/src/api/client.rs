@@ -328,7 +328,8 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             && matches!(tls_settings.root_cert_source, RootCertSource::Platform)
     });
     let client: reqwest::Client = {
-        let mut client = reqwest::Client::builder();
+        // For the certificate of the server in the responses.
+        let mut client = reqwest::Client::builder().tls_info(true);
         if let Some(proxy_settings) = settings.proxy_settings {
             match proxy_settings {
                 ProxySettings::NoProxy => client = client.no_proxy(),

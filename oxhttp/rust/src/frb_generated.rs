@@ -2533,6 +2533,8 @@ impl SseDecode for crate::api::http::HttpResponse {
         let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
         let mut var_version = <crate::api::http::HttpVersion>::sse_decode(deserializer);
         let mut var_statusCode = <u16>::sse_decode(deserializer);
+        let mut var_reasonPhrase = <Option<String>>::sse_decode(deserializer);
+        let mut var_certificate = <Option<Vec<u8>>>::sse_decode(deserializer);
         let mut var_body = <crate::api::http::HttpResponseBody>::sse_decode(deserializer);
         let mut var_largeBody = <Option<RustAutoOpaqueMoi<LargeBody>>>::sse_decode(deserializer);
         return crate::api::http::HttpResponse {
@@ -2541,6 +2543,8 @@ impl SseDecode for crate::api::http::HttpResponse {
             headers: var_headers,
             version: var_version,
             status_code: var_statusCode,
+            reason_phrase: var_reasonPhrase,
+            certificate: var_certificate,
             body: var_body,
             large_body: var_largeBody,
         };
@@ -3091,6 +3095,17 @@ impl SseDecode for Option<u32> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<u8>>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4111,6 +4126,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::HttpResponse {
             self.headers.into_into_dart().into_dart(),
             self.version.into_into_dart().into_dart(),
             self.status_code.into_into_dart().into_dart(),
+            self.reason_phrase.into_into_dart().into_dart(),
+            self.certificate.into_into_dart().into_dart(),
             self.body.into_into_dart().into_dart(),
             self.large_body.into_into_dart().into_dart(),
         ]
@@ -5267,6 +5284,8 @@ impl SseEncode for crate::api::http::HttpResponse {
         <Vec<(String, String)>>::sse_encode(self.headers, serializer);
         <crate::api::http::HttpVersion>::sse_encode(self.version, serializer);
         <u16>::sse_encode(self.status_code, serializer);
+        <Option<String>>::sse_encode(self.reason_phrase, serializer);
+        <Option<Vec<u8>>>::sse_encode(self.certificate, serializer);
         <crate::api::http::HttpResponseBody>::sse_encode(self.body, serializer);
         <Option<RustAutoOpaqueMoi<LargeBody>>>::sse_encode(self.large_body, serializer);
     }
@@ -5755,6 +5774,16 @@ impl SseEncode for Option<u32> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <u32>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<u8>>::sse_encode(value, serializer);
         }
     }
 }

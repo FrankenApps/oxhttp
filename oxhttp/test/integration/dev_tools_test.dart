@@ -77,6 +77,7 @@ void main() {
     var profile = await entry(url);
     expect(profile['requestEndTimestamp'], isNotNull);
     expect(response(profile)['statusCode'], 200);
+    expect(response(profile)['reasonPhrase'], 'OK');
     expect(response(profile)['endTime'], isNull);
     expect(body(profile), 'con');
 

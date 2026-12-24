@@ -130,7 +130,7 @@ class OxHttpCompatibleClient with BaseClient {
         isRedirect: isRedirectResponse(request.method, response.statusCode),
         // Unknown: the connection pool is not exposed.
         persistentConnection: true,
-        reasonPhrase: null,
+        reasonPhrase: response.reasonPhrase,
       );
     } on OxHttpException catch (e, st) {
       if (e is OxHttpCancelException) {

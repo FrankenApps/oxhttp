@@ -15,6 +15,7 @@ environment:
 
 dependencies:
   code_assets: ^1.0.0
+  crypto: ^3.0.0
   freezed_annotation: ^3.0.0
   flutter_rust_bridge: 2.13.0
   hooks: ^2.0.2
