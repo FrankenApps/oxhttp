@@ -9,6 +9,7 @@ pub(crate) mod new_file;
 pub(crate) mod public_suffix;
 pub(crate) mod response_body;
 pub(crate) mod socket_addr;
+pub(crate) mod system_proxy;
 #[cfg(test)]
 pub(crate) mod test_server;
 pub(crate) mod tls;

@@ -884,7 +884,25 @@ await OxHttp.get(
 ### ➤ Proxy
 
 By default, the proxies in the environment variables `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` are used,
-except for the hosts in `NO_PROXY`. Proxies configured in the settings of the operating system are not detected.
+except for the hosts in `NO_PROXY`. With `HttpVersionPref.http3`, all requests are sent directly, whatever the settings.
+
+Use the proxy configured in the settings of the operating system, e.g. of the current Wi-Fi network:
+
+```dart
+final client = await OxHttpClient.create(
+  settings: const ClientSettings(
+    proxySettings: ProxySettings.system(),
+  ),
+);
+```
+
+| Platform | Proxy |
+|---|---|
+| Android | only in apps that use `oxhttp_flutter`; there all proxies, including automatic configuration (PAC) |
+| iOS, macOS | manually configured proxies; with automatic configuration (PAC), requests are sent directly |
+| Windows, Linux | the environment variables, as by default |
+
+Changed settings apply to new connections. Proxies that require a login are not supported.
 
 Disable the proxies of the environment variables:
 

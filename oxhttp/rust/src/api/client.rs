@@ -6,6 +6,7 @@ use crate::utils::blocking::ConnectInTask;
 use crate::utils::cookie_jar::CookieJar;
 use crate::utils::logger;
 use crate::utils::socket_addr::parse_socket_addr;
+use crate::utils::system_proxy::system_proxy;
 use crate::utils::tls;
 use chrono::Duration;
 use flutter_rust_bridge::for_generated::anyhow;
@@ -65,6 +66,9 @@ pub enum ProxySettings {
     NoProxy,
     /// Uses the given proxies instead of those of the environment variables.
     CustomProxyList(Vec<CustomProxy>),
+    /// Uses the proxies configured in the settings of the operating system. On Windows and
+    /// Linux, those of the environment variables.
+    System,
 }
 
 /// A proxy used for the requests matching `condition`.
@@ -375,6 +379,7 @@ fn create_client(
         tls_settings.verify_certificates
             && matches!(tls_settings.root_cert_source, RootCertSource::Platform)
     });
+    let uses_system_proxy = matches!(settings.proxy_settings, Some(ProxySettings::System));
     let client: reqwest::Client = {
         // For the certificate of the server in the responses.
         let mut client = reqwest::Client::builder()
@@ -387,6 +392,11 @@ fn create_client(
                 ProxySettings::CustomProxyList(proxies) => {
                     for proxy in proxies {
                         client = client.proxy(create_proxy(proxy)?);
+                    }
+                }
+                ProxySettings::System => {
+                    if let Some(proxy) = system_proxy().map_err(OxHttpError::OxHttpUnknownError)? {
+                        client = client.proxy(proxy);
                     }
                 }
             }
@@ -445,7 +455,7 @@ fn create_client(
             }
             _ => None,
         };
-        if uses_platform_verifier {
+        if uses_platform_verifier || uses_system_proxy {
             client = client.connector_layer(ConnectInTask {
                 logger_id: settings.logger_id,
             });

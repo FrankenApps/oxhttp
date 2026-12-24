@@ -14,8 +14,8 @@ void main() {
     RustLib.initMock(api: mockApi);
   });
 
-  /// Creates a client and returns the proxies passed to the Rust side.
-  Future<List<rust_client.CustomProxy>> rustProxies(
+  /// Creates a client and returns the settings passed to the Rust side.
+  Future<rust_client.ProxySettings?> rustSettings(
     ProxySettings proxySettings,
   ) async {
     late rust_client.ClientSettings settings;
@@ -32,9 +32,27 @@ void main() {
       settings: ClientSettings(proxySettings: proxySettings),
     );
 
-    return (settings.proxySettings as rust_client.ProxySettings_CustomProxyList)
-        .field0;
+    return settings.proxySettings;
   }
+
+  /// Creates a client and returns the proxies passed to the Rust side.
+  Future<List<rust_client.CustomProxy>> rustProxies(
+    ProxySettings proxySettings,
+  ) async {
+    final settings = await rustSettings(proxySettings);
+    return (settings as rust_client.ProxySettings_CustomProxyList).field0;
+  }
+
+  test('Should pass the settings without a proxy list', () async {
+    expect(
+      await rustSettings(const ProxySettings.system()),
+      const rust_client.ProxySettings.system(),
+    );
+    expect(
+      await rustSettings(const ProxySettings.noProxy()),
+      const rust_client.ProxySettings.noProxy(),
+    );
+  });
 
   test('Should pass the hosts that bypass the proxy', () async {
     final proxies = await rustProxies(

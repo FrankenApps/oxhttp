@@ -33,8 +33,13 @@ e2e_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work_dir="$(mktemp -d)"
 server_pid=""
 started_device=""
+system_proxy=false
+previous_proxy=""
 
 cleanup() {
+  if [[ "$system_proxy" == true ]]; then
+    "$adb" -s "$device" shell settings put global http_proxy "$previous_proxy" || true
+  fi
   if [[ -n "$server_pid" ]]; then
     kill "$server_pid" 2>/dev/null || true
   fi
@@ -125,6 +130,16 @@ if [[ -z "$http_port" ]]; then
   exit 1
 fi
 
+# An emulator uses the server as its proxy, for the tests of the system proxy. The settings
+# of a physical device are not changed.
+if [[ "$platform" == android && "$device" == emulator-* ]]; then
+  previous_proxy="$("$adb" -s "$device" shell settings get global http_proxy | tr -d '\r')"
+  # Android only removes a proxy that is replaced by this value.
+  [[ -z "$previous_proxy" || "$previous_proxy" == null ]] && previous_proxy=":0"
+  system_proxy=true
+  "$adb" -s "$device" shell settings put global http_proxy "$host:$http_port"
+fi
+
 # --- Tests --------------------------------------------------------------------
 
 # Runs the suite, also writing a JSON report; extra arguments go to flutter test.
@@ -133,6 +148,7 @@ run_tests() {
     -d "$device" \
     --dart-define=OXHTTP_E2E_HOST="$host" \
     --dart-define=OXHTTP_E2E_HTTP_PORT="$http_port" \
+    --dart-define=OXHTTP_E2E_SYSTEM_PROXY="$system_proxy" \
     --file-reporter "json:$work_dir/report.json" \
     "$@"
 }
