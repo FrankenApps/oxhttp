@@ -47,6 +47,7 @@ class MockRustLibApi extends Mock implements RustLibApi {
       const rust_client.ClientSettings(
         httpVersionPref: rust_http.HttpVersionPref.http11,
         throwOnStatusCode: true,
+        decompress: true,
       ),
     );
     registerFallbackValue(FakeCancellationToken());

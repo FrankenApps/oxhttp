@@ -114,20 +114,25 @@ class IoCompatibleClient implements HttpClient {
   Future<HttpClientRequest> openUrl(String method, Uri url) =>
       _createRequest(method, url);
 
-  /// Ignored: bodies are always decompressed.
+  /// The value of [ClientSettings.decompress].
   @override
-  bool autoUncompress = true;
+  bool get autoUncompress => client.settings.decompress;
+
+  /// Ignored: use [ClientSettings.decompress] instead.
+  @override
+  set autoUncompress(bool value) {}
 
   /// Ignored: use [TimeoutSettings.connectTimeout] instead.
   @override
   Duration? connectionTimeout;
 
-  /// The keep-alive timeout of the client settings, or zero.
+  /// The value of [PoolSettings.idleTimeout], or a year if there is no limit.
   @override
   Duration get idleTimeout =>
-      client.settings.timeoutSettings?.keepAliveTimeout ?? Duration.zero;
+      (client.settings.poolSettings ?? const PoolSettings()).idleTimeout ??
+      const Duration(days: 365);
 
-  /// Ignored: the timeout is fixed when the client is created.
+  /// Ignored: use [PoolSettings.idleTimeout] instead.
   @override
   set idleTimeout(Duration d) {}
 

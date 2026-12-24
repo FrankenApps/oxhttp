@@ -7,11 +7,17 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use bytes::Bytes;
-use http::header::{CONTENT_TYPE, LOCATION, SET_COOKIE};
+use http::header::{CONTENT_ENCODING, CONTENT_TYPE, LOCATION, SET_COOKIE};
 use http::request::Parts;
 use http::{HeaderName, HeaderValue, StatusCode};
 use serde_json::{json, Value};
 use tokio::sync::Notify;
+
+/// The text `compressed`, compressed with gzip.
+const GZIP_TEXT: &[u8] = &[
+    0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x4b, 0xce, 0xcf, 0x2d, 0x28, 0x4a,
+    0x2d, 0x2e, 0x4e, 0x4d, 0x01, 0x00, 0x1e, 0x4b, 0x56, 0x97, 0x0a, 0x00, 0x00, 0x00,
+];
 
 /// The ports the server listens on.
 #[derive(Clone, Copy, Debug)]
@@ -242,6 +248,7 @@ impl Reply {
 /// - `/response-headers?name=value...`: responds with each pair as a header.
 /// - `/cookies?set=...&redirect=...`: one `Set-Cookie` per `set`, optionally
 ///   redirects with `302`, and echoes.
+/// - `/gzip`: responds with the text `compressed`, always compressed with gzip.
 /// - `/status?code=N`: responds with the status code.
 /// - `/stream?id=X&chunks=N&interval_ms=M&chunk_bytes=B`: streams N chunks of at least
 ///   B bytes.
@@ -319,6 +326,13 @@ pub async fn handle(state: &Arc<State>, conn: &ConnInfo, parts: &Parts, body: By
                     _ => {}
                 }
             }
+            reply
+        }
+        "/gzip" => {
+            let mut reply = Reply::new(StatusCode::OK, "text/plain; charset=utf-8", GZIP_TEXT);
+            reply
+                .headers
+                .push((CONTENT_ENCODING, HeaderValue::from_static("gzip")));
             reply
         }
         "/status" => match StatusCode::from_u16(number("code", 200) as u16) {

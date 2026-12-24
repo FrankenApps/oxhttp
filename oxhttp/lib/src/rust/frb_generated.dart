@@ -2442,6 +2442,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PoolSettings dco_decode_box_autoadd_pool_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_pool_settings(raw);
+  }
+
+  @protected
   ProxySettings dco_decode_box_autoadd_proxy_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_proxy_settings(raw);
@@ -2529,8 +2535,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ClientSettings dco_decode_client_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return ClientSettings(
       cookieSettings: dco_decode_opt_box_autoadd_cookie_settings(arr[0]),
       httpVersionPref: dco_decode_http_version_pref(arr[1]),
@@ -2543,8 +2549,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings(
             arr[7],
           ),
-      userAgent: dco_decode_opt_String(arr[8]),
-      loggerId: dco_decode_opt_box_autoadd_u_32(arr[9]),
+      poolSettings: dco_decode_opt_box_autoadd_pool_settings(arr[8]),
+      userAgent: dco_decode_opt_String(arr[9]),
+      defaultHeaders: dco_decode_opt_box_autoadd_http_headers(arr[10]),
+      decompress: dco_decode_bool(arr[11]),
+      loggerId: dco_decode_opt_box_autoadd_u_32(arr[12]),
     );
   }
 
@@ -2985,6 +2994,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PoolSettings? dco_decode_opt_box_autoadd_pool_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_pool_settings(raw);
+  }
+
+  @protected
   ProxySettings? dco_decode_opt_box_autoadd_proxy_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_proxy_settings(raw);
@@ -3183,6 +3198,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       closeTimeoutMs: dco_decode_u_32(arr[2]),
       sendTimeoutMs: dco_decode_u_32(arr[3]),
       pingIntervalMs: dco_decode_opt_box_autoadd_u_32(arr[4]),
+    );
+  }
+
+  @protected
+  PoolSettings dco_decode_pool_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return PoolSettings(
+      idleTimeout: dco_decode_opt_box_autoadd_Chrono_Duration(arr[0]),
+      maxIdlePerHost: dco_decode_opt_box_autoadd_u_32(arr[1]),
     );
   }
 
@@ -4099,6 +4126,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PoolSettings sse_decode_box_autoadd_pool_settings(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_pool_settings(deserializer));
+  }
+
+  @protected
   ProxySettings sse_decode_box_autoadd_proxy_settings(
     SseDeserializer deserializer,
   ) {
@@ -4216,7 +4251,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDnsSettings(
           deserializer,
         );
+    var var_poolSettings = sse_decode_opt_box_autoadd_pool_settings(
+      deserializer,
+    );
     var var_userAgent = sse_decode_opt_String(deserializer);
+    var var_defaultHeaders = sse_decode_opt_box_autoadd_http_headers(
+      deserializer,
+    );
+    var var_decompress = sse_decode_bool(deserializer);
     var var_loggerId = sse_decode_opt_box_autoadd_u_32(deserializer);
     return ClientSettings(
       cookieSettings: var_cookieSettings,
@@ -4227,7 +4269,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       redirectSettings: var_redirectSettings,
       tlsSettings: var_tlsSettings,
       dnsSettings: var_dnsSettings,
+      poolSettings: var_poolSettings,
       userAgent: var_userAgent,
+      defaultHeaders: var_defaultHeaders,
+      decompress: var_decompress,
       loggerId: var_loggerId,
     );
   }
@@ -4826,6 +4871,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PoolSettings? sse_decode_opt_box_autoadd_pool_settings(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_pool_settings(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   ProxySettings? sse_decode_opt_box_autoadd_proxy_settings(
     SseDeserializer deserializer,
   ) {
@@ -5120,6 +5178,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       closeTimeoutMs: var_closeTimeoutMs,
       sendTimeoutMs: var_sendTimeoutMs,
       pingIntervalMs: var_pingIntervalMs,
+    );
+  }
+
+  @protected
+  PoolSettings sse_decode_pool_settings(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_idleTimeout = sse_decode_opt_box_autoadd_Chrono_Duration(
+      deserializer,
+    );
+    var var_maxIdlePerHost = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return PoolSettings(
+      idleTimeout: var_idleTimeout,
+      maxIdlePerHost: var_maxIdlePerHost,
     );
   }
 
@@ -6184,6 +6255,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_pool_settings(
+    PoolSettings self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_pool_settings(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_proxy_settings(
     ProxySettings self,
     SseSerializer serializer,
@@ -6310,7 +6390,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.dnsSettings,
       serializer,
     );
+    sse_encode_opt_box_autoadd_pool_settings(self.poolSettings, serializer);
     sse_encode_opt_String(self.userAgent, serializer);
+    sse_encode_opt_box_autoadd_http_headers(self.defaultHeaders, serializer);
+    sse_encode_bool(self.decompress, serializer);
     sse_encode_opt_box_autoadd_u_32(self.loggerId, serializer);
   }
 
@@ -6875,6 +6958,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_pool_settings(
+    PoolSettings? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_pool_settings(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_proxy_settings(
     ProxySettings? self,
     SseSerializer serializer,
@@ -7130,6 +7226,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.closeTimeoutMs, serializer);
     sse_encode_u_32(self.sendTimeoutMs, serializer);
     sse_encode_opt_box_autoadd_u_32(self.pingIntervalMs, serializer);
+  }
+
+  @protected
+  void sse_encode_pool_settings(PoolSettings self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_Chrono_Duration(self.idleTimeout, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.maxIdlePerHost, serializer);
   }
 
   @protected

@@ -33,7 +33,10 @@ HttpClientRequestProfile? createDevToolsProfile({
   profile.connectionInfo = {'package': 'package:oxhttp'};
 
   profile.requestData
-    ..headersListValues = headers?.toMapList()
+    ..headersListValues = _withDefaultHeaders(
+      headers?.toMapList(),
+      request.settings?.defaultHeaders?.toMapList(),
+    )
     ..maxRedirects = switch (request.redirectSettings ??
         request.settings?.redirectSettings) {
       LimitedRedirects limited => limited.maxRedirects,
@@ -62,6 +65,22 @@ HttpClientRequestProfile? createDevToolsProfile({
   }
 
   return profile;
+}
+
+/// Returns [headers] with the [defaults] that Rust adds to them.
+Map<String, List<String>>? _withDefaultHeaders(
+  Map<String, List<String>>? headers,
+  Map<String, List<String>>? defaults,
+) {
+  if (headers == null || defaults == null) {
+    return headers ?? defaults;
+  }
+  final names = {for (final name in headers.keys) name.toLowerCase()};
+  return {
+    ...headers,
+    for (final MapEntry(:key, :value) in defaults.entries)
+      if (!names.contains(key.toLowerCase())) key: value,
+  };
 }
 
 /// Reports the outcome of a request to DevTools.

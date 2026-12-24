@@ -713,6 +713,21 @@ class MultiPartFile extends MultipartItem {
 
 /// Conversion to the Rust type.
 @internal
+extension HttpHeadersExt on HttpHeaders {
+  /// Returns the Rust type, keyed by the wire names.
+  rust.HttpHeaders toRustType() {
+    return switch (this) {
+      HttpHeaderMap map => rust.HttpHeaders.map({
+        for (final entry in map.map.entries) entry.key.httpName: entry.value,
+      }),
+      HttpHeaderRawMap rawMap => rust.HttpHeaders.map(rawMap.map),
+      HttpHeaderList list => rust.HttpHeaders.list(list.list),
+    };
+  }
+}
+
+/// Conversion to the Rust type.
+@internal
 extension HttpExpectBodyExt on HttpExpectBody {
   /// Returns the Rust type; only [HttpExpectBody.text] and [HttpExpectBody.bytes] have one,
   /// the others throw.

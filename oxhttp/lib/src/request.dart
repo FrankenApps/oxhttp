@@ -180,7 +180,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       query:
           request.queryRaw ??
           request.query?.entries.map((e) => (e.key, e.value)).toList(),
-      headers: headers?._toRustType(),
+      headers: headers?.toRustType(),
       body: body?._toRustType(),
       bodyStream: requestBodyStream,
       sendProgress: sendPoller?.progress,
@@ -554,20 +554,6 @@ extension on HttpMethod {
   /// Returns the Rust type.
   rust.HttpMethod _toRustType() {
     return rust.HttpMethod(method: value);
-  }
-}
-
-/// Conversion to the Rust type.
-extension on HttpHeaders {
-  /// Returns the Rust type, keyed by the wire names.
-  rust.HttpHeaders _toRustType() {
-    return switch (this) {
-      HttpHeaderMap map => rust.HttpHeaders.map({
-        for (final entry in map.map.entries) entry.key.httpName: entry.value,
-      }),
-      HttpHeaderRawMap rawMap => rust.HttpHeaders.map(rawMap.map),
-      HttpHeaderList list => rust.HttpHeaders.list(list.list),
-    };
   }
 }
 

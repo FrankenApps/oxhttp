@@ -68,7 +68,9 @@ Web is currently not supported.
   - [Redirects](#-redirects)
   - [DNS resolution](#-dns-resolution)
   - [Cookies](#-cookies)
+  - [Default Headers](#-default-headers)
   - [User-Agent](#-user-agent)
+  - [Compression](#-compression)
 - [Intercept](#intercept)
   - [Interceptors](#-interceptors)
   - [RetryInterceptor](#-retryinterceptor)
@@ -625,7 +627,27 @@ final client = OxHttpClient.createSync();
 ### ➤ Keep-Alive
 
 A client keeps a connection open after a request and reuses it for later requests to the same server, with every HTTP
-version. It is closed once it was idle for 90 seconds, or when the server closes it.
+version. It is closed once it was idle for 90 seconds (30 seconds with HTTP/3), or when the server closes it.
+`PoolSettings` changes this:
+
+```dart
+final client = await OxHttpClient.create(
+  settings: const ClientSettings(
+    poolSettings: PoolSettings(
+      idleTimeout: Duration(seconds: 30),
+      maxIdlePerHost: 4,
+    ),
+  ),
+);
+```
+
+- `idleTimeout`: how long an idle connection is kept. Choose it shorter than the timeout of your server to avoid sending
+  a request on a connection that the server is about to close. `null` removes the limit.
+- `maxIdlePerHost`: how many idle connections are kept per host, by default all of them. It matters for HTTP/1.1, which
+  needs a connection for each simultaneous request; HTTP/2 uses a single one.
+
+If either is zero, every request opens its own connection. Neither limits the number of simultaneous requests, and
+neither applies to HTTP/3.
 
 Set `keepAliveTimeout` to detect idle connections that broke unnoticed, e.g. because the device changed networks:
 
@@ -1112,6 +1134,28 @@ For the [compatible clients](#compatibility-layer), use the underlying client, e
 
 Checkout this [example](example/cookies.dart) for a complete example.
 
+### ➤ Default Headers
+
+Send headers with every request of a client:
+
+```dart
+final client = await OxHttpClient.create(
+  settings: const ClientSettings(
+    defaultHeaders: HttpHeaders.rawMap({
+      'Accept-Language': 'de',
+      'X-Api-Key': '1234',
+    }),
+  ),
+);
+```
+
+A header of the request replaces the default with the same name. The content type of a JSON, form or multipart body and
+`userAgent` do so as well.
+
+The headers are sent to every server the client is used for, including the targets of redirects. Only credentials such as
+`Authorization` and `Cookie` are removed if a redirect leads to another host. Interceptors do not see default headers; use
+an [interceptor](#-interceptors) for values that change, such as an access token.
+
 ### ➤ User-Agent
 
 A convenient way to set the `User-Agent` header.
@@ -1123,6 +1167,22 @@ final client = await OxHttpClient.create(
   ),
 );
 ```
+
+### ➤ Compression
+
+By default, a client accepts responses compressed with gzip, brotli, zstd or deflate and decompresses them. Turn it off to
+get the body as the server sends it, e.g. to save or pass on compressed data:
+
+```dart
+final client = await OxHttpClient.create(
+  settings: const ClientSettings(
+    decompress: false,
+  ),
+);
+```
+
+No `Accept-Encoding` header is sent then, so most servers do not compress their responses. Add the header to a request, or
+to the `defaultHeaders`, to ask for a compressed one. Its `Content-Encoding` header tells how to decompress it.
 
 ## Intercept
 

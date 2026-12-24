@@ -79,7 +79,8 @@ export 'src/model/settings.dart'
         RootCertSource,
         CertificatePin,
         ClientCertificate,
-        DnsSettings;
+        DnsSettings,
+        PoolSettings;
 export 'src/model/response.dart'
     show
         HttpResponse,

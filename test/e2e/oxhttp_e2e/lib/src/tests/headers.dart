@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show gzip;
 
 import 'package:matcher/expect.dart';
 import 'package:oxhttp/oxhttp.dart';
@@ -25,6 +26,41 @@ void defineHeaderTests(E2eContext e2e) {
         expect(echo.header('x-multi'), ['first', 'second']);
         expect(echo.header('x-punctuation'), ['a  b, c;d="e"']);
         expect(echo.header('x-empty'), ['']);
+      });
+
+      e2e.test('Should add the default headers of the client', () async {
+        final client = await e2e.client(
+          transport,
+          defaultHeaders: const HttpHeaders.list([
+            ('X-Multi', 'first'),
+            ('x-multi', 'second'),
+            ('X-Both', 'default'),
+          ]),
+        );
+        final echo = Echo.of(
+          await client.get(
+            e2e.url(transport, '/echo'),
+            headers: const HttpHeaders.rawMap({'x-both': 'request'}),
+          ),
+        );
+        expect(echo.header('x-multi'), ['first', 'second']);
+        expect(echo.header('x-both'), ['request']);
+      });
+
+      e2e.test('Should decompress bodies unless disabled', () async {
+        final url = e2e.url(transport, '/gzip');
+        final client = await e2e.client(transport);
+        final response = await client.get(url);
+        expect(response.body, 'compressed');
+        expect(response.headerMap, isNot(contains('content-encoding')));
+
+        final raw = await e2e.client(transport, decompress: false);
+        final rawResponse = await raw.getBytes(url);
+        expect(rawResponse.headerMap['content-encoding'], 'gzip');
+        expect(utf8.decode(gzip.decode(rawResponse.body)), 'compressed');
+
+        final echo = Echo.of(await raw.get(e2e.url(transport, '/echo')));
+        expect(echo.header('accept-encoding'), isEmpty);
       });
 
       e2e.test('Should send typed and raw header maps', () async {

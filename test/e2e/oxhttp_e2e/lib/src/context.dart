@@ -115,12 +115,18 @@ class E2eContext {
     CookieSettings? cookieSettings,
     String? userAgent,
     String? baseUrl,
+    PoolSettings? poolSettings,
+    HttpHeaders? defaultHeaders,
+    bool decompress = true,
   }) => settingsWithTls(
     transport,
     tlsSettings ?? trustServerCa,
     cookieSettings: cookieSettings,
     userAgent: userAgent,
     baseUrl: baseUrl,
+    poolSettings: poolSettings,
+    defaultHeaders: defaultHeaders,
+    decompress: decompress,
   );
 
   /// Like [settings], but with exactly [tlsSettings]; null leaves TLS to the
@@ -131,6 +137,9 @@ class E2eContext {
     CookieSettings? cookieSettings,
     String? userAgent,
     String? baseUrl,
+    PoolSettings? poolSettings,
+    HttpHeaders? defaultHeaders,
+    bool decompress = true,
   }) => ClientSettings(
     httpVersionPref: transport.preference,
     proxySettings: const ProxySettings.noProxy(),
@@ -144,6 +153,9 @@ class E2eContext {
     cookieSettings: cookieSettings,
     userAgent: userAgent,
     baseUrl: baseUrl,
+    poolSettings: poolSettings,
+    defaultHeaders: defaultHeaders,
+    decompress: decompress,
   );
 
   /// Creates a client for [transport] that is disposed after the test.
@@ -153,6 +165,9 @@ class E2eContext {
     CookieSettings? cookieSettings,
     String? userAgent,
     String? baseUrl,
+    PoolSettings? poolSettings,
+    HttpHeaders? defaultHeaders,
+    bool decompress = true,
   }) async {
     final client = await OxHttpClient.create(
       settings: settings(
@@ -161,6 +176,9 @@ class E2eContext {
         cookieSettings: cookieSettings,
         userAgent: userAgent,
         baseUrl: baseUrl,
+        poolSettings: poolSettings,
+        defaultHeaders: defaultHeaders,
+        decompress: decompress,
       ),
     );
     harness.addTearDown(client.dispose);
