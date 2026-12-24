@@ -11,5 +11,11 @@ dependencies:
   oxhttp: ^0.1.0
 
 dev_dependencies:
+  # Only available from git.
+  http_client_conformance_tests:
+    git:
+      url: https://github.com/dart-lang/http
+      path: pkgs/http_client_conformance_tests
+      ref: 3dff6d3baae03f091b9ca615fc281d12fd4efbfd
   lints: ^6.0.0
   test: ^1.28.0
