@@ -16,6 +16,9 @@ void main() {
   /// The headers of the last request.
   late HttpHeaders received;
 
+  /// The port from which the client sent the last request.
+  late int clientPort;
+
   /// The client under test.
   late IoCompatibleClient client;
 
@@ -23,6 +26,7 @@ void main() {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
       received = request.headers;
+      clientPort = request.connectionInfo!.remotePort;
       final response = request.response;
       final segments = request.uri.pathSegments;
       try {
@@ -281,6 +285,33 @@ void main() {
 
       expect(response.cookies, isEmpty);
     });
+  });
+
+  test('Should return the addresses of the connection', () async {
+    final request = await client.getUrl(url());
+    expect(request.connectionInfo, isNull);
+
+    final response = await request.close();
+
+    for (final info in [request.connectionInfo, response.connectionInfo]) {
+      expect(info!.remoteAddress, InternetAddress.loopbackIPv4);
+      expect(info.remotePort, server.port);
+      expect(info.localPort, clientPort);
+    }
+  });
+
+  test('Should return an IPv6 address of the connection', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv6, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) => request.response.close());
+
+    final request = await client.getUrl(
+      Uri.parse('http://[::1]:${server.port}/'),
+    );
+    final info = (await request.close()).connectionInfo!;
+
+    expect(info.remoteAddress, InternetAddress.loopbackIPv6);
+    expect(info.remotePort, server.port);
   });
 
   group('done', () {

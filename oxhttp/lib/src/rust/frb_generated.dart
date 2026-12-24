@@ -2663,20 +2663,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   HttpResponse dco_decode_http_response(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return HttpResponse(
       url: dco_decode_String(arr[0]),
       remoteIp: dco_decode_opt_String(arr[1]),
-      headers: dco_decode_list_record_string_string(arr[2]),
-      version: dco_decode_http_version(arr[3]),
-      statusCode: dco_decode_u_16(arr[4]),
-      reasonPhrase: dco_decode_opt_String(arr[5]),
-      certificate: dco_decode_opt_list_prim_u_8_strict(arr[6]),
-      body: dco_decode_http_response_body(arr[7]),
+      remotePort: dco_decode_opt_box_autoadd_u_16(arr[2]),
+      localPort: dco_decode_opt_box_autoadd_u_16(arr[3]),
+      headers: dco_decode_list_record_string_string(arr[4]),
+      version: dco_decode_http_version(arr[5]),
+      statusCode: dco_decode_u_16(arr[6]),
+      reasonPhrase: dco_decode_opt_String(arr[7]),
+      certificate: dco_decode_opt_list_prim_u_8_strict(arr[8]),
+      body: dco_decode_http_response_body(arr[9]),
       largeBody:
           dco_decode_opt_AutoExplicit_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLargeBody(
-            arr[8],
+            arr[10],
           ),
     );
   }
@@ -4298,6 +4300,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_url = sse_decode_String(deserializer);
     var var_remoteIp = sse_decode_opt_String(deserializer);
+    var var_remotePort = sse_decode_opt_box_autoadd_u_16(deserializer);
+    var var_localPort = sse_decode_opt_box_autoadd_u_16(deserializer);
     var var_headers = sse_decode_list_record_string_string(deserializer);
     var var_version = sse_decode_http_version(deserializer);
     var var_statusCode = sse_decode_u_16(deserializer);
@@ -4311,6 +4315,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return HttpResponse(
       url: var_url,
       remoteIp: var_remoteIp,
+      remotePort: var_remotePort,
+      localPort: var_localPort,
       headers: var_headers,
       version: var_version,
       statusCode: var_statusCode,
@@ -6313,6 +6319,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.url, serializer);
     sse_encode_opt_String(self.remoteIp, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.remotePort, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.localPort, serializer);
     sse_encode_list_record_string_string(self.headers, serializer);
     sse_encode_http_version(self.version, serializer);
     sse_encode_u_16(self.statusCode, serializer);

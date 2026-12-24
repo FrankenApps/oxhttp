@@ -388,7 +388,9 @@ They all extend the `HttpResponse` class, which contains the following propertie
 
 | Property                                  | Description                                                     |
 |-------------------------------------------|-----------------------------------------------------------------|
-| `String? remoteIp`                        | The remote IP address of the server that sent the response.     |
+| `String? remoteIp`                        | The IP address of the server or proxy. Null over HTTP/3.        |
+| `int? remotePort`                         | The port that belongs to `remoteIp`.                            |
+| `int? localPort`                          | The port of the connection on the device. Null over HTTP/3.     |
 | `String url`                              | The URL that sent this response, after following redirects.     |
 | `HttpRequest request`                     | The HTTP request that this response is associated with.         |
 | `HttpVersion version`                     | The HTTP version of this response.                              |
@@ -1403,7 +1405,8 @@ void main() async {
 Like `HttpClient`, it returns 4xx and 5xx responses instead of throwing.
 
 `HttpClientRequest.cookies` are sent instead of the cookies that the client stores
-(see `CookieSettings`), not in addition to them. `HttpClientResponse.certificate` is null over HTTP/3.
+(see `CookieSettings`), not in addition to them. `certificate` and `connectionInfo` of the
+response are null over HTTP/3.
 
 TLS and proxies are configured with `ClientSettings` when creating the client. Setting `badCertificateCallback`,
 `findProxy`, or `connectionFactory` throws an `UnimplementedError`.

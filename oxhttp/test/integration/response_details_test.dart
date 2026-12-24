@@ -58,6 +58,22 @@ void main() {
     }
   });
 
+  test('Should return the address of the proxy if one is used', () async {
+    final proxy = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => proxy.close(force: true));
+    proxy.listen((request) => request.response.close());
+
+    final response = await OxHttp.get(
+      'http://example.test:1234/',
+      settings: ClientSettings(
+        proxySettings: ProxySettings.proxy('http://127.0.0.1:${proxy.port}'),
+      ),
+    );
+
+    expect(response.remoteIp, '127.0.0.1');
+    expect(response.remotePort, proxy.port);
+  });
+
   group('certificate', () {
     const fixtures = 'test/fixtures/websocket';
 
@@ -172,6 +188,9 @@ void main() {
       for (final response in responses) {
         expect(response.certificate?.subject, '/CN=localhost');
         expect(response.reasonPhrase, 'OK');
+        expect(response.remoteIp, '127.0.0.1');
+        expect(response.remotePort, Uri.parse(url).port);
+        expect(response.localPort, isPositive);
       }
     });
 

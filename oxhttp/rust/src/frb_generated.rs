@@ -2530,6 +2530,8 @@ impl SseDecode for crate::api::http::HttpResponse {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_remoteIp = <Option<String>>::sse_decode(deserializer);
+        let mut var_remotePort = <Option<u16>>::sse_decode(deserializer);
+        let mut var_localPort = <Option<u16>>::sse_decode(deserializer);
         let mut var_headers = <Vec<(String, String)>>::sse_decode(deserializer);
         let mut var_version = <crate::api::http::HttpVersion>::sse_decode(deserializer);
         let mut var_statusCode = <u16>::sse_decode(deserializer);
@@ -2540,6 +2542,8 @@ impl SseDecode for crate::api::http::HttpResponse {
         return crate::api::http::HttpResponse {
             url: var_url,
             remote_ip: var_remoteIp,
+            remote_port: var_remotePort,
+            local_port: var_localPort,
             headers: var_headers,
             version: var_version,
             status_code: var_statusCode,
@@ -4123,6 +4127,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::http::HttpResponse {
         [
             self.url.into_into_dart().into_dart(),
             self.remote_ip.into_into_dart().into_dart(),
+            self.remote_port.into_into_dart().into_dart(),
+            self.local_port.into_into_dart().into_dart(),
             self.headers.into_into_dart().into_dart(),
             self.version.into_into_dart().into_dart(),
             self.status_code.into_into_dart().into_dart(),
@@ -5281,6 +5287,8 @@ impl SseEncode for crate::api::http::HttpResponse {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.url, serializer);
         <Option<String>>::sse_encode(self.remote_ip, serializer);
+        <Option<u16>>::sse_encode(self.remote_port, serializer);
+        <Option<u16>>::sse_encode(self.local_port, serializer);
         <Vec<(String, String)>>::sse_encode(self.headers, serializer);
         <crate::api::http::HttpVersion>::sse_encode(self.version, serializer);
         <u16>::sse_encode(self.status_code, serializer);

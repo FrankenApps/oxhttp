@@ -98,6 +98,7 @@
 - Add `addCookie`, `removeCookie` and `removeAllCookies` to `OxHttpClient` to change its stored cookies, e.g. on a logout (see "Cookies" in the README).
 - Add `HttpResponse.reasonPhrase` and `HttpResponse.certificate`, the certificate of the server (not available over HTTP/3). `IoCompatibleClient` returns both as well, `OxHttpCompatibleClient` the reason phrase.
 - `IoCompatibleClient`: support `cookies` of requests and responses, and `done` of requests, which threw an `UnimplementedError`.
+- Add `HttpResponse.remotePort` and `HttpResponse.localPort`, and support `connectionInfo` in `IoCompatibleClient`, which threw an `UnimplementedError` (not available over HTTP/3).
 
 ## 0.18.0
 

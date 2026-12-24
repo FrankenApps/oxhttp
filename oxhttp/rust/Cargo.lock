@@ -1252,6 +1252,7 @@ dependencies = [
  "h3",
  "http",
  "hyper",
+ "hyper-util",
  "idna",
  "jni",
  "log",

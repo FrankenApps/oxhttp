@@ -19,7 +19,7 @@ import 'response_stream.dart';
 import 'stream.dart';
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `header_value_to_string`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `open_error`, `reason_phrase`, `register_client_internal`, `response_head`, `run_cancellable`, `status_code_error`, `to_method`
+// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `from_version`, `header_to_vec`, `header_value_to_string`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `open_error`, `reason_phrase`, `register_client_internal`, `response_head`, `run_cancellable`, `status_code_error`, `to_method`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
@@ -168,8 +168,14 @@ class HttpResponse {
   /// The URL that sent the response, after following redirects.
   final String url;
 
-  /// The IP address of the server, if known.
+  /// The IP address of the server, or of the proxy if there is one; `None` over HTTP/3.
   final String? remoteIp;
+
+  /// The port that belongs to `remote_ip`.
+  final int? remotePort;
+
+  /// The port of the connection on this device; `None` over HTTP/3.
+  final int? localPort;
 
   /// The headers in order. Values that are not UTF-8 are decoded as Latin-1.
   final List<(String, String)> headers;
@@ -195,6 +201,8 @@ class HttpResponse {
   const HttpResponse({
     required this.url,
     this.remoteIp,
+    this.remotePort,
+    this.localPort,
     required this.headers,
     required this.version,
     required this.statusCode,
@@ -208,6 +216,8 @@ class HttpResponse {
   int get hashCode =>
       url.hashCode ^
       remoteIp.hashCode ^
+      remotePort.hashCode ^
+      localPort.hashCode ^
       headers.hashCode ^
       version.hashCode ^
       statusCode.hashCode ^
@@ -223,6 +233,8 @@ class HttpResponse {
           runtimeType == other.runtimeType &&
           url == other.url &&
           remoteIp == other.remoteIp &&
+          remotePort == other.remotePort &&
+          localPort == other.localPort &&
           headers == other.headers &&
           version == other.version &&
           statusCode == other.statusCode &&

@@ -50,6 +50,8 @@ http = "1"
 h2 = "0.4"
 h3 = { version = "0.0.8", optional = true }
 hyper = { version = "1", features = ["client", "http1"] }
+# Same version as reqwest's, for the addresses of its connections.
+hyper-util = { version = "0.1", default-features = false, features = ["client-legacy"] }
 cookie = "0.18"
 cookie_store = "0.22"
 # Same version as url's.

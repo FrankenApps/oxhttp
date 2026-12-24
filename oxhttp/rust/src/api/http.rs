@@ -4,6 +4,7 @@ use flutter_rust_bridge::for_generated::{anyhow, DcoCodec};
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures_util::StreamExt;
 use hyper::ext::ReasonPhrase;
+use hyper_util::client::legacy::connect::HttpInfo;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE};
 use reqwest::tls::TlsInfo;
 use reqwest::{Method, Response, StatusCode, Url, Version};
@@ -187,8 +188,12 @@ impl HttpVersion {
 pub struct HttpResponse {
     /// The URL that sent the response, after following redirects.
     pub url: String,
-    /// The IP address of the server, if known.
+    /// The IP address of the server, or of the proxy if there is one; `None` over HTTP/3.
     pub remote_ip: Option<String>,
+    /// The port that belongs to `remote_ip`.
+    pub remote_port: Option<u16>,
+    /// The port of the connection on this device; `None` over HTTP/3.
+    pub local_port: Option<u16>,
     /// The headers in order. Values that are not UTF-8 are decoded as Latin-1.
     pub headers: Vec<(String, String)>,
     /// The HTTP version of the response.
@@ -385,9 +390,12 @@ async fn make_http_request_inner(
 
 /// Returns `response` without its body, which is `Stream`.
 pub(crate) fn response_head(response: &Response) -> HttpResponse {
+    let connection = response.extensions().get::<HttpInfo>();
     HttpResponse {
         url: response.url().to_string(),
-        remote_ip: extract_ip(response),
+        remote_ip: connection.map(|info| info.remote_addr().ip().to_string()),
+        remote_port: connection.map(|info| info.remote_addr().port()),
+        local_port: connection.map(|info| info.local_addr().port()),
         headers: header_to_vec(response.headers()),
         version: HttpVersion::from_version(response.version()),
         status_code: response.status().as_u16(),
@@ -839,11 +847,6 @@ pub fn create_cancel_token() -> CancellationToken {
 /// Cancels the requests that `token` was passed to.
 pub fn cancel_request(token: &CancellationToken) {
     token.cancel();
-}
-
-/// Returns the IP address of the server that sent `response`.
-fn extract_ip(response: &Response) -> Option<String> {
-    response.remote_addr().map(|addr| addr.ip().to_string())
 }
 
 #[cfg(test)]
