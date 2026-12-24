@@ -1,0 +1,2 @@
+# Compiled into the library, which expects these line endings.
+oxhttp/rust/src/utils/public_suffixes.txt text eol=lf

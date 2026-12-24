@@ -5,6 +5,7 @@ pub(crate) mod file_body;
 pub(crate) mod last_read;
 pub(crate) mod logger;
 pub(crate) mod new_file;
+pub(crate) mod public_suffix;
 pub(crate) mod response_body;
 pub(crate) mod socket_addr;
 pub(crate) mod tls;

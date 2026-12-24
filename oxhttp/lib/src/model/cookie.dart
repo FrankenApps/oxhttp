@@ -33,7 +33,8 @@ class OxHttpCookie {
   /// Whether the cookie is only sent to [domain] itself.
   ///
   /// If false, it is also sent to subdomains of [domain], like a cookie set
-  /// with a `Domain` attribute.
+  /// with a `Domain` attribute. A client treats it as true if [domain] is a
+  /// public suffix, e.g. `co.uk`.
   final bool hostOnly;
 
   /// The path the cookie is sent to, including its subpaths.

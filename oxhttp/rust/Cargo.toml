@@ -49,6 +49,8 @@ h3 = { version = "0.0.8", optional = true }
 hyper = { version = "1", features = ["client", "http1"] }
 cookie = "0.18"
 cookie_store = "0.22"
+# Same version as url's.
+idna = "1"
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 
 [target.'cfg(target_os = "android")'.dependencies]

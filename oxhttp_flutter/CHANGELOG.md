@@ -92,6 +92,7 @@
 - Requests of `OxHttp` without `settings` (e.g. `OxHttp.get(url)`) now share one client, which makes them faster and reuses connections, instead of creating a new client each time. Pass `settings`, e.g. `const ClientSettings()`, for a separate client.
 - Sending large request bodies, multipart items, streams and WebSocket messages is faster and no longer blocks the UI thread for long, e.g. for about 1 ms instead of 27 ms with 10 MB of bytes.
 - HTTP/3: streamed responses and downloads with `onReceiveProgress` arrive in larger chunks, which needs less CPU time.
+- Fix a site being able to set cookies for unrelated sites, e.g. with `Domain=co.uk` or `Domain=github.io`: cookies for a public suffix, including every top-level domain, are now ignored. If the server itself is at such a domain, e.g. `localhost`, they are host-only, as in browsers.
 
 ## 0.18.0
 

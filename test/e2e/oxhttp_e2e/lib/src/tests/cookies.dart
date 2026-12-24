@@ -80,6 +80,19 @@ void defineCookieTests(E2eContext e2e) {
         expect(subdomain.cookies, {'shared=2'});
       });
 
+      e2e.test('Should ignore cookies for a top-level domain', () async {
+        final client = await cookieClient();
+        await client.get(
+          url('/cookies', host: 'www.example.test'),
+          queryRaw: const [
+            ('set', 'wide=1; Domain=test'),
+            ('set', 'shared=2; Domain=example.test'),
+          ],
+        );
+        expect(client.getCookies().map((c) => c.name), ['shared']);
+        expect(Echo.of(await client.get(url('/echo'))).cookies, {'shared=2'});
+      });
+
       e2e.test(
         'Should replace and delete cookies as the server says',
         () async {
@@ -129,6 +142,26 @@ void defineCookieTests(E2eContext e2e) {
       );
     });
   }
+
+  e2e.group('Public suffixes', () {
+    e2e.test('Should not send cookies to unrelated sites', () async {
+      final client = await e2e.client(
+        Transport.http1,
+        cookieSettings: const CookieSettings(),
+      );
+      await client.get(
+        e2e.url(Transport.http1, '/cookies', host: 'shop.co.uk'),
+        queryRaw: const [
+          ('set', 'wide=1; Domain=co.uk'),
+          ('set', 'own=2; Domain=shop.co.uk'),
+        ],
+      );
+      final shop = e2e.url(Transport.http1, '/echo', host: 'shop.co.uk');
+      final bank = e2e.url(Transport.http1, '/echo', host: 'bank.co.uk');
+      expect(Echo.of(await client.get(shop)).cookies, {'own=2'});
+      expect(Echo.of(await client.get(bank)).cookies, isEmpty);
+    });
+  });
 
   e2e.group('Secure cookies', () {
     e2e.test('Should send Secure cookies only over TLS', () async {
