@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oxhttp_flutter/oxhttp_flutter.dart';
 import 'package:oxhttp/src/rust/api/error.dart' as rust_error;
@@ -414,4 +417,242 @@ void main() {
       },
     );
   });
+
+  group('exponentialDelay', () {
+    test('Should double up to the maximum', () {
+      final delay = RetryInterceptor.exponentialDelay(
+        initial: const Duration(seconds: 1),
+        max: const Duration(seconds: 5),
+      );
+
+      for (final (attempt, seconds) in [
+        (0, 1),
+        (1, 2),
+        (2, 4),
+        (3, 5),
+        (1000, 5),
+      ]) {
+        final full = Duration(seconds: seconds);
+        for (var i = 0; i < 100; i++) {
+          expect(
+            delay(attempt),
+            allOf(greaterThanOrEqualTo(full ~/ 2), lessThanOrEqualTo(full)),
+          );
+        }
+      }
+    });
+
+    test('Should vary', () {
+      final delay = RetryInterceptor.exponentialDelay();
+      expect({
+        for (var i = 0; i < 20; i++) delay(0),
+      }, hasLength(greaterThan(1)));
+    });
+  });
+
+  group('maxRetryAfter', () {
+    const url = 'https://example.com';
+    const date = 'Wed, 21 Oct 2026 07:28:00 GMT';
+    const minuteLater = 'Wed, 21 Oct 2026 07:29:00 GMT';
+
+    /// Sends a request that fails with 503 and [headers] until it has been retried
+    /// [failures] - 1 times. Returns the waits before the retries, which are skipped, and
+    /// the final status code.
+    Future<(List<Duration>, int)> run(
+      List<(String, String)> headers,
+      RetryInterceptor interceptor, {
+      int failures = 1,
+      bool throwing = true,
+    }) async {
+      var sent = 0;
+      void answer() {
+        final failing = sent < failures;
+        mockApi.mockCustomResponse(
+          body: '',
+          statusCode: failing ? 503 : 200,
+          headers: failing ? headers : null,
+          onAnswer: (_) {
+            sent++;
+            answer();
+            if (failing && throwing) {
+              throw rust_error.OxHttpError_OxHttpStatusCodeError(
+                503,
+                headers,
+                const rust_http.HttpResponseBody_Text(''),
+              );
+            }
+          },
+        );
+      }
+
+      answer();
+      final waits = <Duration>[];
+      final statusCode = await runZoned(
+        () async {
+          try {
+            final response = await OxHttp.get(url, interceptors: [interceptor]);
+            return response.statusCode;
+          } on OxHttpStatusCodeException catch (e) {
+            return e.statusCode;
+          }
+        },
+        zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, duration, f) {
+            if (duration > Duration.zero) {
+              waits.add(duration);
+            }
+            return parent.createTimer(zone, Duration.zero, f);
+          },
+        ),
+      );
+      return (waits, statusCode);
+    }
+
+    for (final (name, headers, expected) in [
+      ('seconds', [('Retry-After', '20')], 20),
+      ('a date', [('retry-after', minuteLater), ('date', date)], 60),
+    ]) {
+      for (final throwing in [true, false]) {
+        test(
+          'Should wait for $name with throwOnStatusCode: $throwing',
+          () async {
+            final (waits, status) = await run(
+              headers,
+              RetryInterceptor(maxRetryAfter: const Duration(minutes: 1)),
+              throwing: throwing,
+            );
+            expect(waits, [Duration(seconds: expected)]);
+            expect(status, 200);
+          },
+        );
+      }
+    }
+
+    test(
+      'Should compare a date with the clock without a Date header',
+      () async {
+        final (waits, status) = await run(
+          [
+            (
+              'retry-after',
+              HttpDate.format(DateTime.now().add(const Duration(seconds: 30))),
+            ),
+          ],
+          RetryInterceptor(maxRetryAfter: const Duration(minutes: 1)),
+        );
+        expect(waits.single.inSeconds, inInclusiveRange(15, 30));
+        expect(status, 200);
+      },
+    );
+
+    test('Should wait for the delay if it is longer', () async {
+      final (waits, status) = await run(
+        [('retry-after', '2')],
+        RetryInterceptor(
+          delay: (_) => const Duration(seconds: 3),
+          maxRetryAfter: const Duration(minutes: 1),
+        ),
+      );
+      expect(waits, [const Duration(seconds: 3)]);
+      expect(status, 200);
+    });
+
+    for (final value in ['61', '99999999999999999999999', minuteLater]) {
+      test('Should not retry if the server asks for $value', () async {
+        final (waits, status) = await run(
+          [
+            ('retry-after', value),
+            ('date', 'Wed, 21 Oct 2026 07:27:59 GMT'),
+          ],
+          RetryInterceptor(maxRetryAfter: const Duration(minutes: 1)),
+        );
+        expect(waits, isEmpty);
+        expect(status, 503);
+      });
+    }
+
+    test(
+      'Should end with the last failure if the wait becomes too long',
+      () async {
+        var retries = 0;
+        final (waits, status) = await run(
+          [('retry-after', '20')],
+          _ShrinkingRetryInterceptor(() => retries++),
+          failures: 3,
+        );
+        expect(waits, [const Duration(seconds: 20)]);
+        expect(retries, 1);
+        expect(status, 503);
+      },
+    );
+
+    for (final value in ['soon', '-5', '', date]) {
+      test('Should retry at once if the header is "$value"', () async {
+        final (waits, status) = await run(
+          [('retry-after', value), ('date', minuteLater)],
+          RetryInterceptor(maxRetryAfter: const Duration(minutes: 1)),
+        );
+        expect(waits, isEmpty);
+        expect(status, 200);
+      });
+    }
+
+    test('Should ignore the header by default', () async {
+      final (waits, status) = await run(
+        [('retry-after', '20')],
+        RetryInterceptor(),
+      );
+      expect(waits, isEmpty);
+      expect(status, 200);
+    });
+
+    test('Should cancel during the wait', () async {
+      mockApi.mockCustomResponse(
+        onAnswer: (_) =>
+            throw const rust_error.OxHttpError_OxHttpStatusCodeError(
+              503,
+              [('retry-after', '20')],
+              rust_http.HttpResponseBody_Text(''),
+            ),
+      );
+      final watch = Stopwatch()..start();
+
+      await expectLater(
+        OxHttp.get(
+          url,
+          abortTrigger: Future.delayed(const Duration(milliseconds: 100)),
+          interceptors: [
+            RetryInterceptor(maxRetryAfter: const Duration(minutes: 1)),
+          ],
+        ),
+        throwsA(isA<OxHttpCancelException>()),
+      );
+      expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+    });
+  });
+}
+
+/// Accepts a wait of 30 seconds before the first retry and of 10 seconds afterwards.
+class _ShrinkingRetryInterceptor extends RetryInterceptor {
+  /// Called before each retry.
+  final void Function() onRetry;
+
+  var _retried = false;
+
+  _ShrinkingRetryInterceptor(this.onRetry) : super(maxRetries: 5);
+
+  @override
+  Duration? get maxRetryAfter => Duration(seconds: _retried ? 10 : 30);
+
+  @override
+  Future<HttpRequest?> beforeRetry(
+    int attempt,
+    HttpRequest request,
+    HttpResponse? response,
+    OxHttpException? exception,
+  ) async {
+    _retried = true;
+    onRetry();
+    return null;
+  }
 }

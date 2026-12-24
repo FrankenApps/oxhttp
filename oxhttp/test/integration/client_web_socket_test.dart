@@ -394,6 +394,31 @@ void main() {
       expect(requests, 3);
     });
 
+    test('Should wait before a retry as long as the server asks for', () async {
+      final requests = <Duration>[];
+      final watch = Stopwatch()..start();
+      final address = await serve((request) {
+        requests.add(watch.elapsed);
+        if (requests.length > 1) {
+          echo(request);
+        } else {
+          request.response.headers.set('Retry-After', '1');
+          reject(request, 503);
+        }
+      });
+      final client = await createClient(
+        interceptors: [
+          RetryInterceptor(maxRetryAfter: const Duration(seconds: 5)),
+        ],
+      );
+      await expectOpen(await client.connectWebSocket('ws://$address'));
+      expect(requests, hasLength(2));
+      expect(
+        requests[1] - requests[0],
+        greaterThan(const Duration(milliseconds: 900)),
+      );
+    });
+
     test('Should pass on the exception of an interceptor', () async {
       final client = await createClient(
         interceptors: [

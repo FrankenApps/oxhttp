@@ -1211,6 +1211,22 @@ RetryInterceptor(
 
 With `throwOnStatusCode: false`, a 4xx status is not an exception, so only a 5xx status is retried by default.
 
+By default, a retry starts immediately. `delay` sets a wait, and `maxRetryAfter` lets the server choose one with a
+`Retry-After` header, which often comes with `429 Too Many Requests` or `503 Service Unavailable`:
+
+```dart
+RetryInterceptor(
+  maxRetries: 4,
+  delay: RetryInterceptor.exponentialDelay(),
+  maxRetryAfter: const Duration(minutes: 1),
+)
+```
+
+- `exponentialDelay` waits up to 500 ms, then 1 s, 2 s and so on up to 30 s. Both limits can be changed. The actual wait
+  is a random value between half of that and all of it, so that many clients do not retry at the same moment.
+- With `maxRetryAfter`, the retry waits for the longer of `delay` and `Retry-After`. If the server asks for more than
+  `maxRetryAfter`, the request is not retried. Without it, `Retry-After` is ignored.
+
 Extend the class for more control, e.g. to refresh an access token:
 
 ```dart
