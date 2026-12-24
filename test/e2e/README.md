@@ -24,6 +24,9 @@ and stops it afterwards:
 cd test/e2e/oxhttp_e2e && dart test
 ```
 
+This also runs the [conformance tests](https://github.com/dart-lang/http/tree/master/pkgs/http_client_conformance_tests)
+of the Dart team for clients of `package:http` (`test/conformance_test.dart`), which start servers of their own.
+
 Android emulator or iOS simulator (macOS only for iOS):
 
 ```shell

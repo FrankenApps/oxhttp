@@ -370,6 +370,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.6.0"
+  http_client_conformance_tests:
+    dependency: transitive
+    description:
+      path: "pkgs/http_client_conformance_tests"
+      ref: "3dff6d3baae03f091b9ca615fc281d12fd4efbfd"
+      resolved-ref: "3dff6d3baae03f091b9ca615fc281d12fd4efbfd"
+      url: "https://github.com/dart-lang/http"
+    source: git
+    version: "0.0.0"
   http_multi_server:
     dependency: transitive
     description:

@@ -191,6 +191,8 @@ dependency lower bounds honest.
   `run_mobile.sh` on an Android emulator and an iOS simulator. The suite in
   `oxhttp_e2e/lib/src/tests/` declares tests through `TestHarness`, never `package:test` or
   `flutter_test` directly, so that `oxhttp_flutter_e2e` can run it on Android and iOS.
+- `test/e2e/oxhttp_e2e/test/conformance_test.dart`: runs the `http_client_conformance_tests` of the Dart team, which are
+  only available from git, against `OxHttpCompatibleClient`. Update the pinned commit from time to time.
 - Test names read as sentences: `test('Should ...', ...)`.
 
 ## Conventions
