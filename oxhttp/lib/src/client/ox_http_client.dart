@@ -114,6 +114,43 @@ class OxHttpClient {
     return rust_cookie.getCookies(client: ref).map(toOxHttpCookie).toList();
   }
 
+  /// Stores [cookie] and sends it with later requests. Replaces the stored
+  /// cookie with the same name, domain and path; if [cookie] is expired, that
+  /// one is only removed.
+  ///
+  /// Throws an [ArgumentError] if the name, value, domain or path is invalid.
+  ///
+  /// Requires `CookieSettings(storeCookies: true)`.
+  void addCookie(OxHttpCookie cookie) {
+    _checkCookieStore();
+    rust_cookie.addCookie(client: ref, cookie: toStoredCookie(cookie));
+  }
+
+  /// Removes the stored cookie with the name, domain and path of [cookie],
+  /// e.g. one returned by [getCookies]. The other attributes are ignored.
+  /// Returns whether there was such a cookie.
+  ///
+  /// Requires `CookieSettings(storeCookies: true)`.
+  bool removeCookie(OxHttpCookie cookie) {
+    _checkCookieStore();
+    return rust_cookie.removeCookie(
+      client: ref,
+      name: cookie.name,
+      domain: cookie.domain,
+      path: cookie.path,
+    );
+  }
+
+  /// Removes all stored cookies, e.g. on a logout.
+  ///
+  /// The responses of requests that are still running can set new cookies.
+  ///
+  /// Requires `CookieSettings(storeCookies: true)`.
+  void removeAllCookies() {
+    _checkCookieStore();
+    rust_cookie.removeAllCookies(client: ref);
+  }
+
   /// Throws a [StateError] if the client is disposed or does not store cookies.
   void _checkCookieStore() {
     if (ref.isDisposed) {

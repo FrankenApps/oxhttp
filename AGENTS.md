@@ -62,9 +62,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   collected response) ends the request, which observes it through its `ResponseStreamMonitor`.
   Dart also reports the bytes it received there: the request stops reading while more than `WINDOW` bytes are
   unread, because a `StreamSink` has no backpressure.
-- `api/cookie.rs`: `StoredCookie` and `get_cookies`, which reads a client's cookies. Cookies are
-  supplied once, with `CookieSettings::cookies` when the client is created; persisting them is up
-  to the user.
+- `api/cookie.rs`: `StoredCookie` and the functions that read, add and remove a client's cookies. Cookies can also be
+  supplied with `CookieSettings::cookies` when the client is created; persisting them is up to the user.
 - `api/web_socket.rs`: WebSockets implemented manually as an HTTP/1.1 `Upgrade` through
   reqwest (so TLS, proxy and DNS settings apply), then `tokio-tungstenite` on the upgraded
   connection. `OxWebSocketHandle` owns a session task (`run_session`) that receives commands over a
@@ -110,7 +109,7 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 - `src/ox_http.dart`: `OxHttp.init()` (loads the native asset, then `RustLib.init`) and static
   one-off request methods.
 - `src/client/ox_http_client.dart`: `OxHttpClient`, the reusable client wrapping a Rust
-  `RequestClient`; also `getCookies`.
+  `RequestClient`; also gives access to its cookies.
 - `src/request.dart`: `requestInternalGeneric`, the single request pipeline used by every
   client: interceptors (`beforeRequest` / `afterResponse` / `onError`), progress callbacks,
   header digestion, Dart→Rust body streams, cancel-token wiring, DevTools profiling, and Rust

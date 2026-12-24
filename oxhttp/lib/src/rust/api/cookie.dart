@@ -8,11 +8,37 @@ import 'client.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `cookie_jar`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
 
 /// Returns the unexpired cookies of the client, in no particular order.
 List<StoredCookie> getCookies({required RequestClient client}) =>
     RustLib.instance.api.crateApiCookieGetCookies(client: client);
+
+/// Stores a cookie, replacing the one with the same name, domain and path. An expired cookie
+/// removes that one. Fails if the cookie is invalid.
+void addCookie({required RequestClient client, required StoredCookie cookie}) =>
+    RustLib.instance.api.crateApiCookieAddCookie(
+      client: client,
+      cookie: cookie,
+    );
+
+/// Removes the cookie with this name, domain and path and returns whether it existed.
+bool removeCookie({
+  required RequestClient client,
+  required String name,
+  required String domain,
+  required String path,
+}) => RustLib.instance.api.crateApiCookieRemoveCookie(
+  client: client,
+  name: name,
+  domain: domain,
+  path: path,
+);
+
+/// Removes all cookies of the client.
+void removeAllCookies({required RequestClient client}) =>
+    RustLib.instance.api.crateApiCookieRemoveAllCookies(client: client);
 
 /// The `SameSite` attribute of a cookie.
 enum CookieSameSite {

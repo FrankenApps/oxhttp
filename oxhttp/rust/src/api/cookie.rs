@@ -1,8 +1,9 @@
-//! Read access to a client's cookies, e.g. to persist them.
-//! Cookies are supplied with `CookieSettings::cookies` when the client is created.
+//! Access to a client's cookies, e.g. to persist them or to remove them on a logout.
+//! Cookies can also be supplied with `CookieSettings::cookies` when the client is created.
 use flutter_rust_bridge::{for_generated::anyhow, frb};
 
 use crate::api::client::RequestClient;
+use crate::utils::cookie_jar::CookieJar;
 
 /// A cookie as stored by a client.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,8 +42,38 @@ pub enum CookieSameSite {
 /// Returns the unexpired cookies of the client, in no particular order.
 #[frb(sync)]
 pub fn get_cookies(client: &RequestClient) -> anyhow::Result<Vec<StoredCookie>> {
-    match &client.cookie_jar {
-        Some(jar) => Ok(jar.cookies()),
-        None => anyhow::bail!("The client does not store cookies"),
-    }
+    Ok(cookie_jar(client)?.cookies())
+}
+
+/// Stores a cookie, replacing the one with the same name, domain and path. An expired cookie
+/// removes that one. Fails if the cookie is invalid.
+#[frb(sync)]
+pub fn add_cookie(client: &RequestClient, cookie: StoredCookie) -> anyhow::Result<()> {
+    cookie_jar(client)?.add(cookie).map_err(anyhow::Error::msg)
+}
+
+/// Removes the cookie with this name, domain and path and returns whether it existed.
+#[frb(sync)]
+pub fn remove_cookie(
+    client: &RequestClient,
+    name: String,
+    domain: String,
+    path: String,
+) -> anyhow::Result<bool> {
+    Ok(cookie_jar(client)?.remove(&name, &domain, &path))
+}
+
+/// Removes all cookies of the client.
+#[frb(sync)]
+pub fn remove_all_cookies(client: &RequestClient) -> anyhow::Result<()> {
+    cookie_jar(client)?.clear();
+    Ok(())
+}
+
+/// Returns the cookies of `client`; fails if it does not store any.
+fn cookie_jar(client: &RequestClient) -> anyhow::Result<&CookieJar> {
+    client
+        .cookie_jar
+        .as_deref()
+        .ok_or_else(|| anyhow::anyhow!("The client does not store cookies"))
 }

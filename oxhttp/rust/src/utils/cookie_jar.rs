@@ -24,20 +24,27 @@ impl CookieJar {
     pub(crate) fn new(cookies: Vec<StoredCookie>) -> Result<Self, String> {
         let mut store = CookieStore::default();
         for cookie in cookies {
-            validate(&cookie)?;
-            // Insert the cookie as if `url` had sent it: a Domain attribute makes it a domain
-            // cookie, without one it is host-only.
-            let url = Url::parse(&format!("https://{}{}", cookie.domain, cookie.path))
-                .map_err(|e| format!("Invalid domain of cookie {}: {e}", cookie.name))?;
-            let Some(raw) = without_public_suffix(to_raw_cookie(cookie)?, &url) else {
-                continue;
-            };
-            match store.insert_raw(&raw, &url) {
-                Ok(_) | Err(cookie_store::CookieError::Expired) => {}
-                Err(e) => return Err(format!("Invalid cookie {}: {e}", raw.name())),
-            }
+            insert(&mut store, cookie)?;
         }
         Ok(CookieJar(Mutex::new(store)))
+    }
+
+    /// Stores `cookie`, replacing the one with the same name, domain and path. An expired
+    /// cookie removes that one. Domain cookies of a public suffix become host-only.
+    pub(crate) fn add(&self, cookie: StoredCookie) -> Result<(), String> {
+        insert(&mut self.0.lock().unwrap(), cookie)
+    }
+
+    /// Removes the cookie with this name, domain and path and returns whether it existed.
+    pub(crate) fn remove(&self, name: &str, domain: &str, path: &str) -> bool {
+        let domain = domain.to_ascii_lowercase();
+        let removed = self.0.lock().unwrap().remove(&domain, path, name);
+        removed.is_some_and(|cookie| !cookie.is_expired())
+    }
+
+    /// Removes all cookies.
+    pub(crate) fn clear(&self) {
+        self.0.lock().unwrap().clear();
     }
 
     /// Returns the unexpired cookies.
@@ -76,6 +83,21 @@ impl reqwest::cookie::CookieStore for CookieJar {
             return None;
         }
         HeaderValue::from_bytes(header.as_bytes()).ok()
+    }
+}
+
+/// Inserts `cookie` into `store` as if its domain had sent it.
+fn insert(store: &mut CookieStore, cookie: StoredCookie) -> Result<(), String> {
+    validate(&cookie)?;
+    // A Domain attribute makes it a domain cookie, without one it is host-only.
+    let url = Url::parse(&format!("https://{}{}", cookie.domain, cookie.path))
+        .map_err(|e| format!("Invalid domain of cookie {}: {e}", cookie.name))?;
+    let Some(raw) = without_public_suffix(to_raw_cookie(cookie)?, &url) else {
+        return Ok(());
+    };
+    match store.insert_raw(&raw, &url) {
+        Ok(_) | Err(cookie_store::CookieError::Expired) => Ok(()),
+        Err(e) => Err(format!("Invalid cookie {}: {e}", raw.name())),
     }
 }
 
@@ -320,6 +342,69 @@ mod tests {
             ..cookie("old", "example.com", true)
         };
         assert!(CookieJar::new(vec![expired]).unwrap().cookies().is_empty());
+    }
+
+    #[test]
+    fn adds_cookies() {
+        let jar = CookieJar::default();
+        set(&jar, "http://example.com/", &["a=server"]);
+        jar.add(cookie("a", "example.com", true)).unwrap();
+        jar.add(cookie("b", "EXAMPLE.com", false)).unwrap();
+        jar.add(cookie("suffix", "co.uk", false)).unwrap();
+        assert!(by_name(&jar, "suffix").host_only);
+        assert_eq!(sent(&jar, "http://example.com/"), ["a=1", "b=1"]);
+        assert_eq!(sent(&jar, "http://www.example.com/"), ["b=1"]);
+
+        assert!(jar.add(cookie("a=b", "example.com", true)).is_err());
+        let expired = StoredCookie {
+            expires: Some(0),
+            ..cookie("a", "example.com", true)
+        };
+        jar.add(expired.clone()).unwrap();
+        assert_eq!(sent(&jar, "http://example.com/"), ["b=1"]);
+        // There is none left to replace.
+        jar.add(expired).unwrap();
+    }
+
+    #[test]
+    fn removes_exactly_one_cookie() {
+        let api = StoredCookie {
+            path: "/api".to_owned(),
+            ..cookie("a", "example.com", true)
+        };
+        let jar = CookieJar::new(vec![
+            cookie("a", "example.com", false),
+            cookie("a", "www.example.com", true),
+            cookie("b", "example.com", true),
+            api,
+        ])
+        .unwrap();
+        assert!(!jar.remove("a", "example.com", "/other"));
+        assert!(!jar.remove("a", "other.com", "/"));
+        assert!(!jar.remove("c", "example.com", "/"));
+        assert_eq!(jar.cookies().len(), 4);
+
+        assert!(jar.remove("a", "Example.com", "/"));
+        assert!(!jar.remove("a", "example.com", "/"));
+        assert_eq!(sent(&jar, "http://example.com/api"), ["a=1", "b=1"]);
+        assert_eq!(sent(&jar, "http://www.example.com/"), ["a=1"]);
+
+        // The store keeps cookies that the server removed as expired ones.
+        set(&jar, "http://example.com/", &["b=; Max-Age=0"]);
+        assert!(!jar.remove("b", "example.com", "/"));
+    }
+
+    #[test]
+    fn removes_all_cookies() {
+        let jar = CookieJar::new(vec![
+            cookie("a", "example.com", true),
+            cookie("b", "other.com", false),
+        ])
+        .unwrap();
+        jar.clear();
+        assert!(jar.cookies().is_empty());
+        set(&jar, "http://example.com/", &["c=1"]);
+        assert_eq!(sent(&jar, "http://example.com/"), ["c=1"]);
     }
 
     #[test]

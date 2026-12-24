@@ -48,7 +48,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -249619417;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 679457215;
 
 // Section: executor
 
@@ -230,6 +230,57 @@ fn wire__crate__api__stream__Dart2RustStreamSink_fail_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__cookie__add_cookie_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "add_cookie",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_client = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RequestClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_cookie = <crate::api::cookie::StoredCookie>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let mut api_client_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_client,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_client_guard = Some(api_client.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_client_guard = api_client_guard.unwrap();
+                    let output_ok = crate::api::cookie::add_cookie(&*api_client_guard, api_cookie)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -1051,6 +1102,114 @@ fn wire__crate__api__log__register_logger_impl(
                 })?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__cookie__remove_all_cookies_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "remove_all_cookies",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_client = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RequestClient>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let mut api_client_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_client,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_client_guard = Some(api_client.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_client_guard = api_client_guard.unwrap();
+                    let output_ok = crate::api::cookie::remove_all_cookies(&*api_client_guard)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__cookie__remove_cookie_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "remove_cookie",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_client = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RequestClient>,
+            >>::sse_decode(&mut deserializer);
+            let api_name = <String>::sse_decode(&mut deserializer);
+            let api_domain = <String>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let mut api_client_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_client,
+                                0,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_client_guard = Some(api_client.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_client_guard = api_client_guard.unwrap();
+                    let output_ok = crate::api::cookie::remove_cookie(
+                        &*api_client_guard,
+                        api_name,
+                        api_domain,
+                        api_path,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -3404,38 +3563,38 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        4 => wire__crate__api__http__cancel_request_impl(port, ptr, rust_vec_len, data_len),
-        5 => {
+        5 => wire__crate__api__http__cancel_request_impl(port, ptr, rust_vec_len, data_len),
+        6 => {
             wire__crate__api__http__cancel_running_requests_impl(port, ptr, rust_vec_len, data_len)
         }
-        6 => wire__crate__api__client__client_settings_default_impl(
+        7 => wire__crate__api__client__client_settings_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        14 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__download__download_file_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__init__init_app_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__http__make_http_request_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__http__make_http_request_receive_stream_impl(
+        15 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__download__download_file_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__init__init_app_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__http__make_http_request_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__http__make_http_request_receive_stream_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__http__register_client_impl(port, ptr, rust_vec_len, data_len),
-        29 => {
+        23 => wire__crate__api__http__register_client_impl(port, ptr, rust_vec_len, data_len),
+        32 => {
             wire__crate__api__web_socket__web_socket_close_impl(port, ptr, rust_vec_len, data_len)
         }
-        30 => {
+        33 => {
             wire__crate__api__web_socket__web_socket_connect_impl(port, ptr, rust_vec_len, data_len)
         }
-        32 => {
+        35 => {
             wire__crate__api__web_socket__web_socket_listen_impl(port, ptr, rust_vec_len, data_len)
         }
-        34 => wire__crate__api__web_socket__web_socket_send_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__web_socket__web_socket_send_buffer_impl(
+        37 => wire__crate__api__web_socket__web_socket_send_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__web_socket__web_socket_send_buffer_impl(
             port,
             ptr,
             rust_vec_len,
@@ -3453,40 +3612,43 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        7 => wire__crate__api__http__create_cancel_token_impl(ptr, rust_vec_len, data_len),
-        8 => {
+        4 => wire__crate__api__cookie__add_cookie_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__http__create_cancel_token_impl(ptr, rust_vec_len, data_len),
+        9 => {
             wire__crate__api__client__create_dynamic_resolver_sync_impl(ptr, rust_vec_len, data_len)
         }
-        9 => wire__crate__api__isolate__create_isolate_handle_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__log__create_logger_id_impl(ptr, rust_vec_len, data_len),
-        11 => {
+        10 => wire__crate__api__isolate__create_isolate_handle_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__log__create_logger_id_impl(ptr, rust_vec_len, data_len),
+        12 => {
             wire__crate__api__native_buffer__create_native_buffer_impl(ptr, rust_vec_len, data_len)
         }
-        12 => wire__crate__api__response_stream__create_response_stream_impl(
+        13 => wire__crate__api__response_stream__create_response_stream_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        13 => {
+        14 => {
             wire__crate__api__client__create_static_resolver_sync_impl(ptr, rust_vec_len, data_len)
         }
-        15 => {
+        16 => {
             wire__crate__api__progress__create_transfer_progress_impl(ptr, rust_vec_len, data_len)
         }
-        17 => wire__crate__api__cookie__get_cookies_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__progress__read_transfer_progress_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__http__register_client_sync_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__log__register_logger_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__response_stream__response_stream_consumed_impl(
+        18 => wire__crate__api__cookie__get_cookies_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__progress__read_transfer_progress_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__http__register_client_sync_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__log__register_logger_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__cookie__remove_all_cookies_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__cookie__remove_cookie_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__response_stream__response_stream_consumed_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        26 => wire__crate__api__log__set_logger_level_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__http__take_large_body_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__web_socket__web_socket_abort_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__web_socket__web_socket_consumed_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__web_socket__web_socket_protocol_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__log__set_logger_level_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__http__take_large_body_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__web_socket__web_socket_abort_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__web_socket__web_socket_consumed_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__web_socket__web_socket_protocol_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
