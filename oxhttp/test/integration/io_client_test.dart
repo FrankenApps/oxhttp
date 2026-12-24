@@ -372,6 +372,41 @@ void main() {
     });
   });
 
+  group('Empty body', () {
+    /// Returns a request to a server that redirects it to [url].
+    Future<HttpClientRequest> redirected(String method) async {
+      final redirecting = await HttpServer.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+      );
+      addTearDown(() => redirecting.close(force: true));
+      redirecting.listen(
+        (request) => request.response.redirect(url('/status/203')),
+      );
+      final request = await client.openUrl(
+        method,
+        Uri.parse('http://127.0.0.1:${redirecting.port}'),
+      );
+      return request..contentLength = 0;
+    }
+
+    test('Should not prevent redirects if it is a stream', () async {
+      // `IOClient` of `package:http` sends every request without a body like this.
+      final request = await redirected('GET');
+      final response = await const Stream<List<int>>.empty().pipe(
+        request,
+      ) as HttpClientResponse;
+      expect(response.statusCode, 203);
+      await response.drain<void>();
+    });
+
+    test('Should fail if it is not empty', () async {
+      final request = await redirected('GET');
+      request.add([1, 2, 3]);
+      await expectLater(request.close(), throwsA(isA<HttpException>()));
+    });
+  });
+
   test('Should return 4xx and 5xx responses', () async {
     for (final status in [404, 500]) {
       final request = await client.postUrl(url('/status/$status'));

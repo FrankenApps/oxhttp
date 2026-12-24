@@ -139,8 +139,12 @@ class OxHttpCompatibleClient with BaseClient {
           st,
         );
       }
+      // The clients of the `http` package have this message in common.
+      final message = e is OxHttpRedirectException
+          ? 'Redirect limit exceeded'
+          : e.toString();
       Error.throwWithStackTrace(
-        OxHttpWrappedClientException(e.toString(), request.url, e),
+        OxHttpWrappedClientException(message, request.url, e),
         st,
       );
     } catch (e, st) {

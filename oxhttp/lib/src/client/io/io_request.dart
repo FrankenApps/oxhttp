@@ -61,6 +61,11 @@ class OxHttpIoRequest implements HttpClientRequest {
 
     started = true;
     _addCookieHeader();
+    if (hasBody && contentLength == 0) {
+      // Redirects of a request with a streamed body are not followed.
+      hasBody = false;
+      _discardEmptyBody();
+    }
 
     final response = client.requestStream(
       method: HttpMethod(method.toUpperCase()),
@@ -87,13 +92,29 @@ class OxHttpIoRequest implements HttpClientRequest {
     // a stream is added throws.
     response
         .then((value) {
+          if (_responseCompleter.isCompleted) return;
           _responseCompleter.complete(_response = OxHttpIoResponse(value));
           _completeFlush();
         })
         .catchError((error, stackTrace) {
+          if (_responseCompleter.isCompleted) return;
           _responseCompleter.completeError(error, stackTrace);
           _completeFlush();
         });
+  }
+
+  /// Reads the body, which is not sent; fails the request if it is not empty.
+  void _discardEmptyBody() {
+    _controller.stream.map(_onChunkRead).listen((chunk) {
+      if (chunk.isEmpty || _responseCompleter.isCompleted) return;
+      _responseCompleter.completeError(
+        HttpException(
+          'Content size exceeds specified contentLength of 0',
+          uri: uri,
+        ),
+      );
+      abort();
+    }, onError: (Object _) {});
   }
 
   /// Adds the [cookies] to the `cookie` header.
