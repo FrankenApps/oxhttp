@@ -18,6 +18,7 @@ use crate::api::client::{
 };
 use crate::api::error::OxHttpError;
 use crate::api::http::HttpVersionPref;
+use crate::utils::blocking::BlockingVerifier;
 
 /// Accepts a server certificate if `primary` (the platform verifier) or
 /// `extra` (a verifier for the custom roots) accepts it.
@@ -236,9 +237,8 @@ fn platform_verifier(
             provider.clone(),
         )
     };
-    Ok(Arc::new(verifier.map_err(|e| {
-        OxHttpError::OxHttpUnknownError(format!("{e:?}"))
-    })?))
+    let verifier = verifier.map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?;
+    Ok(Arc::new(BlockingVerifier(Arc::new(verifier))))
 }
 
 /// Creates a verifier trusting the platform roots and the PEM documents `extra_roots`.
@@ -247,10 +247,9 @@ fn platform_verifier(
     extra_roots: &[Vec<u8>],
     provider: &Arc<CryptoProvider>,
 ) -> Result<Arc<dyn ServerCertVerifier>, OxHttpError> {
-    let platform = Arc::new(
-        rustls_platform_verifier::Verifier::new(provider.clone())
-            .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?,
-    );
+    let platform = rustls_platform_verifier::Verifier::new(provider.clone())
+        .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?;
+    let platform = Arc::new(BlockingVerifier(Arc::new(platform)));
     if extra_roots.is_empty() {
         return Ok(platform);
     }
@@ -315,30 +314,22 @@ fn either_verifier(
     Ok(EitherVerifier { primary, extra })
 }
 
-/// Builds the rustls configuration reqwest would build from `tls_settings`
-/// and `version_pref`, except that server certificates are verified by
-/// `primary` or, failing that, against the PEM roots in
-/// `tls_settings.trusted_root_certificates`.
-#[cfg(any(target_os = "android", test))]
-pub(crate) fn either_verifier_config(
-    primary: Arc<dyn ServerCertVerifier>,
-    provider: Arc<CryptoProvider>,
+/// Builds the rustls configuration for `tls_settings` with the platform roots, see
+/// [`BlockingVerifier`] for the difference to the one reqwest would build.
+pub(crate) fn platform_config(
     tls_settings: &TlsSettings,
     version_pref: HttpVersionPref,
 ) -> Result<rustls::ClientConfig, OxHttpError> {
-    let verifier = either_verifier(
-        primary,
-        provider.clone(),
-        &tls_settings.trusted_root_certificates,
-    )?;
-    config_with_verifier(Arc::new(verifier), provider, tls_settings, version_pref)
+    let provider = crypto_provider();
+    let verifier = platform_verifier(&tls_settings.trusted_root_certificates, &provider)?;
+    config_with_verifier(verifier, provider, tls_settings, version_pref)
 }
 
 /// Builds the rustls configuration reqwest would build from `tls_settings`
 /// and `version_pref`, except that server certificates are verified by `verifier`.
 ///
 /// reqwest derives the HTTP/3 configuration from this one, replacing the ALPN.
-fn config_with_verifier(
+pub(crate) fn config_with_verifier(
     verifier: Arc<dyn ServerCertVerifier>,
     provider: Arc<CryptoProvider>,
     tls_settings: &TlsSettings,
@@ -478,7 +469,7 @@ mod tests {
             sni: false,
         };
         let config =
-            either_verifier_config(primary, provider, &settings, HttpVersionPref::Http11).unwrap();
+            config_with_verifier(primary, provider, &settings, HttpVersionPref::Http11).unwrap();
         assert_eq!(config.alpn_protocols, vec![b"http/1.1".to_vec()]);
         assert!(!config.enable_sni);
     }

@@ -1256,12 +1256,15 @@ dependencies = [
  "jni",
  "log",
  "ndk-context",
+ "quinn",
  "reqwest",
  "rustls",
  "rustls-platform-verifier",
  "tokio",
  "tokio-tungstenite",
  "tokio-util",
+ "tower-layer",
+ "tower-service",
  "tracing",
  "webpki-root-certs",
 ]
@@ -1980,6 +1983,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "pin-project-lite",
  "tokio",
 ]

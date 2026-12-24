@@ -2,6 +2,7 @@
 use crate::api::cookie::StoredCookie;
 use crate::api::error::OxHttpError;
 use crate::api::http::HttpVersionPref;
+use crate::utils::blocking::ConnectInTask;
 use crate::utils::cookie_jar::CookieJar;
 use crate::utils::logger;
 use crate::utils::socket_addr::parse_socket_addr;
@@ -273,6 +274,8 @@ pub struct RequestClient {
     pub(crate) throw_on_status_code: bool,
     /// The read timeout of requests without their own.
     pub(crate) read_timeout: Option<std::time::Duration>,
+    /// Whether the platform verifies certificates, which can block, see `utils::blocking`.
+    pub(crate) uses_platform_verifier: bool,
 
     /// A token that can be used to cancel all requests made by this client.
     pub(crate) cancel_token: CancellationToken,
@@ -314,6 +317,10 @@ impl RequestClient {
 fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError> {
     let mut cookie_jar = None;
     let mut read_timeout = None;
+    let uses_platform_verifier = settings.tls_settings.as_ref().is_some_and(|tls_settings| {
+        tls_settings.verify_certificates
+            && matches!(tls_settings.root_cert_source, RootCertSource::Platform)
+    });
     let client: reqwest::Client = {
         let mut client = reqwest::Client::builder();
         if let Some(proxy_settings) = settings.proxy_settings {
@@ -369,14 +376,23 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
             }
         }
 
-        let pinned_config = match &settings.tls_settings {
-            Some(tls_settings) if !tls_settings.certificate_pins.is_empty() => Some(
-                tls::pinned_config(tls_settings, settings.http_version_pref)?,
-            ),
+        let version_pref = settings.http_version_pref;
+        let tls_config = match &settings.tls_settings {
+            Some(tls_settings) if !tls_settings.certificate_pins.is_empty() => {
+                Some(tls::pinned_config(tls_settings, version_pref)?)
+            }
+            Some(tls_settings) if uses_platform_verifier => {
+                Some(tls::platform_config(tls_settings, version_pref)?)
+            }
             _ => None,
         };
+        if uses_platform_verifier {
+            client = client.connector_layer(ConnectInTask {
+                logger_id: settings.logger_id,
+            });
+        }
 
-        if let Some(config) = pinned_config {
+        if let Some(config) = tls_config {
             // reqwest ignores its own TLS options then, so `config` covers all settings.
             client = client.tls_backend_preconfigured(config);
         } else if let Some(tls_settings) = settings.tls_settings {
@@ -394,26 +410,8 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
                 .collect::<Result<Vec<Certificate>, OxHttpError>>()?;
 
             match tls_settings.root_cert_source {
-                RootCertSource::Platform => {
-                    // Add custom certs if not empty, otherwise, keep platform verifier as is
-                    #[cfg(not(target_os = "android"))]
-                    if !custom_certs.is_empty() {
-                        client = client.tls_certs_merge(custom_certs);
-                    }
-                    // The platform verifier cannot load extra roots on Android.
-                    #[cfg(target_os = "android")]
-                    if !custom_certs.is_empty() && tls_settings.verify_certificates {
-                        let provider = tls::crypto_provider();
-                        let platform = rustls_platform_verifier::Verifier::new(provider.clone())
-                            .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?;
-                        client = client.tls_backend_preconfigured(tls::either_verifier_config(
-                            Arc::new(platform),
-                            provider,
-                            &tls_settings,
-                            settings.http_version_pref,
-                        )?);
-                    }
-                }
+                // Only without verification, see `platform_config`.
+                RootCertSource::Platform => {}
                 RootCertSource::Webpki => {
                     let mut certs = custom_certs;
                     certs.extend(webpki_root_certs()?);
@@ -517,6 +515,7 @@ fn create_client(settings: ClientSettings) -> Result<RequestClient, OxHttpError>
         http_version_pref: settings.http_version_pref,
         throw_on_status_code: settings.throw_on_status_code,
         read_timeout,
+        uses_platform_verifier,
         cancel_token: CancellationToken::new(),
         cookie_jar,
         logger_id: settings.logger_id,

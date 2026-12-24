@@ -1,4 +1,5 @@
 //! Internal helpers.
+pub(crate) mod blocking;
 pub(crate) mod connection_error;
 pub(crate) mod cookie_jar;
 pub(crate) mod file_body;
