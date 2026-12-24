@@ -3,7 +3,7 @@ use std::{collections::VecDeque, fmt, sync::Mutex, time::Duration};
 
 use flutter_rust_bridge::frb;
 use futures_util::{SinkExt, StreamExt};
-use reqwest::header::{self, HeaderName, HeaderValue};
+use reqwest::header::{self, HeaderName};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
 use tokio_tungstenite::{tungstenite, WebSocketStream};
@@ -15,9 +15,12 @@ use tungstenite::{
 };
 
 use crate::{
-    api::client::{ClientSettings, RequestClient},
-    api::http::HttpVersionPref,
-    api::isolate::{self, IsolateHandle},
+    api::client::{std_duration, ClientSettings, RequestClient},
+    api::error::OxHttpError,
+    api::http::{
+        request_error, response_head, run_cancellable, status_code_error, HttpResponse,
+        OxHttpRequest,
+    },
     api::native_buffer::{self, NativeBuffer},
     frb_generated::{RustAutoOpaque, StreamSink},
     utils::{last_read::LastRead, logger},
@@ -66,6 +69,64 @@ impl fmt::Display for OxWebSocketError {
     }
 }
 impl std::error::Error for OxWebSocketError {}
+
+/// A failed opening handshake.
+#[derive(Clone, Debug)]
+pub struct OxWebSocketConnectError {
+    /// The failure as a WebSocket error.
+    pub error: OxWebSocketError,
+    /// The failure as the error of an HTTP request, for interceptors.
+    pub request_error: OxHttpError,
+}
+
+impl fmt::Display for OxWebSocketConnectError {
+    /// Writes the message of the WebSocket error.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.error)
+    }
+}
+impl std::error::Error for OxWebSocketConnectError {}
+
+impl From<OxWebSocketError> for OxWebSocketConnectError {
+    /// Converts an error that has no counterpart among the errors of HTTP requests.
+    fn from(error: OxWebSocketError) -> Self {
+        Self {
+            request_error: OxHttpError::OxHttpUnknownError(error.message.clone()),
+            error,
+        }
+    }
+}
+
+impl From<OxHttpError> for OxWebSocketConnectError {
+    /// Converts an error that prevented the handshake or cancelled it.
+    fn from(request_error: OxHttpError) -> Self {
+        let error = match &request_error {
+            OxHttpError::OxHttpCancelError => error(
+                OxWebSocketErrorKind::Closed,
+                "The WebSocket handshake was cancelled",
+            ),
+            OxHttpError::OxHttpTimeoutError => error(
+                OxWebSocketErrorKind::Timeout,
+                "The WebSocket handshake timed out",
+            ),
+            e => error(OxWebSocketErrorKind::Configuration, e.to_string()),
+        };
+        Self {
+            error,
+            request_error,
+        }
+    }
+}
+
+impl From<reqwest::Error> for OxWebSocketConnectError {
+    /// Converts an error that occurred during the handshake.
+    fn from(e: reqwest::Error) -> Self {
+        Self {
+            request_error: request_error(&e, false),
+            error: map_reqwest_error(e),
+        }
+    }
+}
 
 /// Creates an error without status code.
 fn error(kind: OxWebSocketErrorKind, message: impl Into<String>) -> OxWebSocketError {
@@ -261,173 +322,217 @@ impl Drop for OxWebSocketHandle {
     }
 }
 
-/// Opens a WebSocket to the `ws://` or `wss://` `url` with the opening handshake.
+/// The options of a WebSocket connection.
+pub struct OxWebSocketOptions {
+    /// The subprotocols the server can select from.
+    pub protocols: Vec<String>,
+    /// The maximum size of a received message and of each of its frames in bytes.
+    pub max_message_size: u32,
+    /// The maximum time to wait for the peer's close frame.
+    pub close_timeout_ms: u32,
+    /// The maximum time to send one message.
+    pub send_timeout_ms: u32,
+    /// The time between two pings; `None` sends no pings.
+    pub ping_interval_ms: Option<u32>,
+}
+
+/// Opens a WebSocket to the `ws://` or `wss://` URL of `request` with the opening handshake
+/// and returns it with the server's response.
 ///
 /// Uses the TLS, proxy and DNS settings of `settings`, but always HTTP/1.1 and no
-/// redirects. Messages are only received after `web_socket_listen`.
+/// redirects. If there is a `client`, its cookies are used, and cancelling its requests also
+/// ends the WebSocket; `settings` should be those of the client. `cancel_token` only cancels
+/// the handshake. The method, body and redirect settings of `request` are ignored.
+///
+/// Messages are only received after `web_socket_listen`.
 ///
 /// A ping is sent every `ping_interval_ms`. If nothing at all is received until the next one
-/// is due, the connection fails with a timeout error. Without an interval, no pings are sent.
-#[allow(clippy::too_many_arguments)]
+/// is due, the connection fails with a timeout error.
 pub async fn web_socket_connect(
+    client: Option<RustAutoOpaque<RequestClient>>,
     settings: ClientSettings,
-    url: String,
-    headers: Vec<(String, String)>,
-    protocols: Vec<String>,
-    max_message_size: u32,
-    close_timeout_ms: u32,
-    send_timeout_ms: u32,
-    ping_interval_ms: Option<u32>,
-    isolate: Option<RustAutoOpaque<IsolateHandle>>,
-) -> Result<OxWebSocketHandle, OxWebSocketError> {
-    let isolate_exited = isolate::exit_token(isolate);
+    mut request: OxHttpRequest,
+    options: OxWebSocketOptions,
+    cancel_token: Option<RustAutoOpaque<CancellationToken>>,
+) -> Result<(OxWebSocketHandle, HttpResponse), OxWebSocketConnectError> {
     let logger_id = settings.logger_id;
-    logger::scope(logger_id, async move {
+    let isolate = request.isolate.take();
+    let parent = client
+        .as_ref()
+        .map(|client| client.try_read().unwrap().clone());
+    run_cancellable(logger_id, isolate, client, cancel_token, async move {
+        let url = request.url.clone();
         log::debug!("Connecting a WebSocket to {url}");
-        let result = tokio::select! {
-            _ = isolate_exited.cancelled() => Err(closed()),
-            result = connect(
-                settings,
-                &url,
-                headers,
-                protocols,
-                max_message_size,
-                close_timeout_ms,
-                send_timeout_ms,
-                ping_interval_ms,
-            ) => result,
-        };
+        let result = connect(parent, settings, request, options).await;
         match &result {
             Ok(_) => log::debug!("WebSocket connected to {url}"),
-            Err(e) => log::debug!("WebSocket connection to {url} failed: {e:?}"),
+            Err(e) => log::debug!("WebSocket connection to {url} failed: {:?}", e.error),
         }
         result
     })
     .await
 }
 
-/// Opens the connection for `web_socket_connect`.
-#[allow(clippy::too_many_arguments)]
+/// Opens the connection for `web_socket_connect`, sharing the state of `parent` if given.
 async fn connect(
-    mut settings: ClientSettings,
-    url: &str,
-    headers: Vec<(String, String)>,
-    protocols: Vec<String>,
-    max_message_size: u32,
-    close_timeout_ms: u32,
-    send_timeout_ms: u32,
-    ping_interval_ms: Option<u32>,
-) -> Result<OxWebSocketHandle, OxWebSocketError> {
+    parent: Option<RequestClient>,
+    settings: ClientSettings,
+    request: OxHttpRequest,
+    options: OxWebSocketOptions,
+) -> Result<(OxWebSocketHandle, HttpResponse), OxWebSocketConnectError> {
     let logger_id = settings.logger_id;
-    let mut parsed = reqwest::Url::parse(url)
+    let mut url = parse_url(&request)?;
+    let ws_scheme = url.scheme().to_owned();
+    options.validate()?;
+    let headers = match request.headers {
+        Some(headers) => headers.to_header_map()?,
+        None => header::HeaderMap::new(),
+    };
+    if headers.keys().any(is_handshake_header) {
+        return Err(error(
+            OxWebSocketErrorKind::Configuration,
+            "WebSocket handshake headers are managed by oxhttp",
+        )
+        .into());
+    }
+    let client = RequestClient::for_web_socket(settings, parent.as_ref())?;
+    let read_timeout = match request.read_timeout {
+        Some(timeout) => Some(std_duration(timeout)?),
+        None => client.read_timeout,
+    };
+
+    // The upgrade is a plain HTTP request; both schemes are special, so this cannot fail.
+    let http_scheme = if ws_scheme == "ws" { "http" } else { "https" };
+    url.set_scheme(http_scheme).unwrap();
+    // RFC 6455, section 4.1: the opening handshake.
+    let key = generate_key();
+    let mut http_request = client
+        .client
+        .get(url)
+        .version(reqwest::Version::HTTP_11)
+        .headers(headers)
+        .header(header::CONNECTION, "upgrade")
+        .header(header::UPGRADE, "websocket")
+        .header(header::SEC_WEBSOCKET_VERSION, "13")
+        .header(header::SEC_WEBSOCKET_KEY, &key);
+    if !options.protocols.is_empty() {
+        // Validated as tokens above, so this is a valid header value.
+        http_request =
+            http_request.header(header::SEC_WEBSOCKET_PROTOCOL, options.protocols.join(", "));
+    }
+    if let Some(timeout) = request.timeout {
+        http_request = http_request.timeout(std_duration(timeout)?);
+    }
+    let response = match read_timeout {
+        Some(timeout) => tokio::time::timeout(timeout, http_request.send())
+            .await
+            .map_err(|_| OxHttpError::OxHttpTimeoutError)?,
+        None => http_request.send().await,
+    }?;
+
+    let status = response.status();
+    let protocol = match validate_handshake(&response, &key, &options.protocols) {
+        Ok(protocol) => protocol,
+        Err(mut e) => {
+            e.status_code = Some(status.as_u16());
+            let mut e = OxWebSocketConnectError::from(e);
+            if status != reqwest::StatusCode::SWITCHING_PROTOCOLS {
+                e.request_error = status_code_error(response, None).await;
+            }
+            return Err(e);
+        }
+    };
+    let mut head = response_head(&response);
+    if let Some((_, rest)) = head.url.split_once(':') {
+        head.url = format!("{ws_scheme}:{rest}");
+    }
+    let upgraded = response.upgrade().await.map_err(|e| {
+        let mut e = OxWebSocketConnectError::from(e);
+        e.error.status_code = Some(status.as_u16());
+        e
+    })?;
+    let config = WebSocketConfig::default()
+        .max_message_size(Some(options.max_message_size as usize))
+        .max_frame_size(Some(options.max_message_size as usize));
+    let socket =
+        WebSocketStream::from_raw_socket(LastRead::new(upgraded), Role::Client, Some(config)).await;
+    let (commands, receiver) = mpsc::channel(32);
+    let (consumed, consumed_receiver) = watch::channel(0);
+    let handle = OxWebSocketHandle {
+        session: Mutex::new(Some(Session {
+            socket,
+            commands: receiver,
+            unread: Unread::new(consumed_receiver),
+            heartbeat: Heartbeat::new(
+                options
+                    .ping_interval_ms
+                    .map(|interval| Duration::from_millis(interval.into())),
+            ),
+        })),
+        commands,
+        consumed,
+        cancel: client.cancel_token.child_token(),
+        protocol,
+        close_timeout: Duration::from_millis(options.close_timeout_ms.into()),
+        send_timeout: Duration::from_millis(options.send_timeout_ms.into()),
+        logger_id,
+    };
+    Ok((handle, head))
+}
+
+/// Returns the `ws://` or `wss://` URL of `request` with its query parameters.
+fn parse_url(request: &OxHttpRequest) -> Result<reqwest::Url, OxWebSocketError> {
+    let mut url = reqwest::Url::parse(&request.url)
         .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
-    if !matches!(parsed.scheme(), "ws" | "wss")
-        || parsed.host_str().is_none()
-        || parsed.fragment().is_some()
-        || !parsed.username().is_empty()
-        || parsed.password().is_some()
+    if !matches!(url.scheme(), "ws" | "wss")
+        || url.host_str().is_none()
+        || url.fragment().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
     {
         return Err(error(
             OxWebSocketErrorKind::Configuration,
             "Expected a ws:// or wss:// URL without credentials or fragment",
         ));
     }
-    if max_message_size == 0
-        || close_timeout_ms == 0
-        || send_timeout_ms == 0
-        || ping_interval_ms == Some(0)
-    {
-        return Err(error(
-            OxWebSocketErrorKind::Configuration,
-            "Limits, timeouts and the ping interval must be positive",
-        ));
+    if let Some(query) = request.query.as_ref().filter(|query| !query.is_empty()) {
+        url.query_pairs_mut().extend_pairs(query);
     }
-    for (i, protocol) in protocols.iter().enumerate() {
-        if protocol.is_empty()
-            || !protocol.bytes().all(is_token)
-            || protocols[..i].contains(protocol)
+    Ok(url)
+}
+
+/// Whether the opening handshake sets the header `name` itself.
+fn is_handshake_header(name: &HeaderName) -> bool {
+    matches!(name.as_str(), "host" | "connection" | "upgrade")
+        || name.as_str().starts_with("sec-websocket-")
+}
+
+impl OxWebSocketOptions {
+    /// Fails if a limit is zero or a subprotocol is invalid.
+    fn validate(&self) -> Result<(), OxWebSocketError> {
+        if self.max_message_size == 0
+            || self.close_timeout_ms == 0
+            || self.send_timeout_ms == 0
+            || self.ping_interval_ms == Some(0)
         {
             return Err(error(
                 OxWebSocketErrorKind::Configuration,
-                "Subprotocols must be unique HTTP tokens",
+                "Limits, timeouts and the ping interval must be positive",
             ));
         }
-    }
-    // ALPN must agree with the HTTP/1.1 upgrade, even when HTTP/2 or HTTP/3 was requested.
-    settings.http_version_pref = HttpVersionPref::Http11;
-    // Redirecting an upgrade can forward credentials or downgrade wss to ws.
-    settings.redirect_settings = Some(crate::api::client::RedirectSettings::NoRedirect);
-    let client = RequestClient::new(settings)
-        .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
-    // The upgrade is a plain HTTP request; both schemes are special, so this cannot fail.
-    let http_scheme = if parsed.scheme() == "ws" {
-        "http"
-    } else {
-        "https"
-    };
-    parsed.set_scheme(http_scheme).unwrap();
-    let mut request = client.client.get(parsed).version(reqwest::Version::HTTP_11);
-    for (name, value) in headers {
-        let name = HeaderName::from_bytes(name.as_bytes())
-            .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
-        if matches!(name.as_str(), "host" | "connection" | "upgrade")
-            || name.as_str().starts_with("sec-websocket-")
-        {
-            return Err(error(
-                OxWebSocketErrorKind::Configuration,
-                "WebSocket handshake headers are managed by oxhttp",
-            ));
+        for (i, protocol) in self.protocols.iter().enumerate() {
+            if protocol.is_empty()
+                || !protocol.bytes().all(is_token)
+                || self.protocols[..i].contains(protocol)
+            {
+                return Err(error(
+                    OxWebSocketErrorKind::Configuration,
+                    "Subprotocols must be unique HTTP tokens",
+                ));
+            }
         }
-        let value = HeaderValue::from_bytes(value.as_bytes())
-            .map_err(|e| error(OxWebSocketErrorKind::Configuration, e.to_string()))?;
-        request = request.header(name, value);
+        Ok(())
     }
-    // RFC 6455, section 4.1: the opening handshake.
-    let key = generate_key();
-    request = request
-        .header(header::CONNECTION, "upgrade")
-        .header(header::UPGRADE, "websocket")
-        .header(header::SEC_WEBSOCKET_VERSION, "13")
-        .header(header::SEC_WEBSOCKET_KEY, &key);
-    if !protocols.is_empty() {
-        // Validated as tokens above, so this is a valid header value.
-        request = request.header(header::SEC_WEBSOCKET_PROTOCOL, protocols.join(", "));
-    }
-    let response = request.send().await.map_err(map_reqwest_error)?;
-    let status = response.status().as_u16();
-    let with_status = |mut e: OxWebSocketError| {
-        e.status_code = Some(status);
-        e
-    };
-    let protocol = validate_handshake(&response, &key, &protocols).map_err(with_status)?;
-    let upgraded = response
-        .upgrade()
-        .await
-        .map_err(|e| with_status(map_reqwest_error(e)))?;
-    let config = WebSocketConfig::default()
-        .max_message_size(Some(max_message_size as usize))
-        .max_frame_size(Some(max_message_size as usize));
-    let socket =
-        WebSocketStream::from_raw_socket(LastRead::new(upgraded), Role::Client, Some(config)).await;
-    let (commands, receiver) = mpsc::channel(32);
-    let (consumed, consumed_receiver) = watch::channel(0);
-    Ok(OxWebSocketHandle {
-        session: Mutex::new(Some(Session {
-            socket,
-            commands: receiver,
-            unread: Unread::new(consumed_receiver),
-            heartbeat: Heartbeat::new(
-                ping_interval_ms.map(|interval| Duration::from_millis(interval.into())),
-            ),
-        })),
-        commands,
-        consumed,
-        cancel: CancellationToken::new(),
-        protocol,
-        close_timeout: Duration::from_millis(close_timeout_ms.into()),
-        send_timeout: Duration::from_millis(send_timeout_ms.into()),
-        logger_id,
-    })
 }
 
 /// Checks the server's handshake response and returns the selected subprotocol.
@@ -764,20 +869,48 @@ mod tests {
             proxy_settings: Some(crate::api::client::ProxySettings::NoProxy),
             ..ClientSettings::default()
         };
-        let handle = web_socket_connect(
+        let (handle, response) = web_socket_connect(
+            None,
             settings,
-            url,
-            vec![],
-            vec![],
-            1024,
-            100,
-            1000,
-            ping_interval_ms,
+            request(url),
+            options(ping_interval_ms),
             None,
         )
         .await
         .unwrap();
+        assert_eq!(response.status_code, 101);
+        assert!(response.url.starts_with("ws://"));
         (handle, task)
+    }
+
+    /// Returns the handshake request for `url`.
+    fn request(url: String) -> OxHttpRequest {
+        OxHttpRequest {
+            method: crate::api::http::HttpMethod {
+                method: "GET".into(),
+            },
+            url,
+            query: None,
+            headers: None,
+            body: None,
+            body_stream: None,
+            send_progress: None,
+            redirect_settings: None,
+            timeout: None,
+            read_timeout: None,
+            isolate: None,
+        }
+    }
+
+    /// Returns options with short timeouts.
+    fn options(ping_interval_ms: Option<u32>) -> OxWebSocketOptions {
+        OxWebSocketOptions {
+            protocols: vec![],
+            max_message_size: 1024,
+            close_timeout_ms: 100,
+            send_timeout_ms: 1000,
+            ping_interval_ms,
+        }
     }
 
     /// Runs the session of `handle`, collecting its events in a channel.

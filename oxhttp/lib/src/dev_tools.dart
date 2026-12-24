@@ -78,6 +78,7 @@ extension HttpClientRequestProfileExt on HttpClientRequestProfile {
         HttpTextResponse() => utf8.encode(response.body),
         HttpBytesResponse() => response.body,
         HttpFileResponse() => utf8.encode('<saved to ${response.path}>'),
+        HttpWebSocketResponse() => null,
         HttpStreamResponse() => throw 'Should not happen. Report this issue.',
       },
     );

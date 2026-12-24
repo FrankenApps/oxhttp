@@ -51,6 +51,7 @@ Web is currently not supported.
   - [Cancel Requests](#-cancel-requests)
   - [Progress](#-progress)
 - [WebSockets](#websockets)
+  - [WebSockets of a Client](#-websockets-of-a-client)
 - [Client Settings](#client-settings)
   - [Connection Reuse](#-connection-reuse)
   - [Keep-Alive](#-keep-alive)
@@ -546,9 +547,9 @@ and user agent settings also apply. Platform trust on Android requires the Flutt
 `oxhttp_flutter` package's platform initialization, just as it does for HTTP.
 
 WebSockets always use HTTP/1.1 upgrades, regardless of `httpVersionPref`.
-Redirect responses are rejected, and HTTP interceptors, automatic retries, and
-existing HTTP client pools/cookies are not shared. Pass cookies explicitly as a
-header when needed. `protocols` must contain unique HTTP tokens; when supplied,
+Redirect responses are rejected. To use the cookies and interceptors of a client, see
+[WebSockets of a Client](#-websockets-of-a-client).
+`protocols` must contain unique HTTP tokens; when supplied,
 the server must select one. Handshake headers are managed by the connection.
 Use `ClientSettings.timeoutSettings` to limit the opening handshake, `sendTimeout`
 (default 30 seconds) for writes, and `maxMessageSize` (default 16 MiB) to bound
@@ -556,6 +557,39 @@ incoming frames and assembled messages. URLs must use `ws` or `wss` without URL
 credentials or fragments. Authentication belongs in headers.
 
 If your code or a package expects a `WebSocketChannel`, see [WebSocketChannel](#-websocketchannel).
+
+### ➤ WebSockets of a Client
+
+`OxHttpClient.connectWebSocket` opens a WebSocket with the settings, the cookies and the interceptors of a client:
+
+```dart
+final client = await OxHttpClient.create(
+  settings: const ClientSettings(
+    baseUrl: 'https://example.com',
+    cookieSettings: CookieSettings(),
+  ),
+  interceptors: [authInterceptor],
+);
+
+await client.post('/login', body: const HttpBody.json({'user': 'me'}));
+final connection = await client.connectWebSocket('/socket'); // wss://example.com/socket
+```
+
+- **URL**: an `https://` or `http://` base URL stands for `wss://` or `ws://`. Without a base URL, pass a `wss://` or
+  `ws://` URL.
+- **Cookies**: the stored cookies are sent, and cookies of the response are stored, if the client stores cookies.
+- **Interceptors**: all of them run for the handshake, unless you pass `skipInterceptors: true`. They see a `GET` request
+  whose `expectBody` is `HttpExpectBody.webSocket`, and then either an `HttpWebSocketResponse` in `afterResponse` or the
+  failure as an `OxHttpException` in `onError`. If the server answers with any status but 101, this is an
+  `OxHttpStatusCodeException` without a body, even if `throwOnStatusCode` is `false`.
+- **Retries**: a [RetryInterceptor](#-retryinterceptor) repeats a failed handshake, e.g. with a refreshed token. It does
+  not reconnect if an open WebSocket fails later.
+- **Exceptions**: a failed handshake throws an `OxWebSocketException`, as with `OxWebSocketConnection.connect`. An
+  exception that an interceptor throws itself is passed on.
+- **Dispose**: `client.dispose()` leaves WebSockets open, `client.dispose(cancelRunningRequests: true)` ends them without
+  a close handshake.
+
+Each WebSocket has its own connection; the connection pool of the client is not used.
 
 ## Client Settings
 
@@ -1095,6 +1129,7 @@ final client = await OxHttpClient.create(
 ### ➤ Interceptors
 
 You can add interceptors to the client to modify requests / responses, handle errors, observe requests, etc.
+They also run for the handshake of its WebSockets, see [WebSockets of a Client](#-websockets-of-a-client).
 
 Any exception thrown by an interceptor that is not a subclass of `OxHttpException`
 will be caught and wrapped in a `OxHttpInterceptorException`.
@@ -1363,6 +1398,13 @@ void main() async {
 
 Use `ClientSettings.timeoutSettings` to limit the opening handshake. If it times out, the exception is both a
 `WebSocketChannelException` and a `TimeoutException`.
+
+To use the cookies and interceptors of an `OxHttpClient`, wrap its connection. There is no need to await it first:
+
+```dart
+final channel = OxCompatibleWebSocketChannel.of(client.connectWebSocket('wss://example.com/socket'));
+await channel.ready;
+```
 
 Libraries that expect a `WebSocket` of the [web_socket](https://pub.dev/packages/web_socket) package can use
 `OxCompatibleWebSocket.connect`. To adapt an existing `OxWebSocketConnection`, use the `.of` constructor of either class.

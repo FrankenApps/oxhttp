@@ -242,6 +242,7 @@ void main() {
       final downloadTarget = DownloadTarget('${directory.path}/file');
 
       for (final expectBody in HttpExpectBody.values) {
+        if (expectBody == HttpExpectBody.webSocket) continue;
         final redirected = await client.send(
           BaseHttpRequest(
             url: '/2',

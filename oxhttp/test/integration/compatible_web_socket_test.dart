@@ -300,6 +300,73 @@ void main() {
       expect(await channel.stream.first, 'hello');
       await channel.sink.close();
     });
+
+    test('Should wrap a connection that a client is establishing', () async {
+      final client = await OxHttpClient.create(settings: localSettings);
+      addTearDown(client.dispose);
+      final channel = OxCompatibleWebSocketChannel.of(
+        client.connectWebSocket('${await serveEcho()}'),
+      );
+      channel.sink.add('sent before the connection is open');
+      await channel.ready;
+      expect(await channel.stream.first, 'sent before the connection is open');
+      await channel.sink.close();
+    });
+
+    test('Should report why a client cannot connect', () async {
+      final rejecting = await serve((request) {
+        request.response.statusCode = 403;
+        request.response.close();
+      });
+      final hanging = await serve((_) {});
+      final client = await OxHttpClient.create(
+        settings: localSettings.copyWith(
+          timeoutSettings: const TimeoutSettings(
+            timeout: Duration(milliseconds: 200),
+          ),
+        ),
+      );
+
+      /// Asserts that connecting to [url] fails with [matcher].
+      Future<void> expectFailure(Uri url, Matcher matcher) async {
+        final channel = OxCompatibleWebSocketChannel.of(
+          client.connectWebSocket('$url'),
+        );
+        await Future.wait([
+          expectLater(channel.ready, throwsA(matcher)),
+          expectLater(
+            channel.stream,
+            emitsInOrder([emitsError(matcher), emitsDone]),
+          ),
+        ]);
+      }
+
+      await expectFailure(
+        rejecting,
+        isA<WebSocketChannelException>().having(
+          (e) => e.inner,
+          'inner',
+          isA<OxWrappedWebSocketException>().having(
+            (e) => e.oxWebSocketException.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
+      await expectFailure(
+        hanging,
+        allOf(isA<TimeoutException>(), isA<WebSocketChannelException>()),
+      );
+      client.dispose();
+      await expectFailure(
+        rejecting,
+        isA<WebSocketChannelException>().having(
+          (e) => e.inner,
+          'inner',
+          isA<OxHttpClientDisposedException>(),
+        ),
+      );
+    });
   });
 
   group('OxCompatibleWebSocket', () {

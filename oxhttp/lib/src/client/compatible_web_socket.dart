@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/client/ox_web_socket_connection.dart';
 import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
@@ -37,10 +38,15 @@ class OxCompatibleWebSocketChannel extends AdapterWebSocketChannel {
     this._unread,
   ) : super(webSocket.then(_unread.track));
 
-  /// Creates a channel from an existing [connection].
-  /// Only for advanced use cases, see [OxCompatibleWebSocket.of].
-  OxCompatibleWebSocketChannel.of(OxWebSocketConnection connection)
-    : this._(Future.value(OxCompatibleWebSocket.of(connection)));
+  /// Creates a channel from an existing [connection], or from one that is still being
+  /// established, e.g. by [OxHttpClient.connectWebSocket]: [ready] then completes with it.
+  ///
+  /// Nothing else may listen to the stream of the [connection].
+  OxCompatibleWebSocketChannel.of(FutureOr<OxWebSocketConnection> connection)
+    : this._(
+        _wrapErrors(Future.value(connection))
+            .then((connection) => OxCompatibleWebSocket.of(connection)),
+      );
 
   /// The received messages. Unlike the stream of the base class, which buffers all
   /// messages itself, it only counts those as read that the listener has received.
@@ -190,9 +196,9 @@ class OxCompatibleWebSocket implements WebSocket {
     Duration closeTimeout = const Duration(seconds: 5),
     Duration sendTimeout = const Duration(seconds: 30),
     Duration? pingInterval,
-  }) async {
-    try {
-      final connection = await OxWebSocketConnection.connect(
+  }) async => OxCompatibleWebSocket.of(
+    await _wrapErrors(
+      OxWebSocketConnection.connect(
         url.toString(),
         settings: settings,
         headers: headers,
@@ -201,17 +207,9 @@ class OxCompatibleWebSocket implements WebSocket {
         closeTimeout: closeTimeout,
         sendTimeout: sendTimeout,
         pingInterval: pingInterval,
-      );
-      return OxCompatibleWebSocket.of(connection);
-    } on OxWebSocketException catch (e, st) {
-      Error.throwWithStackTrace(
-        e.kind == OxWebSocketErrorKind.timeout
-            ? OxWrappedWebSocketTimeoutException(e)
-            : OxWrappedWebSocketException(e),
-        st,
-      );
-    }
-  }
+      ),
+    ),
+  );
 
   /// Reading stops while too many events are buffered, see
   /// [OxWebSocketConnection.stream].
@@ -259,6 +257,23 @@ class OxCompatibleWebSocket implements WebSocket {
     } on OxWebSocketException {
       // The connection is released nevertheless; see [connection] for the error.
     }
+  }
+}
+
+/// Returns [connection] with an [OxWebSocketException] converted into the exceptions of
+/// this library.
+Future<OxWebSocketConnection> _wrapErrors(
+  Future<OxWebSocketConnection> connection,
+) async {
+  try {
+    return await connection;
+  } on OxWebSocketException catch (e, st) {
+    Error.throwWithStackTrace(
+      e.kind == OxWebSocketErrorKind.timeout
+          ? OxWrappedWebSocketTimeoutException(e)
+          : OxWrappedWebSocketException(e),
+      st,
+    );
   }
 }
 

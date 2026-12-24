@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart';
 import 'package:meta/meta.dart';
+import 'package:oxhttp/src/client/ox_web_socket_connection.dart';
 import 'package:oxhttp/src/dev_tools.dart';
 import 'package:oxhttp/src/interceptor/interceptor.dart';
 import 'package:oxhttp/src/isolate.dart';
@@ -147,6 +148,8 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
   bool exceptionByInterceptor = false;
   final url = switch (request.settings?.baseUrl) {
+    String baseUrl when expectBody == HttpExpectBody.webSocket =>
+      _webSocketBaseUrl(baseUrl) + request.url,
     String baseUrl => baseUrl + request.url,
     null => request.url,
   };
@@ -287,6 +290,8 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
           cancelToken: cancelToken,
         );
         response = parseFileResponse(request, rustResponse, target.path);
+      } else if (expectBody == HttpExpectBody.webSocket) {
+        response = await openWebSocket(request, rustRequest, cancelToken);
       } else {
         final rustResponse = await rust.makeHttpRequest(
           client: request.client?.ref,
@@ -312,7 +317,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
 
       if (interceptors != null) {
         try {
-          final result = await interceptors.afterResponse(response);
+          final result = await _afterResponse(interceptors, response);
           switch (result) {
             case InterceptorNextResult<HttpResponse>() ||
                 InterceptorStopResult<HttpResponse>():
@@ -396,6 +401,37 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       }
     } else {
       rethrow;
+    }
+  }
+}
+
+/// Returns [baseUrl] with the scheme `ws` or `wss` in place of `http` or `https`.
+String _webSocketBaseUrl(String baseUrl) =>
+    baseUrl.replaceFirst(RegExp('^http(?=s?:)', caseSensitive: false), 'ws');
+
+/// Runs [Interceptor.afterResponse] of [interceptors]. If [response] opened a WebSocket
+/// that is not part of the result, nobody can use it, so it is closed.
+Future<InterceptorResult<HttpResponse>> _afterResponse(
+  Interceptor interceptors,
+  HttpResponse response,
+) async {
+  if (response is! HttpWebSocketResponse) {
+    return interceptors.afterResponse(response);
+  }
+  var isKept = false;
+  try {
+    final result = await interceptors.afterResponse(response);
+    final newResponse = switch (result) {
+      InterceptorResolveResult(:final response) => response,
+      _ => result.value ?? response,
+    };
+    isKept =
+        newResponse is HttpWebSocketResponse &&
+        identical(newResponse.connection, response.connection);
+    return result;
+  } finally {
+    if (!isKept) {
+      response.connection.abort();
     }
   }
 }

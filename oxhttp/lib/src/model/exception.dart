@@ -72,8 +72,8 @@ class OxHttpRedirectException extends OxHttpException {
   String toString() => '[$runtimeType] Redirect error. URL: ${request.url}';
 }
 
-/// An exception thrown on a 4xx or 5xx status code, and by `downloadFile` on every status
-/// code but 2xx.
+/// An exception thrown on a 4xx or 5xx status code, by `downloadFile` on every status code
+/// but 2xx, and passed to interceptors if a WebSocket handshake is answered with any but 101.
 class OxHttpStatusCodeException extends OxHttpException {
   /// The status code of the response.
   final int statusCode;

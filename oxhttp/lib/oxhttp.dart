@@ -87,5 +87,6 @@ export 'src/model/response.dart'
         HttpBytesResponse,
         HttpStreamResponse,
         HttpFileResponse,
+        HttpWebSocketResponse,
         HttpVersion;
 export 'src/ox_http.dart' show OxHttp;
