@@ -67,10 +67,16 @@ void main() {
       tlsSettings: TlsSettings(verifyCertificates: false),
     );
 
-    /// Returns the URL of [server] with [scheme], which answers every request.
+    /// Returns the URL of [server] with [scheme], which answers every request with
+    /// `size` bytes.
     String start(HttpServer server, String scheme) {
       addTearDown(() => server.close(force: true));
-      server.listen((request) => request.response.close());
+      server.listen((request) {
+        final size = int.parse(request.uri.queryParameters['size'] ?? '0');
+        request.response
+          ..add(List.filled(size, 0x61))
+          ..close();
+      });
       return '$scheme://127.0.0.1:${server.port}/';
     }
 
@@ -138,6 +144,34 @@ void main() {
           settings: settings.copyWith(tlsSettings: tlsSettings),
         );
         expect(response.certificate?.subject, '/CN=localhost');
+      }
+    });
+
+    test('Should be available for every kind of body', () async {
+      final url = await startSecure();
+      final client = await OxHttpClient.create(settings: settings);
+      addTearDown(client.dispose);
+      final file = File(
+        '${Directory.systemTemp.createTempSync('oxhttp').path}/file',
+      );
+      addTearDown(() => file.parent.delete(recursive: true));
+
+      final responses = [
+        for (final size in [1, 100000]) ...[
+          await client.get('$url?size=$size'),
+          await client.getBytes('$url?size=$size'),
+          await client.getBytes(
+            '$url?size=$size',
+            onReceiveProgress: (_, _) {},
+          ),
+          await client.getStream('$url?size=$size'),
+          await client.downloadFile('$url?size=$size', file.path),
+        ],
+      ];
+
+      for (final response in responses) {
+        expect(response.certificate?.subject, '/CN=localhost');
+        expect(response.reasonPhrase, 'OK');
       }
     });
 

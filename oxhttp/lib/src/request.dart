@@ -242,14 +242,10 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       logResponse(response);
 
       if (convertBackToBytes) {
-        response = HttpBytesResponse(
-          url: response.url,
-          remoteIp: response.remoteIp,
-          request: request,
-          version: response.version,
-          statusCode: response.statusCode,
-          headers: response.headers,
-          body: await stream.toUint8List(),
+        response = parseHttpResponse(
+          request,
+          rustResponse,
+          body: rust.HttpResponseBody.bytes(await stream.toUint8List()),
         );
 
         profile?.trackResponse(response);
@@ -299,14 +295,14 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
           expectBody: expectBody.toRustType(),
           cancelToken: cancelToken,
         );
-        response = parseHttpResponse(request, switch (rustResponse.largeBody) {
-          final largeBody? => await _takeLargeBody(
-            rustResponse,
-            largeBody,
-            expectBody,
-          ),
-          null => rustResponse,
-        });
+        response = parseHttpResponse(
+          request,
+          rustResponse,
+          body: switch (rustResponse.largeBody) {
+            final largeBody? => await _takeLargeBody(largeBody, expectBody),
+            null => rustResponse.body,
+          },
+        );
       }
       sendPoller?.complete();
       receivePoller?.complete();
@@ -404,23 +400,15 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
   }
 }
 
-/// Returns [response] with [largeBody], which Rust kept, as its body.
-Future<rust.HttpResponse> _takeLargeBody(
-  rust.HttpResponse response,
+/// Returns the content of [largeBody], which Rust kept.
+Future<rust.HttpResponseBody> _takeLargeBody(
   rust.LargeBody largeBody,
   HttpExpectBody expectBody,
 ) async {
   final bytes = await rust.takeLargeBody(body: largeBody).first;
-  return rust.HttpResponse(
-    url: response.url,
-    remoteIp: response.remoteIp,
-    headers: response.headers,
-    version: response.version,
-    statusCode: response.statusCode,
-    body: expectBody == HttpExpectBody.text
-        ? rust.HttpResponseBody.text(utf8.decoder.convert(bytes))
-        : rust.HttpResponseBody.bytes(bytes),
-  );
+  return expectBody == HttpExpectBody.text
+      ? rust.HttpResponseBody.text(utf8.decoder.convert(bytes))
+      : rust.HttpResponseBody.bytes(bytes);
 }
 
 /// Returns the settings Rust creates a client from, or null if [request] has a

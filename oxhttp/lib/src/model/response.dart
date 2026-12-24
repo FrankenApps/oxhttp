@@ -172,19 +172,19 @@ class HttpFileResponse extends HttpResponse {
 /// The HTTP version of a response.
 enum HttpVersion { http09, http1_0, http1_1, http2, http3, other }
 
-/// Converts a Rust response; [bodyStream] is required exactly for streamed bodies.
+/// Converts a Rust response, with [body] in place of its own if given. [bodyStream] is
+/// required exactly for streamed bodies.
 @internal
 HttpResponse parseHttpResponse(
   HttpRequest request,
   rust.HttpResponse response, {
+  rust.HttpResponseBody? body,
   Stream<Uint8List>? bodyStream,
 }) {
-  assert(
-    (response.body is rust.HttpResponseBody_Stream && bodyStream != null) ||
-        (response.body is! rust.HttpResponseBody_Stream && bodyStream == null),
-  );
+  body ??= response.body;
+  assert((body is rust.HttpResponseBody_Stream) == (bodyStream != null));
 
-  return switch (response.body) {
+  return switch (body) {
     rust.HttpResponseBody_Text text => HttpTextResponse(
       url: response.url,
       remoteIp: response.remoteIp,
