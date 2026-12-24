@@ -414,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StaticDnsSettings dco_decode_box_autoadd_static_dns_settings(dynamic raw);
 
   @protected
+  StoredCookie dco_decode_box_autoadd_stored_cookie(dynamic raw);
+
+  @protected
   TimeoutSettings dco_decode_box_autoadd_timeout_settings(dynamic raw);
 
   @protected
@@ -1055,6 +1058,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StaticDnsSettings sse_decode_box_autoadd_static_dns_settings(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  StoredCookie sse_decode_box_autoadd_stored_cookie(
     SseDeserializer deserializer,
   );
 
@@ -1840,6 +1848,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_static_dns_settings(
     StaticDnsSettings self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_stored_cookie(
+    StoredCookie self,
     SseSerializer serializer,
   );
 

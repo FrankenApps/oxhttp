@@ -110,6 +110,27 @@ void defineCookieTests(E2eContext e2e) {
         },
       );
 
+      e2e.test('Should add and remove cookies of an existing client', () async {
+        final client = await cookieClient();
+        await client.get(
+          url('/cookies'),
+          queryRaw: const [('set', 'session=abc'), ('set', 'theme=dark')],
+        );
+        client.addCookie(
+          const OxHttpCookie(name: 'own', value: '1', domain: 'example.test'),
+        );
+        client.getCookies().where((c) => c.name == 'session').forEach((c) {
+          expect(client.removeCookie(c), isTrue);
+        });
+        expect(Echo.of(await client.get(url('/echo'))).cookies, {
+          'theme=dark',
+          'own=1',
+        });
+
+        client.removeAllCookies();
+        expect(Echo.of(await client.get(url('/echo'))).cookies, isEmpty);
+      });
+
       e2e.test('Should restore persisted cookies in a new client', () async {
         final first = await cookieClient();
         await first.get(

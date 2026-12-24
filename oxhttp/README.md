@@ -1031,6 +1031,24 @@ top-level domain, even internal ones such as `Domain=internal`. If the server it
 e.g. `localhost`, the cookie is host-only, and so are cookies you supply for one. The list of suffixes is part
 of the library and only changes with a new version.
 
+Change the cookies of an existing client at any time, e.g. on a login or logout:
+
+```dart
+// Replaces the cookie with the same name, domain and path.
+client.addCookie(const OxHttpCookie(name: 'theme', value: 'light', domain: 'example.com'));
+
+// Removes the cookie with the same name, domain and path.
+client.removeCookie(const OxHttpCookie(name: 'theme', value: '', domain: 'example.com'));
+
+// Remove cookies by any criterion.
+client.getCookies().where((cookie) => cookie.name == 'session').forEach(client.removeCookie);
+
+client.removeAllCookies();
+```
+
+Requests that are still running were sent with the previous cookies, and their responses can set cookies again. On a
+logout, wait for them or cancel them first.
+
 Persisting cookies is up to you. `OxHttpCookie` converts to and from JSON:
 
 ```dart

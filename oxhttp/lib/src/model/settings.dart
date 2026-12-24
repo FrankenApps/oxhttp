@@ -179,7 +179,8 @@ class CookieSettings {
   ///
   /// The cookies are kept in memory for the lifetime of the client.
   /// Use `OxHttpClient.getCookies` to read them, e.g. to persist them,
-  /// and [cookies] to supply them to a new client.
+  /// and [cookies] to supply them to a new client. `addCookie`, `removeCookie`
+  /// and `removeAllCookies` of `OxHttpClient` change them later.
   final bool storeCookies;
 
   /// The cookies the client starts with, e.g. cookies returned by

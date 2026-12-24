@@ -283,6 +283,96 @@ void main() {
     expect(received[1], isNull);
   });
 
+  test('adds and replaces cookies', () async {
+    final client = await createClient();
+    await get(client, url('example.test'), set: ['a=server', 'b=server']);
+
+    const added = OxHttpCookie(name: 'a', value: '1', domain: 'example.test');
+    client.addCookie(added);
+    client.addCookie(
+      const OxHttpCookie(
+        name: 'shared',
+        value: '2',
+        domain: 'example.test',
+        hostOnly: false,
+      ),
+    );
+    // An expired cookie removes the stored one.
+    client.addCookie(
+      OxHttpCookie(
+        name: 'b',
+        value: '',
+        domain: 'example.test',
+        expires: DateTime.utc(2000),
+      ),
+    );
+    expect(client.getCookies(), hasLength(2));
+    expect(client.getCookies(), contains(added));
+
+    await get(client, url('example.test'));
+    await get(client, url('www.example.test'));
+    expect(received[1]!.split('; '), unorderedEquals(['a=1', 'shared=2']));
+    expect(received[2], 'shared=2');
+  });
+
+  test('removes a cookie by its name, domain and path', () async {
+    final client = await createClient();
+    await get(
+      client,
+      url('www.example.test'),
+      set: [
+        'session=1; Path=/',
+        'session=2; Path=/account',
+        'session=3; Path=/; Domain=example.test',
+        'other=4; Path=/',
+      ],
+    );
+
+    // The other attributes do not have to match.
+    const session = OxHttpCookie(
+      name: 'session',
+      value: '',
+      domain: 'www.example.test',
+      secure: true,
+    );
+    expect(client.removeCookie(session), isTrue);
+    expect(client.removeCookie(session), isFalse);
+    expect(
+      client.getCookies().map((c) => c.value),
+      unorderedEquals(['2', '3', '4']),
+    );
+
+    client.getCookies().where((c) => c.name == 'session').forEach((cookie) {
+      expect(client.removeCookie(cookie), isTrue, reason: '$cookie');
+    });
+    await get(client, url('www.example.test', '/account'));
+    expect(received.last, 'other=4');
+  });
+
+  test('removes all cookies', () async {
+    final client = await createClient(
+      cookies: [
+        const OxHttpCookie(name: 'a', value: '1', domain: 'example.test'),
+      ],
+    );
+    await get(client, url('example.test'), set: ['b=2']);
+    client.removeAllCookies();
+    expect(client.getCookies(), isEmpty);
+
+    await get(client, url('example.test'), set: ['c=3']);
+    await get(client, url('example.test'));
+    expect(received, ['a=1', null, 'c=3']);
+  });
+
+  test('does not share cookies between clients', () async {
+    const cookie = OxHttpCookie(name: 'a', value: '1', domain: 'example.test');
+    final first = await createClient(cookies: [cookie]);
+    final second = await createClient(cookies: [cookie]);
+    first.removeAllCookies();
+    expect(first.getCookies(), isEmpty);
+    expect(second.getCookies(), [cookie]);
+  });
+
   test('rejects invalid cookies and clients without a store', () async {
     for (final cookie in [
       const OxHttpCookie(name: 'a', value: '1', domain: ''),
@@ -302,14 +392,21 @@ void main() {
         throwsArgumentError,
         reason: '$cookie',
       );
+      final client = await createClient();
+      expect(() => client.addCookie(cookie), throwsArgumentError);
+      expect(client.getCookies(), isEmpty);
     }
 
     final withoutStore = await createClient(storeCookies: false);
-    expect(withoutStore.getCookies, throwsStateError);
-
-    final client = await createClient();
-    client.dispose();
-    expect(client.getCookies, throwsStateError);
+    final disposed = await createClient();
+    disposed.dispose();
+    const cookie = OxHttpCookie(name: 'a', value: '1', domain: 'example.test');
+    for (final client in [withoutStore, disposed]) {
+      expect(client.getCookies, throwsStateError);
+      expect(() => client.addCookie(cookie), throwsStateError);
+      expect(() => client.removeCookie(cookie), throwsStateError);
+      expect(client.removeAllCookies, throwsStateError);
+    }
   });
 
   group('OxHttpCookie', () {
