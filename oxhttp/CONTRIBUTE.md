@@ -25,8 +25,8 @@ Commit the generated files together with the Rust change.
 
 ## Update the public suffix list
 
-Before a release, update the domains for which servers cannot set cookies (requires a Unix shell):
+Before a release, update the domains for which servers cannot set cookies:
 
 ```shell
-tool/update_public_suffixes.sh
+dart run tool/update_public_suffixes.dart
 ```
