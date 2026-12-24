@@ -176,7 +176,7 @@ dependency lower bounds honest.
 ## Tests
 
 - Rust unit tests sit in `#[cfg(test)] mod tests` at the bottom of each module (WebSocket
-  protocol and lifecycle, cookies, socket addresses).
+  protocol and lifecycle, cookies, socket addresses). `utils/test_server.rs` has TLS and QUIC servers for them.
 - `oxhttp/test/integration/`: most tests mock the Rust API with `MockRustLibApi` from
   `test/mocks.dart` and `RustLib.initMock`, then assert on the arguments passed to Rust.
   `cookie_test.dart` and `websocket_test.dart` call `OxHttp.init` and hit real local servers
