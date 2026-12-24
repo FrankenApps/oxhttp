@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show X509Certificate;
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
@@ -6,6 +7,7 @@ import 'package:oxhttp/src/model/request.dart';
 import 'package:oxhttp/src/model/settings.dart';
 import 'package:oxhttp/src/rust/api/http.dart' as rust;
 import 'package:oxhttp/src/util/http_header.dart';
+import 'package:oxhttp/src/util/x509_certificate.dart';
 
 /// A response; the subtype depends on the expected body of the request.
 sealed class HttpResponse {
@@ -34,6 +36,17 @@ sealed class HttpResponse {
   /// The HTTP status code of this response.
   final int statusCode;
 
+  /// The text the server sent with the [statusCode], e.g. `Not Found`. Empty if there
+  /// is none, or if it is not ASCII.
+  ///
+  /// Null over HTTP/2 and HTTP/3, which have no reason phrases.
+  final String? reasonPhrase;
+
+  /// The certificate of the server that sent this response.
+  ///
+  /// Null without TLS, and over HTTP/3, where it is not available.
+  final X509Certificate? certificate;
+
   /// The HTTP headers of this response. Values are decoded as UTF-8, or as Latin-1 if
   /// they are not valid UTF-8.
   final List<(String, String)> headers;
@@ -51,6 +64,8 @@ sealed class HttpResponse {
     required this.version,
     required this.statusCode,
     required this.headers,
+    this.reasonPhrase,
+    this.certificate,
     this._url,
   });
 }
@@ -67,6 +82,8 @@ class HttpTextResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.reasonPhrase,
+    super.certificate,
     super.url,
     required this.body,
   });
@@ -92,6 +109,8 @@ class HttpBytesResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.reasonPhrase,
+    super.certificate,
     super.url,
     required this.body,
   });
@@ -114,6 +133,8 @@ class HttpStreamResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.reasonPhrase,
+    super.certificate,
     super.url,
     required this.body,
   });
@@ -136,6 +157,8 @@ class HttpFileResponse extends HttpResponse {
     required super.version,
     required super.statusCode,
     required super.headers,
+    super.reasonPhrase,
+    super.certificate,
     super.url,
     required this.path,
   });
@@ -169,6 +192,8 @@ HttpResponse parseHttpResponse(
       version: parseHttpVersion(response.version),
       statusCode: response.statusCode,
       headers: response.headers,
+      reasonPhrase: response.reasonPhrase,
+      certificate: _parseCertificate(response),
       body: text.field0,
     ),
     rust.HttpResponseBody_Bytes bytes => HttpBytesResponse(
@@ -178,6 +203,8 @@ HttpResponse parseHttpResponse(
       version: parseHttpVersion(response.version),
       statusCode: response.statusCode,
       headers: response.headers,
+      reasonPhrase: response.reasonPhrase,
+      certificate: _parseCertificate(response),
       body: bytes.field0,
     ),
     rust.HttpResponseBody_Stream _ => HttpStreamResponse(
@@ -187,6 +214,8 @@ HttpResponse parseHttpResponse(
       version: parseHttpVersion(response.version),
       statusCode: response.statusCode,
       headers: response.headers,
+      reasonPhrase: response.reasonPhrase,
+      certificate: _parseCertificate(response),
       body: bodyStream!,
     ),
   };
@@ -205,8 +234,17 @@ HttpFileResponse parseFileResponse(
   version: parseHttpVersion(response.version),
   statusCode: response.statusCode,
   headers: response.headers,
+  reasonPhrase: response.reasonPhrase,
+  certificate: _parseCertificate(response),
   path: path,
 );
+
+/// Returns the certificate of the server that sent [response], if known.
+X509Certificate? _parseCertificate(rust.HttpResponse response) =>
+    switch (response.certificate) {
+      final der? => DerCertificate(der),
+      null => null,
+    };
 
 /// Converts a Rust HTTP version.
 @internal

@@ -19,7 +19,7 @@ import 'response_stream.dart';
 import 'stream.dart';
 part 'http.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `header_value_to_string`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `open_error`, `register_client_internal`, `response_head`, `run_cancellable`, `status_code_error`, `to_method`
+// These functions are ignored because they are not marked as `pub`: `body_error`, `build_cancel_tokens`, `extract_ip`, `from_version`, `header_to_vec`, `header_value_to_string`, `is_redirect_error`, `is_sent_at_once`, `keep_last_value`, `logger_id_of`, `make_http_request_helper`, `make_http_request_inner`, `make_http_request_receive_stream_inner`, `open_error`, `reason_phrase`, `register_client_internal`, `response_head`, `run_cancellable`, `status_code_error`, `to_method`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `RequestCancelTokens`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`
 
@@ -180,6 +180,12 @@ class HttpResponse {
   /// The status code.
   final int statusCode;
 
+  /// The reason phrase; `None` over HTTP/2 and HTTP/3, which have none.
+  final String? reasonPhrase;
+
+  /// The DER encoded certificate of the server; `None` without TLS and over HTTP/3.
+  final Uint8List? certificate;
+
   /// The body, or `Stream` if it is delivered through a stream.
   final HttpResponseBody body;
 
@@ -192,6 +198,8 @@ class HttpResponse {
     required this.headers,
     required this.version,
     required this.statusCode,
+    this.reasonPhrase,
+    this.certificate,
     required this.body,
     this.largeBody,
   });
@@ -203,6 +211,8 @@ class HttpResponse {
       headers.hashCode ^
       version.hashCode ^
       statusCode.hashCode ^
+      reasonPhrase.hashCode ^
+      certificate.hashCode ^
       body.hashCode ^
       largeBody.hashCode;
 
@@ -216,6 +226,8 @@ class HttpResponse {
           headers == other.headers &&
           version == other.version &&
           statusCode == other.statusCode &&
+          reasonPhrase == other.reasonPhrase &&
+          certificate == other.certificate &&
           body == other.body &&
           largeBody == other.largeBody;
 }

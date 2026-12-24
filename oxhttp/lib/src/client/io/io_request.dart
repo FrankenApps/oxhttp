@@ -7,7 +7,6 @@ import 'package:oxhttp/src/client/io/io_headers.dart';
 import 'package:oxhttp/src/client/io/io_response.dart';
 import 'package:oxhttp/src/client/ox_http_client.dart';
 import 'package:oxhttp/src/model/request.dart';
-import 'package:oxhttp/src/model/response.dart';
 import 'package:oxhttp/src/util/redirects.dart';
 
 /// A `dart:io` request that is sent as a streamed request on the first write
@@ -36,13 +35,16 @@ class OxHttpIoRequest implements HttpClientRequest {
   Completer<void>? _flushed;
 
   /// Completes with the response once its head arrives.
-  final _responseCompleter = Completer<HttpStreamResponse>();
+  final _responseCompleter = Completer<HttpClientResponse>();
 
   /// Completed by [abort] to cancel the request.
   final _abort = Completer<void>();
 
   /// Creates a request; nothing is sent before a write or [close].
-  OxHttpIoRequest(this.client, this.method, this.uri);
+  OxHttpIoRequest(this.client, this.method, this.uri) {
+    // [close] and [done] report a failure, which must not surface as unhandled before.
+    _responseCompleter.future.ignore();
+  }
 
   /// Whether the request was sent.
   bool started = false;
@@ -55,6 +57,7 @@ class OxHttpIoRequest implements HttpClientRequest {
     }
 
     started = true;
+    _addCookieHeader();
 
     final response = client.requestStream(
       method: HttpMethod(method.toUpperCase()),
@@ -77,20 +80,30 @@ class OxHttpIoRequest implements HttpClientRequest {
       ),
     );
 
-    // [close] reports a failure, which must not surface as unhandled before.
-    _responseCompleter.future.ignore();
-
     // Keep the controller open: the caller may still write, and closing it while
     // a stream is added throws.
     response
         .then((value) {
-          _responseCompleter.complete(value);
+          _responseCompleter.complete(OxHttpIoResponse(value));
           _completeFlush();
         })
         .catchError((error, stackTrace) {
           _responseCompleter.completeError(error, stackTrace);
           _completeFlush();
         });
+  }
+
+  /// Adds the [cookies] to the `cookie` header.
+  void _addCookieHeader() {
+    if (cookies.isEmpty) return;
+    // RFC 6265 allows only one such header.
+    headers.set(
+      'cookie',
+      [
+        ...?headers['cookie'],
+        for (final cookie in cookies) '${cookie.name}=${cookie.value}',
+      ].join('; '),
+    );
   }
 
   /// Adds [data] to the body, sending the request on the first write.
@@ -148,6 +161,8 @@ class OxHttpIoRequest implements HttpClientRequest {
   void abort([Object? exception, StackTrace? stackTrace]) {
     if (!_abort.isCompleted) {
       _abort.complete();
+      // Not sent anymore, but fails, which completes [done].
+      startRequest(hasBody: true);
     }
   }
 
@@ -199,30 +214,30 @@ class OxHttpIoRequest implements HttpClientRequest {
 
   /// Sends the request if not yet sent, ends the body and returns the response.
   @override
-  Future<HttpClientResponse> close() async {
+  Future<HttpClientResponse> close() {
     startRequest(hasBody: false);
     // End the body. Otherwise a body of unknown length (sent chunked) never
     // ends, and a server waiting for it never responds.
     unawaited(_controller.close());
-    final response = await _responseCompleter.future;
-    return OxHttpIoResponse(response);
+    return done;
   }
 
   /// Not supported; throws an [UnimplementedError].
   @override
   HttpConnectionInfo? get connectionInfo => throw UnimplementedError();
 
-  /// Not supported; throws an [UnimplementedError].
+  /// The cookies to send. If there are any, those stored by the client are not sent.
+  /// Must be changed before the first write.
   @override
-  List<Cookie> get cookies => throw UnimplementedError();
+  final List<Cookie> cookies = [];
 
-  /// Not supported; throws an [UnimplementedError].
+  /// Completes with the response, or fails, like the future of [close].
   @override
-  Future<HttpClientResponse> get done => throw UnimplementedError();
+  Future<HttpClientResponse> get done => _responseCompleter.future;
 
   /// Completes when the request has read everything written so far, although it
   /// may still buffer it, or when the request ends. Failures are only reported
-  /// by [close].
+  /// by [close] and [done].
   @override
   Future<void> flush() async {
     if (_unreadChunks > 0 && !_responseCompleter.isCompleted) {

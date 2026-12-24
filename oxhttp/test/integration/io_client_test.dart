@@ -29,6 +29,9 @@ void main() {
         if (segments case ['status', final code]) {
           response.statusCode = int.parse(code);
         }
+        request.uri.queryParametersAll['set-cookie']?.forEach(
+          (cookie) => response.headers.add('set-cookie', cookie),
+        );
         if (segments case ['early']) {
           response.statusCode = HttpStatus.accepted;
         } else {
@@ -216,6 +219,125 @@ void main() {
 
       headers.set('expires', '0');
       expect(headers.expires, isNull);
+    });
+  });
+
+  group('cookies', () {
+    test('Should send the cookies of the request in one header', () async {
+      final request = await client.getUrl(url());
+      request.headers.set('cookie', 'a=1');
+      request.cookies.addAll([Cookie('b', '2'), Cookie('c', '3')]);
+
+      await request.close();
+
+      expect(received['cookie'], ['a=1; b=2; c=3']);
+    });
+
+    test('Should send no header without cookies', () async {
+      await (await client.getUrl(url())).close();
+
+      expect(received['cookie'], isNull);
+    });
+
+    test('Should send the cookies of a request with a body', () async {
+      final request = await client.postUrl(url());
+      request.cookies.add(Cookie('a', '1'));
+      request.write('body');
+
+      await request.close();
+
+      expect(received['cookie'], ['a=1']);
+    });
+
+    test('Should return the cookies of the response', () async {
+      final request = await client.getUrl(
+        url('/').replace(
+          queryParameters: {
+            'set-cookie': [
+              'id=1; Path=/; Secure; HttpOnly; Max-Age=60; SameSite=Lax',
+              'in valid=2',
+              'theme=dark',
+            ],
+          },
+        ),
+      );
+
+      final response = await request.close();
+
+      expect(response.cookies.map((c) => '${c.name}=${c.value}'), [
+        'id=1',
+        'theme=dark',
+      ]);
+      final cookie = response.cookies.first;
+      expect(cookie.path, '/');
+      expect(cookie.secure, isTrue);
+      expect(cookie.httpOnly, isTrue);
+      expect(cookie.maxAge, 60);
+      expect(cookie.sameSite, SameSite.lax);
+    });
+
+    test('Should return no cookies if there are none', () async {
+      final response = await (await client.getUrl(url())).close();
+
+      expect(response.cookies, isEmpty);
+    });
+  });
+
+  group('done', () {
+    test('Should complete with the response of close', () async {
+      final request = await client.getUrl(url());
+      final done = request.done;
+
+      final response = await request.close();
+
+      expect(await done, same(response));
+    });
+
+    test('Should complete before close if the response is early', () async {
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(server.close);
+      server.listen((socket) async {
+        await socket.first;
+        socket.write('HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\n\r\n');
+        await socket.flush();
+      });
+      final request = await client.postUrl(
+        Uri.parse('http://127.0.0.1:${server.port}'),
+      );
+
+      request.add([1]);
+
+      expect((await request.done).statusCode, 202);
+      await request.close();
+    });
+
+    test('Should fail like close', () async {
+      final request = await client.getUrl(await refusedUrl());
+
+      final done = expectLater(
+        request.done,
+        throwsA(isA<OxHttpConnectionException>()),
+      );
+      await expectLater(
+        request.close(),
+        throwsA(isA<OxHttpConnectionException>()),
+      );
+      await done;
+    });
+
+    test('Should fail if the request is aborted before it is sent', () async {
+      final unhandled = <Object>[];
+      await runZonedGuarded(() async {
+        final request = await client.postUrl(url());
+
+        request.abort();
+
+        final cancelled = throwsA(isA<OxHttpCancelException>());
+        await expectLater(request.done, cancelled);
+        await request.addStream(Stream.value([1]));
+        await expectLater(request.close(), cancelled);
+      }, (error, _) => unhandled.add(error));
+      expect(unhandled, isEmpty);
     });
   });
 

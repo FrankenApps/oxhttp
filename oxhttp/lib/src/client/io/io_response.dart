@@ -26,9 +26,10 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   int get contentLength =>
       int.tryParse(_response.headerMap['content-length'] ?? '-1') ?? -1;
 
-  /// Not supported; throws an [UnimplementedError].
+  /// The certificate of the server, or null without TLS and over HTTP/3, where it is not
+  /// available.
   @override
-  X509Certificate? get certificate => throw UnimplementedError();
+  X509Certificate? get certificate => _response.certificate;
 
   @override
   HttpClientResponseCompressionState get compressionState =>
@@ -40,9 +41,21 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
   @override
   HttpConnectionInfo? get connectionInfo => throw UnimplementedError();
 
-  /// Not supported; throws an [UnimplementedError].
+  /// The cookies set by the response, without those that cannot be parsed.
   @override
-  List<Cookie> get cookies => throw UnimplementedError();
+  late final List<Cookie> cookies = [
+    for (final value in headers['set-cookie'] ?? const <String>[])
+      ?_parseCookie(value),
+  ];
+
+  /// Parses a `Set-Cookie` header, or returns null if it is invalid.
+  static Cookie? _parseCookie(String value) {
+    try {
+      return Cookie.fromSetCookieValue(value);
+    } on Exception {
+      return null;
+    }
+  }
 
   /// Not supported; throws an [UnimplementedError].
   @override
@@ -77,9 +90,9 @@ class OxHttpIoResponse with Stream<List<int>> implements HttpClientResponse {
           .split(',')
           .any((token) => token.trim() == 'close');
 
-  /// Always empty: the reason phrase is not passed from Rust.
+  /// The reason phrase sent by the server; empty over HTTP/2 and HTTP/3, which have none.
   @override
-  String get reasonPhrase => "";
+  String get reasonPhrase => _response.reasonPhrase ?? '';
 
   /// Not supported; throws an [UnimplementedError].
   @override

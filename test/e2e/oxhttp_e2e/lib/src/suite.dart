@@ -16,6 +16,7 @@ import 'package:oxhttp_e2e/src/tests/multipart.dart';
 import 'package:oxhttp_e2e/src/tests/progress.dart';
 import 'package:oxhttp_e2e/src/tests/query.dart';
 import 'package:oxhttp_e2e/src/tests/redirects.dart';
+import 'package:oxhttp_e2e/src/tests/response_details.dart';
 import 'package:oxhttp_e2e/src/tests/timeouts.dart';
 import 'package:oxhttp_e2e/src/tests/websocket.dart';
 
@@ -44,6 +45,7 @@ void defineE2eTests(
   defineConnectionLossTests(e2e);
   defineCookieTests(e2e);
   defineCustomCaTests(e2e);
+  defineResponseDetailTests(e2e);
   defineHttp2Tests(e2e);
   defineHttp3Tests(e2e);
   defineCancellationTests(e2e);

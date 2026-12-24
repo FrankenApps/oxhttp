@@ -206,6 +206,7 @@ Future<HttpResponse> requestInternalGeneric(HttpRequest request) async {
       final streamProfile = convertBackToBytes ? null : profile;
       streamProfile?.trackStreamHead(
         statusCode: rustResponse.statusCode,
+        reasonPhrase: rustResponse.reasonPhrase,
         headers: rustResponse.headers,
       );
       final contentLength = switch (rustResponse.headers.firstWhereOrNull(
