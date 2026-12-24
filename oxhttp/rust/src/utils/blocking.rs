@@ -251,7 +251,9 @@ mod tests {
                     let mut stream = rustls::StreamOwned::new(tls, stream.unwrap());
                     // Fails if the client gives up.
                     if stream.read(&mut [0; 4096]).is_ok() {
-                        let _ = stream.write_all(b"HTTP/1.1 204 No Content\r\n\r\n");
+                        // Without the header, a waiting request could reuse the closed connection.
+                        let _ = stream
+                            .write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
                     }
                 });
             }
