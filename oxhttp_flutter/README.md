@@ -728,6 +728,11 @@ response begins, `readTimeout` does not apply to requests with a body that is st
 HTTP/3 ignores `connectTimeout`: connecting to a server that does not answer fails after 30 seconds unless
 `readTimeout` or `timeout` is shorter.
 
+HTTP/3 also closes a connection on which nothing is transferred for 30 seconds, or less if the server asks for it. A
+request that waits this long for the response or for more of its body, e.g. with long polling or server-sent events,
+fails with an `OxHttpConnectionException`, whatever its timeouts. Use HTTP/2 for such requests, or let the server send
+something at least every 15 seconds.
+
 Every request can replace `timeout` and `readTimeout`, or lift them with `TimeoutSettings.noTimeout`:
 
 ```dart

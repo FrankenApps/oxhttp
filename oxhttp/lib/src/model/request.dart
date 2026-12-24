@@ -339,6 +339,9 @@ enum HttpVersionPref {
 
   /// Only use HTTP/3. Creating a client fails if the native library was built
   /// with `hooks.user_defines.oxhttp.http3: false`.
+  ///
+  /// A request fails if nothing is transferred on its connection for 30 seconds, e.g.
+  /// with long polling. Use HTTP/2 if the server can be silent for so long.
   http3,
 
   /// Default behavior: Let the server decide.
