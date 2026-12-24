@@ -1252,6 +1252,7 @@ dependencies = [
  "h3",
  "http",
  "hyper",
+ "idna",
  "jni",
  "log",
  "ndk-context",

@@ -1025,6 +1025,12 @@ sent to subdomains, like a cookie set with a `Domain` attribute. The `path` defa
 without `expires` are session cookies. Expired cookies are ignored, and invalid ones (e.g. a domain with
 a leading dot) make creating the client throw an `ArgumentError`.
 
+Like browsers, the client ignores cookies a server sets for a whole [public suffix](https://publicsuffix.org),
+e.g. `Domain=co.uk` or `Domain=github.io`, which would be sent to unrelated sites. This includes every
+top-level domain, even internal ones such as `Domain=internal`. If the server itself is at such a domain,
+e.g. `localhost`, the cookie is host-only, and so are cookies you supply for one. The list of suffixes is part
+of the library and only changes with a new version.
+
 Persisting cookies is up to you. `OxHttpCookie` converts to and from JSON:
 
 ```dart

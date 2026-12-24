@@ -12,6 +12,7 @@ use reqwest::header::HeaderValue;
 use reqwest::Url;
 
 use crate::api::cookie::{CookieSameSite, StoredCookie};
+use crate::utils::public_suffix::is_public_suffix;
 
 /// A client's cookies, shared between reqwest and `get_cookies`.
 #[derive(Debug, Default)]
@@ -19,7 +20,7 @@ pub(crate) struct CookieJar(Mutex<CookieStore>);
 
 impl CookieJar {
     /// Creates a jar holding `cookies`, e.g. cookies persisted by a previous client.
-    /// Expired cookies are ignored.
+    /// Expired cookies are ignored. Domain cookies of a public suffix become host-only.
     pub(crate) fn new(cookies: Vec<StoredCookie>) -> Result<Self, String> {
         let mut store = CookieStore::default();
         for cookie in cookies {
@@ -28,7 +29,9 @@ impl CookieJar {
             // cookie, without one it is host-only.
             let url = Url::parse(&format!("https://{}{}", cookie.domain, cookie.path))
                 .map_err(|e| format!("Invalid domain of cookie {}: {e}", cookie.name))?;
-            let raw = to_raw_cookie(cookie)?;
+            let Some(raw) = without_public_suffix(to_raw_cookie(cookie)?, &url) else {
+                continue;
+            };
             match store.insert_raw(&raw, &url) {
                 Ok(_) | Err(cookie_store::CookieError::Expired) => {}
                 Err(e) => return Err(format!("Invalid cookie {}: {e}", raw.name())),
@@ -53,7 +56,8 @@ impl reqwest::cookie::CookieStore for CookieJar {
     fn set_cookies(&self, cookie_headers: &mut dyn Iterator<Item = &HeaderValue>, url: &Url) {
         let cookies = cookie_headers.filter_map(|header| {
             let header = std::str::from_utf8(header.as_bytes()).ok()?;
-            RawCookie::parse(header).ok().map(RawCookie::into_owned)
+            let cookie = RawCookie::parse(header).ok()?.into_owned();
+            without_public_suffix(cookie, url)
         });
         self.0.lock().unwrap().store_response_cookies(cookies, url);
     }
@@ -73,6 +77,28 @@ impl reqwest::cookie::CookieStore for CookieJar {
         }
         HeaderValue::from_bytes(header.as_bytes()).ok()
     }
+}
+
+/// Returns `None` for a cookie from `url` that would be sent to every domain below a public
+/// suffix, e.g. with `Domain=co.uk`. A cookie from the suffix itself loses its `Domain`
+/// attribute, which makes it host-only (RFC 6265, section 5.3, step 5).
+// Not the check of `cookie_store`: it needs a list that is parsed at runtime, and it accepts
+// top-level domains that are not on the list, e.g. `Domain=internal`.
+fn without_public_suffix(mut cookie: RawCookie<'static>, url: &Url) -> Option<RawCookie<'static>> {
+    // The store rejects invalid domains and those that do not match `url`.
+    if let Ok(CookieDomain::Suffix(domain)) = CookieDomain::try_from(&cookie) {
+        if is_public_suffix(&domain) {
+            if url.host_str() != Some(&domain) {
+                log::debug!(
+                    "Ignored cookie {} for the public suffix {domain}",
+                    cookie.name()
+                );
+                return None;
+            }
+            cookie.unset_domain();
+        }
+    }
+    Some(cookie)
 }
 
 /// Converts a cookie of the store, or `None` for one without a domain.
@@ -294,6 +320,107 @@ mod tests {
             ..cookie("old", "example.com", true)
         };
         assert!(CookieJar::new(vec![expired]).unwrap().cookies().is_empty());
+    }
+
+    #[test]
+    fn ignores_cookies_for_public_suffixes() {
+        for (host, domain) in [
+            ("shop.co.uk", "co.uk"),
+            ("shop.co.uk", ".co.uk"),
+            ("shop.co.uk", "..co.uk"),
+            ("shop.co.uk", "CO.UK"),
+            ("shop.co.uk", " co.uk "),
+            // Full-width letters and dot, which IDNA maps to ASCII.
+            ("shop.co.uk", "ｃｏ．ｕｋ"),
+            ("shop.co.uk", "uk"),
+            ("a.b.shop.co.uk", "co.uk"),
+            ("shop.co.uk.", "co.uk."),
+            ("user.github.io", "github.io"),
+            ("shop.any.ck", "any.ck"),
+            ("www.ck", "ck"),
+            ("shop.公司.cn", "公司.cn"),
+            ("shop.公司.cn", "xn--55qx5d.cn"),
+            // Not on the list.
+            ("printer.internal", "internal"),
+            ("app.localhost", "localhost"),
+        ] {
+            let jar = CookieJar::default();
+            let from = format!("https://{host}/");
+            let header = format!("a=1; Domain={domain}");
+            let header = HeaderValue::from_bytes(header.as_bytes()).unwrap();
+            jar.set_cookies(&mut [header].iter(), &url(&from));
+            assert!(jar.cookies().is_empty(), "{host}: {domain}");
+            assert!(sent(&jar, &from).is_empty(), "{host}: {domain}");
+        }
+    }
+
+    #[test]
+    fn stores_cookies_for_domains_below_public_suffixes() {
+        for (host, domain, other) in [
+            ("www.shop.co.uk", "shop.co.uk", "pay.shop.co.uk"),
+            ("shop.co.uk", ".shop.co.uk", "pay.shop.co.uk"),
+            ("a.user.github.io", "user.github.io", "b.user.github.io"),
+            ("a.shop.any.ck", "shop.any.ck", "b.shop.any.ck"),
+            // Exceptions to the wildcards `*.ck` and `*.kawasaki.jp`.
+            ("a.www.ck", "www.ck", "b.www.ck"),
+            ("a.city.kawasaki.jp", "city.kawasaki.jp", "city.kawasaki.jp"),
+            ("a.shop.公司.cn", "shop.公司.cn", "b.shop.公司.cn"),
+            ("a.printer.internal", "printer.internal", "printer.internal"),
+        ] {
+            let jar = CookieJar::default();
+            let header = format!("a=1; Domain={domain}");
+            let header = HeaderValue::from_bytes(header.as_bytes()).unwrap();
+            jar.set_cookies(&mut [header].iter(), &url(&format!("https://{host}/")));
+            assert!(!by_name(&jar, "a").host_only, "{host}: {domain}");
+            assert_eq!(sent(&jar, &format!("https://{other}/")), ["a=1"], "{host}");
+        }
+    }
+
+    #[test]
+    fn makes_cookies_of_a_public_suffix_host_only() {
+        for (host, domain) in [
+            ("github.io", "github.io"),
+            ("co.uk", ".CO.UK"),
+            ("localhost", "localhost"),
+            ("xn--55qx5d.cn", "公司.cn"),
+        ] {
+            let jar = CookieJar::default();
+            let from = format!("http://{host}/");
+            let header = format!("a=1; Domain={domain}");
+            let header = HeaderValue::from_bytes(header.as_bytes()).unwrap();
+            jar.set_cookies(&mut [header].iter(), &url(&from));
+            assert_eq!(jar.cookies(), [cookie("a", host, true)]);
+            assert_eq!(sent(&jar, &from), ["a=1"]);
+            assert!(sent(&jar, &format!("http://sub.{host}/")).is_empty());
+
+            // The server can remove it the way it was set.
+            let header = format!("a=; Max-Age=0; Domain={domain}");
+            let header = HeaderValue::from_bytes(header.as_bytes()).unwrap();
+            jar.set_cookies(&mut [header].iter(), &url(&from));
+            assert!(jar.cookies().is_empty(), "{host}");
+        }
+    }
+
+    #[test]
+    fn keeps_cookies_without_a_domain_on_public_suffixes() {
+        let jar = CookieJar::default();
+        set(&jar, "http://localhost/", &["a=1", "b=2; Domain="]);
+        set(&jar, "http://127.0.0.1/", &["c=3; Domain=127.0.0.1"]);
+        assert_eq!(sent(&jar, "http://localhost/"), ["a=1", "b=2"]);
+        assert_eq!(sent(&jar, "http://127.0.0.1/"), ["c=3"]);
+    }
+
+    #[test]
+    fn makes_supplied_cookies_of_public_suffixes_host_only() {
+        let jar = CookieJar::new(vec![
+            cookie("suffix", "co.uk", false),
+            cookie("domain", "shop.co.uk", false),
+        ])
+        .unwrap();
+        assert!(by_name(&jar, "suffix").host_only);
+        assert!(!by_name(&jar, "domain").host_only);
+        assert_eq!(sent(&jar, "http://www.shop.co.uk/"), ["domain=1"]);
+        assert_eq!(sent(&jar, "http://co.uk/"), ["suffix=1"]);
     }
 
     #[test]

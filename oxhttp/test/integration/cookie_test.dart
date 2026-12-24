@@ -46,7 +46,14 @@ void main() {
       // Host names, unlike IP addresses, allow domain cookies.
       dnsSettings: DnsSettings.static(
         overrides: {
-          for (final host in ['example.test', 'www.example.test'])
+          for (final host in [
+            'example.test',
+            'www.example.test',
+            'shop.co.uk',
+            'www.shop.co.uk',
+            'bank.co.uk',
+            'co.uk',
+          ])
             host: ['127.0.0.1'],
         },
       ),
@@ -217,6 +224,63 @@ void main() {
     expect(client.getCookies(), [
       const OxHttpCookie(name: 'a', value: '3', domain: 'example.test'),
     ]);
+  });
+
+  test('ignores cookies for public suffixes', () async {
+    final client = await createClient();
+    await get(
+      client,
+      url('www.shop.co.uk'),
+      set: [
+        'listed=1; Domain=co.uk',
+        'dotted=1; Domain=.CO.UK',
+        'top=1; Domain=uk',
+        'shared=1; Domain=shop.co.uk',
+      ],
+    );
+    // `test` is not on the list, but is a top-level domain.
+    await get(client, url('example.test'), set: ['unlisted=1; Domain=test']);
+    expect(client.getCookies(), [
+      const OxHttpCookie(
+        name: 'shared',
+        value: '1',
+        domain: 'shop.co.uk',
+        hostOnly: false,
+      ),
+    ]);
+
+    received.clear();
+    await get(client, url('bank.co.uk'));
+    await get(client, url('www.example.test'));
+    await get(client, url('shop.co.uk'));
+    expect(received, [null, null, 'shared=1']);
+  });
+
+  test('makes cookies of a public suffix itself host-only', () async {
+    final client = await createClient(
+      cookies: [
+        const OxHttpCookie(
+          name: 'supplied',
+          value: '1',
+          domain: 'co.uk',
+          hostOnly: false,
+        ),
+      ],
+    );
+    await get(client, url('co.uk'), set: ['received=1; Domain=co.uk']);
+    expect(
+      {for (final c in client.getCookies()) c.name: c.hostOnly},
+      {'supplied': true, 'received': true},
+    );
+
+    received.clear();
+    await get(client, url('co.uk'));
+    await get(client, url('shop.co.uk'));
+    expect(
+      received[0]!.split('; '),
+      unorderedEquals(['supplied=1', 'received=1']),
+    );
+    expect(received[1], isNull);
   });
 
   test('rejects invalid cookies and clients without a store', () async {

@@ -50,8 +50,14 @@ enum Transport {
 
 /// The host names the clients resolve to the server, for cookie domains and
 /// certificate host name checks. The certificate covers `example.test` and
-/// `*.example.test`, but not `wrong.test`.
-const testHosts = ['example.test', 'www.example.test', 'wrong.test'];
+/// `*.example.test`, but not the others.
+const testHosts = [
+  'example.test',
+  'www.example.test',
+  'wrong.test',
+  'shop.co.uk',
+  'bank.co.uk',
+];
 
 /// Gives the tests access to the harness, the server and client factories.
 class E2eContext {
