@@ -180,6 +180,10 @@ CI (`.github/workflows/ci.yml`) runs the commands above on the newest supported 
 tests again after `flutter pub downgrade` on the oldest one (Flutter 3.47.0 / Dart 3.13). Keep
 dependency lower bounds honest.
 
+`.github/workflows/prebuilt-binaries.yml` is started manually and builds the library for every target, for
+`prebuilt_binaries_hook`. It calls cargo directly: keep its flags in sync with `oxhttp/hook/build.dart` and its targets
+with `rust-toolchain.toml`.
+
 ## Tests
 
 - Rust unit tests sit in `#[cfg(test)] mod tests` at the bottom of each module (WebSocket
