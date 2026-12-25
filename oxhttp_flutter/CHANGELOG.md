@@ -6,6 +6,7 @@
 - **BREAKING**: Require Flutter 3.47.
 - **BREAKING**: iOS, macOS: removed CocoaPods support. Apps must use Swift Package Manager, which Flutter enables by default.
 - Add `hooks.user_defines.oxhttp.debug` to build the native library in debug mode (see "Build Environment" in the README).
+- Add `hooks.user_defines.oxhttp.prebuilt_binaries` to download a prebuilt native library instead of building it from source, which requires no Rust (see "Prebuilt binaries" in the README).
 - Android: apply the Kotlin Android plugin only if AGP's built-in Kotlin is off, which fixes builds with AGP 9.
 - `OxHttpCompatibleClient` streams the bodies of `StreamedRequest`s and `MultipartRequest`s instead of buffering them.
 - `IoCompatibleClient`: implement `compressionState` and `persistentConnection` on responses.

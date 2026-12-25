@@ -24,6 +24,7 @@ dependencies:
   logging: ^1.3.0
   meta: ^1.12.0
   native_toolchain_rust: ^1.1.0
+  prebuilt_binaries_hook: ^0.1.0
   web_socket: ^1.0.0
   web_socket_channel: ^3.0.3
 

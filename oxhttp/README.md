@@ -38,6 +38,7 @@ Web is currently not supported.
 
 - [Getting Started](#getting-started)
 - [Build Environment](#build-environment)
+  - [Prebuilt binaries](#-prebuilt-binaries)
   - [Debug build of the native library](#-debug-build-of-the-native-library)
   - [Disable HTTP/3](#-disable-http3)
 - [Request Basics](#request-basics)
@@ -94,7 +95,7 @@ support for the oldest one may be dropped in the next release of this package.
 
 ### ➤ Installation
 
-1. Install Rust via [rustup](https://rustup.rs/).
+1. Install Rust via [rustup](https://rustup.rs/), unless you use [prebuilt binaries](#-prebuilt-binaries).
    - The fitting Rust version will be downloaded by the [native_toolchain_rust](https://pub.dev/packages/native_toolchain_rust) build tool
 2. Add `oxhttp` to `pubspec.yaml`:
 
@@ -150,6 +151,48 @@ void main() async {
 ```
 
 ## Build Environment
+
+### ➤ Prebuilt binaries
+
+By default, the native library is built from source, which requires Rust.
+Alternatively, the build can download a prebuilt library from the [releases on GitHub](https://github.com/FrankenApps/oxhttp/releases):
+
+1. Open the release of the `oxhttp` version in your `pubspec.lock`, e.g. `v1.2.3` for version 1.2.3.
+2. Copy the checksums of the targets you build for from its `checksums.txt` into the `pubspec.yaml` of your app
+   (or the root `pubspec.yaml` if you use a [pub workspace](https://dart.dev/tools/pub/workspaces)).
+   A line `<checksum>  oxhttp-<target>.bin` becomes `<target>: <checksum>`:
+
+```yaml
+hooks:
+  user_defines:
+    oxhttp:
+      prebuilt_binaries:
+        enabled: true
+        sha256:
+          aarch64-linux-android: <checksum>
+          aarch64-apple-ios: <checksum>
+          x86_64-unknown-linux-gnu: <checksum>
+```
+
+These are the available targets, unless the release says otherwise:
+
+| Platform | Targets |
+|---|---|
+| Android | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android` (emulator) |
+| iOS | `aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios` (simulators) |
+| Linux (glibc 2.28 or newer) | `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-gnu` |
+| macOS | `aarch64-apple-darwin`, `x86_64-apple-darwin` |
+| Windows | `aarch64-pc-windows-msvc`, `x86_64-pc-windows-msvc` |
+
+The build fails if the download fails, a checksum does not match, or the checksum of a target is missing.
+It never falls back to building from source; remove the settings or set `enabled: false` for that.
+Update the checksums whenever you update `oxhttp`.
+Without `sha256`, the library is **not verified**.
+
+Prebuilt libraries are release builds with HTTP/3: the settings `debug` and `http3` below have no effect on them.
+
+The download is handled by [prebuilt_binaries_hook](https://pub.dev/packages/prebuilt_binaries_hook), which describes all settings,
+e.g. `url` to host the libraries yourself.
 
 ### ➤ Debug build of the native library
 
