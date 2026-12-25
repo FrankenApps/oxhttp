@@ -600,6 +600,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.5.3"
+  prebuilt_binaries_hook:
+    dependency: transitive
+    description:
+      name: prebuilt_binaries_hook
+      sha256: "8ce0f6de11e8b04c10e374e89b4086bbe4fc9bc0aeeddb881304540c41cbc4c2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   process:
     dependency: transitive
     description:

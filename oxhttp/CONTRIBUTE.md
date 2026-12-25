@@ -49,3 +49,7 @@ gh run download <run-id> --name prebuilt-binaries
 
 If a target could not be built, e.g. because no macOS runner was available, the others are uploaded nevertheless and the
 summary of the run lists what is missing. Re-run the job of the missing target to add it to the artifacts of the run.
+
+To publish them, create a GitHub release with the tag `v<version>`, where `<version>` is that of `oxhttp/pubspec.yaml`,
+and upload the content of `prebuilt-binaries` without renaming the files. The build hook of that version downloads from
+there. Build the binaries from the same commit that is published.

@@ -1,12 +1,26 @@
 import 'package:hooks/hooks.dart';
 import 'package:code_assets/code_assets.dart';
 import 'package:native_toolchain_rust/native_toolchain_rust.dart';
+import 'package:prebuilt_binaries_hook/prebuilt_binaries_hook.dart';
 
-/// Builds the Rust crate for the target platform and registers it as a code asset.
+/// The code asset of the native library.
+const _assetName = 'src/rust/frb_generated.dart';
+
+/// Downloads the native library if the app opted in, else builds the Rust crate
+/// for the target platform, and registers it as a code asset.
 void main(List<String> args) async {
   await build(args, (input, output) async {
     final buildCodeAssets = input.config.buildCodeAssets;
     if (!buildCodeAssets) {
+      return;
+    }
+
+    // The files are built by .github/workflows/prebuilt-binaries.yml.
+    const prebuilt = PrebuiltBinaryBuilder(
+      assetName: _assetName,
+      url: 'https://github.com/FrankenApps/oxhttp/releases/download/v{version}/oxhttp-{target}.bin',
+    );
+    if (await prebuilt.tryRun(input: input, output: output)) {
       return;
     }
 
@@ -35,7 +49,7 @@ void main(List<String> args) async {
     }
 
     await RustBuilder(
-      assetName: 'src/rust/frb_generated.dart',
+      assetName: _assetName,
       buildMode: _userDefine(input, 'debug', defaultValue: false)
           ? BuildMode.debug
           : BuildMode.release,

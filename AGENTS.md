@@ -143,6 +143,8 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
 `oxhttp/hook/build.dart` builds the crate for the target OS and registers it as the code asset
 `package:oxhttp/src/rust/frb_generated.dart`. It always sets `RUSTFLAGS='--cfg reqwest_unstable'`
 (required for HTTP/3), plus deployment targets on Apple platforms and a SONAME on Linux.
+An app can download the library from the GitHub release `v<version of oxhttp>` instead, with
+`hooks.user_defines.oxhttp.prebuilt_binaries` (`prebuilt_binaries_hook`).
 Release mode is the default; an app opts into a debug build with
 `hooks.user_defines.oxhttp.debug: true` in its pubspec, and out of HTTP/3 (cargo feature `http3`)
 with `hooks.user_defines.oxhttp.http3: false`. On iOS/macOS the library is resolved via
