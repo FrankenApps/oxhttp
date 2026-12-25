@@ -30,3 +30,22 @@ Before a release, update the domains for which servers cannot set cookies:
 ```shell
 dart run tool/update_public_suffixes.dart
 ```
+
+## Build prebuilt binaries
+
+The workflow [Prebuilt binaries](../.github/workflows/prebuilt-binaries.yml) builds the native library for all supported
+targets in the format of [prebuilt_binaries_hook](https://pub.dev/packages/prebuilt_binaries_hook). Start it on GitHub
+under "Actions", or with the GitHub CLI:
+
+```shell
+gh workflow run prebuilt-binaries.yml --ref main
+```
+
+Download the libraries (`oxhttp-<target>.bin`) and their SHA-256 checksums (`checksums.txt`) once it is done:
+
+```shell
+gh run download <run-id> --name prebuilt-binaries
+```
+
+If a target could not be built, e.g. because no macOS runner was available, the others are uploaded nevertheless and the
+summary of the run lists what is missing. Re-run the job of the missing target to add it to the artifacts of the run.

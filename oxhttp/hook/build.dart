@@ -11,6 +11,7 @@ void main(List<String> args) async {
     }
 
     final targetOs = input.config.code.targetOS;
+    // Keep the flags in sync with .github/workflows/prebuilt-binaries.yml.
     final cargoEnvironmentVariables = {'RUSTFLAGS': '--cfg reqwest_unstable'};
 
     if (targetOs == OS.iOS) {

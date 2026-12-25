@@ -1,0 +1,182 @@
+name: Prebuilt binaries
+
+# Builds the native library for every supported target, for the package
+# prebuilt_binaries_hook. Every target is a job of its own, so that the others
+# are still uploaded if one fails.
+#
+# The artifacts of a run are:
+# - prebuilt-binaries: all libraries that could be built, and checksums.txt
+# - checksums: only checksums.txt
+# - oxhttp-<target>: a single library, available as soon as its job is done
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Must contain the targets of oxhttp/rust/rust-toolchain.toml.
+        include:
+          - { target: aarch64-linux-android, os: ubuntu-latest, file: liboxhttp.so }
+          - { target: armv7-linux-androideabi, os: ubuntu-latest, file: liboxhttp.so }
+          - { target: x86_64-linux-android, os: ubuntu-latest, file: liboxhttp.so }
+
+          # GitHub currently has a shortage of macOS runners, which will likely
+          # resolve by February 2027. Until then, these jobs may be cancelled
+          # after 15 minutes without ever starting.
+          - { target: aarch64-apple-ios, os: macos-latest, file: liboxhttp.dylib }
+          - { target: aarch64-apple-ios-sim, os: macos-latest, file: liboxhttp.dylib }
+          - { target: x86_64-apple-ios, os: macos-latest, file: liboxhttp.dylib }
+          - { target: aarch64-apple-darwin, os: macos-latest, file: liboxhttp.dylib }
+          - { target: x86_64-apple-darwin, os: macos-latest, file: liboxhttp.dylib }
+
+          # A library needs at least the glibc it was linked with. These images
+          # have glibc 2.28 (Debian 10, Ubuntu 18.10), the runners a recent one.
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-26.04-arm
+            container: quay.io/pypa/manylinux_2_28_aarch64:2026.12.24-1
+            file: liboxhttp.so
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            container: quay.io/pypa/manylinux_2_28_x86_64:2026.12.24-1
+            file: liboxhttp.so
+
+          - { target: aarch64-pc-windows-msvc, os: windows-11-arm, file: oxhttp.dll }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, file: oxhttp.dll }
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 45
+    env:
+      TARGET: ${{ matrix.target }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # There is no cache on purpose: published binaries should only depend on
+      # the checked out sources.
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: ${{ matrix.target }}
+
+      # The flags must include those of oxhttp/hook/build.dart.
+      - name: Build
+        shell: bash
+        working-directory: oxhttp/rust
+        run: |
+          RUSTFLAGS='--cfg reqwest_unstable'
+          case "$TARGET" in
+            *-android*)
+              # The oldest Android version that Flutter supports.
+              api=24
+              # The default NDK of the runner does not align to 16 KB pages.
+              bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+              clang="$bin/${TARGET/armv7-/armv7a-}$api-clang"
+              name="${TARGET//-/_}"
+              export "CC_$name=$clang" "CXX_$name=$clang++" "AR_$name=$bin/llvm-ar" "RANLIB_$name=$bin/llvm-ranlib"
+              export "CARGO_TARGET_$(tr a-z A-Z <<< "$name")_LINKER=$clang"
+              RUSTFLAGS+=' -C link-arg=-Wl,--pack-dyn-relocs=android'
+              ;;
+            *-apple-ios*)
+              export IPHONEOS_DEPLOYMENT_TARGET=13.0
+              RUSTFLAGS+=' -C link-arg=-mios-version-min=13.0'
+              ;;
+            *-apple-darwin)
+              export MACOSX_DEPLOYMENT_TARGET=10.15
+              RUSTFLAGS+=' -C link-arg=-mmacosx-version-min=10.15'
+              # Dart and Flutter replace the install name, for flutter test by the
+              # absolute path of the library in the app, which must fit.
+              RUSTFLAGS+=' -C link-arg=-Wl,-headerpad_max_install_names'
+              ;;
+            *-linux-gnu)
+              RUSTFLAGS+=' -C link-arg=-Wl,-soname=liboxhttp.so'
+              ;;
+          esac
+          export RUSTFLAGS
+          cargo build --release --locked --target "$TARGET"
+
+      # The same extension everywhere, because the URL of prebuilt_binaries_hook
+      # has a placeholder for the target, but none for the extension.
+      - name: Name the library after the target
+        shell: bash
+        run: cp "oxhttp/rust/target/$TARGET/release/${{ matrix.file }}" "oxhttp-$TARGET.bin"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oxhttp-${{ matrix.target }}
+          path: oxhttp-${{ matrix.target }}.bin
+          if-no-files-found: error
+          # The artifact may exist from an earlier attempt of this run.
+          overwrite: true
+
+  collect:
+    name: Collect
+    needs: build
+    # Also if builds failed, or were cancelled because there was no runner.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Includes the artifacts of earlier attempts, so re-running only the
+      # failed jobs completes the set.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: oxhttp-*
+          path: prebuilt
+          merge-multiple: true
+
+      # checksums.txt can be verified with `sha256sum --check checksums.txt`.
+      - name: Compute the checksums
+        run: |
+          mkdir -p prebuilt
+          cd prebuilt
+          shopt -s nullglob
+          files=(oxhttp-*.bin)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::None of the libraries could be built."
+            exit 1
+          fi
+          sha256sum "${files[@]}" | tee checksums.txt
+
+      - name: Write the summary
+        run: |
+          targets=$(sed -n 's/^  "\(.*\)",$/\1/p' oxhttp/rust/rust-toolchain.toml)
+          missing=()
+          {
+            echo '`sha256` of `PrebuiltBinaryBuilder`:'
+            echo '```dart'
+            for target in $targets; do
+              if [ -f "prebuilt/oxhttp-$target.bin" ]; then
+                echo "'$target': '$(sha256sum < "prebuilt/oxhttp-$target.bin" | cut -d ' ' -f 1)',"
+              else
+                missing+=("$target")
+              fi
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::Missing targets: ${missing[*]}"
+            echo "**Missing targets:** ${missing[*]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prebuilt-binaries
+          path: prebuilt
+          if-no-files-found: error
+          overwrite: true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: checksums
+          path: prebuilt/checksums.txt
+          if-no-files-found: error
+          overwrite: true
