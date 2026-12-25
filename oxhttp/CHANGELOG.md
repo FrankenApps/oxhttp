@@ -3,6 +3,7 @@
 - **BREAKING**: Renamed the package from `rhttp_dart` to `oxhttp` (this project is now a fork of `rhttp`). Import `package:oxhttp/oxhttp.dart`.
 - **BREAKING**: Renamed all `Rhttp*` classes to `OxHttp*` (e.g. `Rhttp` to `OxHttp`, `RhttpClient` to `OxHttpClient`, `RhttpException` to `OxHttpException`).
 - **BREAKING**: Require Dart 3.13.
+- Raise `code_assets` to 2.2 and `native_toolchain_rust` to 1.1, which builds the Android library for the `minSdk` of the app instead of API 35.
 - Add `hooks.user_defines.oxhttp.debug` to build the native library in debug mode (see "Build Environment" in the README).
 - Add `OxWebSocketConnection` with typed text/binary messages, subprotocols, graceful close, and structured errors.
 - Support platform and Mozilla CA roots, custom roots, and existing TLS/proxy/DNS settings for secure WebSockets.
