@@ -6,7 +6,7 @@
 include = ["Cargo.toml", "**/Cargo.toml"]
 
 [rule.schema]
-# Schema of Cargo 1.100 (`cargo --version` 1.100.0). Cargo's git tags use the
-# internal crate version, which is one minor ahead, so 1.100 is tag 0.101.0.
-path = "https://raw.githubusercontent.com/rust-lang/cargo/refs/tags/0.101.0/crates/cargo-util-schemas/manifest.schema.json"
+# Schema of Cargo 1.101 (`cargo --version` 1.101.0). Cargo's git tags use the
+# internal crate version, which is one minor ahead, so 1.101 is tag 0.102.0.
+path = "https://raw.githubusercontent.com/rust-lang/cargo/refs/tags/0.102.0/crates/cargo-util-schemas/manifest.schema.json"
 enabled = true
