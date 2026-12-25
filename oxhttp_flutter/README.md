@@ -5,7 +5,7 @@
 
 Make HTTP requests using Rust for Flutter developers.
 
-> **Fork notice:** `oxhttp_flutter` is a fork of [rhttp](https://pub.dev/packages/rhttp) by Tienisto, used under the MIT license.
+> **Fork notice:** [`oxhttp_flutter`](https://pub.dev/packages/oxhttp_flutter) is a fork of [rhttp](https://pub.dev/packages/rhttp) by Tienisto, used under the MIT license.
 > The Dart-only part is published as [oxhttp](https://pub.dev/packages/oxhttp).
 
 ## About

@@ -5,12 +5,12 @@
 
 Make HTTP requests using Rust for Dart developers.
 
-> **Fork notice:** `oxhttp` is a fork of [rhttp](https://pub.dev/packages/rhttp) by Tienisto, used under the MIT license.
+> **Fork notice:** [`oxhttp`](https://pub.dev/packages/oxhttp) is a fork of [rhttp](https://pub.dev/packages/rhttp) by Tienisto, used under the MIT license.
 > For Flutter apps, use the [oxhttp_flutter](https://pub.dev/packages/oxhttp_flutter) package.
 
 ## About
 
-This package is a pure Dart wrapper around the [reqwest](https://crates.io/crates/reqwest) crate, which is a fast and reliable HTTP client for Rust.
+The [`oxhttp`](https://pub.dev/packages/oxhttp) package is a pure Dart wrapper around the [reqwest](https://crates.io/crates/reqwest) crate, which is a fast and reliable HTTP client for Rust.
 For optimal performance, we use FFI with [flutter_rust_bridge](https://pub.dev/packages/flutter_rust_bridge) to call Rust code.
 
 The default HTTP client in Dart is part of `dart:io`, which lacks configurability and performance compared to other HTTP clients.
