@@ -882,7 +882,8 @@ As of now, this is the most reliable option which requires no additional setup.
 You can configure which root certificates are trusted by setting `TlsSettings.rootCertSource`.
 
 | Mode       | Description                                             | Notes                                                                                                   |
-|------------|---------------------------------------------------------|---------------------------------------------------------------------------------------------------------|                                              |
+|------------|---------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+| `platform` | Use root certificates provided by the operating system. | Flexible, but may be inconsistent across platforms. On Android only with [oxhttp_flutter](https://pub.dev/packages/oxhttp_flutter), see its README. |
 | `webpki`   | Use root certificates provided by Mozilla. (default)    | Consistent across platforms, but requires manual app updates. Root certs are valid for around 15 years. |
 | `none`     | Don't trust any root certificates.                      | For `trustedRootCertificates` or [pins](#-certificate-pinning) only; otherwise every server is rejected. |
 
