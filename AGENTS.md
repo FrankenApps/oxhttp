@@ -254,6 +254,8 @@ with `rust-toolchain.toml`.
 
 - Add an entry under `## Unreleased` in `oxhttp/CHANGELOG.md` and, if it affects Flutter users,
   `oxhttp_flutter/CHANGELOG.md`. Prefix breaking changes with `**BREAKING**:`.
+- `oxhttp` and `oxhttp_flutter` always have the same version: change it in both `pubspec.yaml` files together, even if
+  only one of the packages changed.
 - Commit messages follow Conventional Commits: `feat:`, `fix(io):`, `chore:`, `test:`, `ci:`.
 
 ## Gotchas
