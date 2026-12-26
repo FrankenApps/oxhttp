@@ -34,6 +34,7 @@ Changes since rhttp 0.18.0:
 - Requests with an `abortTrigger` no longer wait for a round trip to Dart before they are sent.
 - HTTP/3: certificate errors now throw `OxHttpInvalidCertificateException` instead of `OxHttpUnknownException`.
 - `ClientSettings.copyWith` no longer ignores explicit default constants such as `const TlsSettings()`, `const CookieSettings.none()` or `const ProxySettings.noProxy()`.
+- Export `TlsVersion`, the type of `TlsSettings.minTlsVersion` and `TlsSettings.maxTlsVersion`.
 - `OxHttpClient.create` and `createSync` throw an `OxHttpClientCreationException` with the cause for settings that cannot be applied (e.g. an invalid proxy URL, certificate or DNS override) instead of the internal Rust error type.
 - Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
 - Android: fix `RootCertSource.platform` rejecting valid certificates as revoked, e.g. those of Let's Encrypt and Google. Android no longer looks up online whether a certificate was revoked, as in all other connections of your app. Since Android 16, the revocation status that some servers send along (OCSP stapling) is checked instead.

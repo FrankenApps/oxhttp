@@ -76,6 +76,7 @@ export 'src/model/settings.dart'
         ProxyCondition,
         RedirectSettings,
         TlsSettings,
+        TlsVersion,
         RootCertSource,
         CertificatePin,
         ClientCertificate,

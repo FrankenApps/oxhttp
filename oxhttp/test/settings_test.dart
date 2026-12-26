@@ -31,6 +31,15 @@ void main() {
     expect(copy.userAgent, custom.userAgent);
   });
 
+  test('Should limit the TLS versions with the public API', () {
+    const tls = TlsSettings(
+      minTlsVersion: TlsVersion.tls12,
+      maxTlsVersion: TlsVersion.tls13,
+    );
+    expect(tls.minTlsVersion, TlsVersion.tls12);
+    expect(tls.maxTlsVersion, TlsVersion.tls13);
+  });
+
   test('Should replace settings with explicit default constants', () {
     const cookies = CookieSettings.none();
     const timeouts = TimeoutSettings();
