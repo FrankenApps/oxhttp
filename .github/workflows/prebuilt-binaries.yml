@@ -5,7 +5,8 @@ name: Prebuilt binaries
 # are still uploaded if one fails.
 #
 # The artifacts of a run are:
-# - prebuilt-binaries: all libraries that could be built, and checksums.txt
+# - prebuilt-binaries: all libraries that could be built, checksums.txt, and the
+#   licenses of the software they contain, which must be published with them
 # - checksums: only checksums.txt
 # - oxhttp-<target>: a single library, available as soon as its job is done
 
@@ -125,6 +126,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # For the licenses: cargo-about runs cargo, and the toolchain contains those
+      # of the Rust standard library.
+      - uses: ./.github/actions/setup-rust
+
       # Includes the artifacts of earlier attempts, so re-running only the
       # failed jobs completes the set.
       - uses: actions/download-artifact@v8
@@ -166,6 +171,31 @@ jobs:
             echo "::warning::Missing targets: ${missing[*]}"
             echo "**Missing targets:** ${missing[*]}" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # One list for all targets: it depends only on Cargo.lock, not on the builds.
+      - name: Collect the licenses
+        env:
+          VERSION: 0.9.3
+          SHA256: 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
+        run: |
+          name="cargo-about-$VERSION-x86_64-unknown-linux-musl"
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/$name.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-about/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/$name.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+
+          "$RUNNER_TEMP/$name/cargo-about" generate --locked --fail \
+            --manifest-path oxhttp/rust/Cargo.toml \
+            --config .github/licenses/about.toml \
+            --output-file "$RUNNER_TEMP/third-party.txt" \
+            .github/licenses/about.hbs
+          # cargo-about only warns if it uses such a text instead of the crate's own.
+          if grep -n '<year>\|<owner>\|<copyright holders>' "$RUNNER_TEMP/third-party.txt"; then
+            echo "::error::A license has no copyright holder. Add its file to .github/licenses/about.toml."
+            exit 1
+          fi
+          { cat LICENSE; echo; cat "$RUNNER_TEMP/third-party.txt"; } > prebuilt/THIRD-PARTY-LICENSES.txt
+          cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" prebuilt/THIRD-PARTY-LICENSES-RUST.html
 
       - uses: actions/upload-artifact@v7
         with:

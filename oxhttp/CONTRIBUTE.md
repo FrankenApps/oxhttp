@@ -53,3 +53,8 @@ summary of the run lists what is missing. Re-run the job of the missing target t
 To publish them, create a GitHub release with the tag `v<version>`, where `<version>` is that of `oxhttp/pubspec.yaml`,
 and upload the content of `prebuilt-binaries` without renaming the files. The build hook of that version downloads from
 there. Build the binaries from the same commit that is published.
+
+The licenses of the software in the libraries require that `THIRD-PARTY-LICENSES.txt` and
+`THIRD-PARTY-LICENSES-RUST.html` are published with them. The workflow creates both files with
+[cargo-about](https://github.com/EmbarkStudios/cargo-about) and fails if a dependency has a license that
+[about.toml](../.github/licenses/about.toml) does not accept, or no copyright holder.
