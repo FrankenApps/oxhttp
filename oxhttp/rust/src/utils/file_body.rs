@@ -47,7 +47,7 @@ async fn open(path: &str) -> io::Result<(File, Option<u64>)> {
     if metadata.is_dir() {
         return Err(io::ErrorKind::IsADirectory.into());
     }
-    Ok((file, metadata.is_file().then(|| metadata.len())))
+    Ok((file, metadata.is_file().then_some(metadata.len())))
 }
 
 /// Reads exactly `length` bytes of `file`, or everything if `None`, and reports them to
