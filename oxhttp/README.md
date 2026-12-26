@@ -195,6 +195,9 @@ Prebuilt libraries are release builds with HTTP/3: the settings `debug` and `htt
 The download is handled by [prebuilt_binaries_hook](https://pub.dev/packages/prebuilt_binaries_hook), which describes all settings,
 e.g. `url` to host the libraries yourself.
 
+If you distribute your app, include the licenses of the third-party software in the native library, also if you build it from source.
+Each release contains them as `THIRD-PARTY-LICENSES.txt` and `THIRD-PARTY-LICENSES-RUST.html`.
+
 ### ➤ Debug build of the native library
 
 The Rust part of this package is compiled by a [build hook](https://dart.dev/tools/hooks).
