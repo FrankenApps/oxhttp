@@ -260,12 +260,22 @@ fn platform_verifier(
     )?))
 }
 
-/// Parses the certificates of the PEM documents `pems`.
-fn parse_certificates(pems: &[Vec<u8>]) -> Result<Vec<CertificateDer<'static>>, OxHttpError> {
-    pems.iter()
-        .flat_map(|pem| CertificateDer::pem_slice_iter(pem))
-        .collect::<Result<_, _>>()
-        .map_err(|e| trusted_certificate_error(&e))
+/// Parses the certificates of the PEM documents `pems`. Fails if one of them contains no
+/// certificate, which would otherwise go unnoticed until a server is rejected.
+pub(crate) fn parse_certificates(
+    pems: &[Vec<u8>],
+) -> Result<Vec<CertificateDer<'static>>, OxHttpError> {
+    let mut certificates = Vec::new();
+    for pem in pems {
+        let count = certificates.len();
+        for certificate in CertificateDer::pem_slice_iter(pem) {
+            certificates.push(certificate.map_err(|e| trusted_certificate_error(&e))?);
+        }
+        if certificates.len() == count {
+            return Err(trusted_certificate_error(&"no certificate in PEM format"));
+        }
+    }
+    Ok(certificates)
 }
 
 /// Creates a store of the certificates in the PEM documents `pems`.
@@ -290,7 +300,7 @@ fn webpki_verifier(
 }
 
 /// Returns the error for a trusted root certificate that cannot be used.
-fn trusted_certificate_error(error: &dyn std::fmt::Debug) -> OxHttpError {
+pub(crate) fn trusted_certificate_error(error: &dyn std::fmt::Debug) -> OxHttpError {
     OxHttpError::OxHttpUnknownError(format!("Error adding trusted certificate: {error:?}"))
 }
 
@@ -453,6 +463,22 @@ mod tests {
             ),
             "{error:?}"
         );
+    }
+
+    #[test]
+    fn parses_all_certificates_of_each_document() {
+        let bundle = [CA, SERVER].concat();
+        assert_eq!(parse_certificates(&[bundle, CA.to_vec()]).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn rejects_a_document_without_a_certificate() {
+        for text in ["", "ca.pem", "-----BEGIN CERTIFICATE-----"] {
+            assert!(
+                parse_certificates(&[CA.to_vec(), text.into()]).is_err(),
+                "{text:?}"
+            );
+        }
     }
 
     #[test]

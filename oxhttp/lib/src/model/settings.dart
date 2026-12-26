@@ -448,6 +448,8 @@ class TlsSettings {
   /// certificate chain. They are trusted in addition to [rootCertSource].
   /// To trust a single server certificate, use [certificatePins].
   /// Hint: PEM format starts with `-----BEGIN CERTIFICATE-----`.
+  /// Creating the client throws an exception if one of the texts contains no
+  /// certificate.
   final List<String> trustedRootCertificates;
 
   /// Verify the server's certificate.

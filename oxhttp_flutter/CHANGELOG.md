@@ -37,6 +37,7 @@ Changes since rhttp 0.18.0:
 - Export `TlsVersion`, the type of `TlsSettings.minTlsVersion` and `TlsSettings.maxTlsVersion`.
 - Update the Rust dependencies (e.g. `reqwest` to 0.13.5), which fixes security vulnerabilities in `rustls`, `h2` and `quinn`.
 - `OxHttpClient.create` and `createSync` throw an `OxHttpClientCreationException` with the cause for settings that cannot be applied (e.g. an invalid proxy URL, certificate or DNS override) instead of the internal Rust error type.
+- Creating a client fails if a text in `TlsSettings.trustedRootCertificates` contains no certificate in PEM format, which was silently ignored.
 - Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
 - Android: fix `RootCertSource.platform` rejecting valid certificates as revoked, e.g. those of Let's Encrypt and Google. Android no longer looks up online whether a certificate was revoked, as in all other connections of your app. Since Android 16, the revocation status that some servers send along (OCSP stapling) is checked instead.
 - **BREAKING**: Android: `RootCertSource.platform` applies the network security config of your app, which it ignored before. Certificates that the user installed are therefore only trusted if this config allows it.
