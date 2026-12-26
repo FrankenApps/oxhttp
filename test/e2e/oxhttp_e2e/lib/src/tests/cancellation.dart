@@ -73,6 +73,9 @@ void defineCancellationTests(E2eContext e2e) {
 
       e2e.test('Should cancel all requests sharing a trigger', () async {
         final client = await e2e.client(transport);
+        // Over HTTP/3, a request fails if the one whose connection it waits for is cancelled:
+        // see "Limitations of reqwest" in the README. Let them use an open connection.
+        await client.get(e2e.url(transport, '/echo'));
         final trigger = Completer<void>();
         final requests = [
           for (var i = 0; i < 3; i++)
