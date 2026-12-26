@@ -50,7 +50,7 @@ oxhttp_flutter is much faster at downloading large files and faster at downloadi
 |----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
 | ![benchmark-small](https://raw.githubusercontent.com/FrankenApps/oxhttp/main/benchmark/result-small.png) | ![benchmark-large](https://raw.githubusercontent.com/FrankenApps/oxhttp/main/benchmark/result-large.png) |
 
-Referred packages: [dio](https://pub.dev/packages/dio) (5.11.1), [http](https://pub.dev/packages/http) (1.6.0), oxhttp_flutter (0.18.0)
+Referred packages: [dio](https://pub.dev/packages/dio) (5.11.1), [http](https://pub.dev/packages/http) (1.6.0), oxhttp_flutter (0.1.0)
 
 Median of 3 runs of a macOS release build against a local HTTPS server, on an Intel Core i5-1038NG7.
 
