@@ -1,6 +1,10 @@
-## Unreleased
+## 0.1.0
 
-- **BREAKING**: Renamed the package from `rhttp_dart` to `oxhttp` (this project is now a fork of `rhttp`). Import `package:oxhttp/oxhttp.dart`.
+First release. This package is a fork of [rhttp](https://pub.dev/packages/rhttp), made at its version 0.18.0.
+See the [changelog of rhttp 0.18.0](https://pub.dev/packages/rhttp/versions/0.18.0/changelog) for the changes before the fork.
+
+Changes since rhttp 0.18.0:
+
 - **BREAKING**: Renamed all `Rhttp*` classes to `OxHttp*` (e.g. `Rhttp` to `OxHttp`, `RhttpClient` to `OxHttpClient`, `RhttpException` to `OxHttpException`).
 - **BREAKING**: Require Dart 3.13.
 - Raise `code_assets` to 2.2 and `native_toolchain_rust` to 1.1, which builds the Android library for the `minSdk` of the app instead of API 35.
@@ -109,7 +113,3 @@
 - **BREAKING**: `IoCompatibleClient` throws the exceptions of `dart:io`, so that existing error handling works: `SocketException`, `HandshakeException`, `RedirectException` and `HttpException`. Each is still the `OxHttpException` it was before, so only code that also catches the types of `dart:io` can behave differently. Opening a request after `close()` throws a `StateError`.
 - `IoCompatibleClient`: `HttpClientResponse.redirects` contains the followed redirects instead of always being empty, and `HttpClientRequest.abort` respects its exception. With `IOClient` of the `http` package, `BaseResponseWithUrl.url` is therefore correct after a redirect.
 - Add `HttpResponse.redirects` and `OxHttpRedirectException.redirects`, and `OxHttpConnectionException.wasConnected`, which tells whether an established connection was lost. The server may then already have processed the request.
-
-## 0.1.0
-
-- Initial version.
