@@ -72,6 +72,7 @@ Web is currently not supported.
   - [Default Headers](#-default-headers)
   - [User-Agent](#-user-agent)
   - [Compression](#-compression)
+  - [Logging](#-logging)
 - [Intercept](#intercept)
   - [Interceptors](#-interceptors)
   - [RetryInterceptor](#-retryinterceptor)
@@ -1252,6 +1253,40 @@ final client = await OxHttpClient.create(
 
 No `Accept-Encoding` header is sent then, so most servers do not compress their responses. Add the header to a request, or
 to the `defaultHeaders`, to ask for a compressed one. Its `Content-Encoding` header tells how to decompress it.
+
+### ➤ Logging
+
+Pass a `Logger` of the [logging](https://pub.dev/packages/logging) package to receive the log records of a client.
+Without a logger, nothing is logged.
+
+```dart
+import 'package:logging/logging.dart';
+
+final logger = Logger('http');
+
+final client = await OxHttpClient.create(
+  settings: ClientSettings(
+    logger: logger,
+  ),
+);
+```
+
+The logger receives the records of the Dart side and of the Rust side (oxhttp, reqwest, hyper, h2, rustls, ...),
+which are passed over the bridge:
+
+| Level | Records |
+|---|---|
+| `FINE` | Requests and responses, e.g. `--> GET https://example.com/` and `<-- 200 GET https://example.com/ (http2, 85 ms)` |
+| `INFO` | Failed requests, retries of the `RetryInterceptor`, failing interceptors |
+| `WARNING` | Unsupported progress callbacks |
+| `SEVERE` to `FINEST` | Rust records, mapped from `error`, `warn`, `info`, `debug` and `trace` |
+
+Rust records carry their Rust module in brackets, e.g. `[reqwest::connect] starting new connection`.
+They are only forwarded up to the effective level of the logger, so `FINE` costs nothing unless enabled.
+Rust `trace` records (`FINEST`, e.g. TLS handshakes or HTTP/2 frames) are not compiled into the native library by default, which makes it smaller.
+To get them, [build it in debug mode](#-debug-build-of-the-native-library).
+
+Log records can contain URLs including their query parameters. Keep this in mind before you send them elsewhere.
 
 ## Intercept
 
