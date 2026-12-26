@@ -28,6 +28,7 @@ Changes since rhttp 0.18.0:
 - Export `TlsVersion`, the type of `TlsSettings.minTlsVersion` and `TlsSettings.maxTlsVersion`.
 - Update the Rust dependencies (e.g. `reqwest` to 0.13.5), which fixes security vulnerabilities in `rustls`, `h2` and `quinn`.
 - `OxHttpClient.create` and `createSync` throw an `OxHttpClientCreationException` with the cause for settings that cannot be applied (e.g. an invalid proxy URL, certificate or DNS override) instead of the internal Rust error type.
+- Creating a client fails if a text in `TlsSettings.trustedRootCertificates` contains no certificate in PEM format, which was silently ignored.
 - Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
 - Fix `OxHttp.init()` never completing if the last other isolate using the library exits at the same time.
 - Fix a deadlock in Rust, which could block every later call, after an isolate that used `ClientSettings.logger` exits.

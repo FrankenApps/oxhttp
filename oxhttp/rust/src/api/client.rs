@@ -518,15 +518,10 @@ fn create_client(
             client = client.tls_backend_preconfigured(config);
         } else if let Some(tls_settings) = settings.tls_settings {
             // Caller-supplied custom roots (PEM), always layered on top.
-            let custom_certs = tls_settings
-                .trusted_root_certificates
+            let custom_certs = tls::parse_certificates(&tls_settings.trusted_root_certificates)?
                 .iter()
                 .map(|cert| {
-                    Certificate::from_pem(cert).map_err(|e| {
-                        OxHttpError::OxHttpUnknownError(format!(
-                            "Error adding trusted certificate: {e:?}"
-                        ))
-                    })
+                    Certificate::from_der(cert).map_err(|e| tls::trusted_certificate_error(&e))
                 })
                 .collect::<Result<Vec<Certificate>, OxHttpError>>()?;
 

@@ -16,6 +16,19 @@ void main() {
         },
       ),
     ),
+    for (final source in RootCertSource.values)
+      'root certificate in addition to ${source.name}': ClientSettings(
+        tlsSettings: TlsSettings(
+          rootCertSource: source,
+          trustedRootCertificates: const ['not a certificate'],
+        ),
+      ),
+    'root certificate in addition to pins': ClientSettings(
+      tlsSettings: TlsSettings(
+        trustedRootCertificates: const ['not a certificate'],
+        certificatePins: [CertificatePin.certificate('00' * 32)],
+      ),
+    ),
     'client certificate': const ClientSettings(
       tlsSettings: TlsSettings(
         clientCertificate: ClientCertificate(
