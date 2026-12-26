@@ -1,0 +1,77 @@
+# Configuration of cargo-about, see the job "Collect" of prebuilt-binaries.yml.
+
+# The first license a crate offers is used. Apache-2.0 comes first, because its text is
+# complete even if a crate does not contain it: it has no copyright line to fill in.
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Zlib",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+]
+
+# Must contain the targets of oxhttp/rust/rust-toolchain.toml.
+targets = [
+    "armv7-linux-androideabi",
+    "aarch64-linux-android",
+    "x86_64-linux-android",
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim",
+    "x86_64-apple-ios",
+    "aarch64-pc-windows-msvc",
+    "x86_64-pc-windows-msvc",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+]
+
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# The oxhttp crate: the workflow adds the LICENSE of this repository instead.
+private = { ignore = true }
+
+# License files that cargo-about does not recognize or that the crate does not contain. It
+# would use a text without the copyright holder instead, on which the workflow fails.
+# It ignores an entry whose checksum does not match: check the new file, then update it.
+
+[aws-lc-rs.clarify]
+license = "ISC"
+[[aws-lc-rs.clarify.files]]
+path = "LICENSE"
+checksum = "b50b376e7d24a0598488b730c3034ffcd0b58dd36c0913a24b9903a3cfd04bf7"
+
+# Lists all licenses of the bundled C library.
+[aws-lc-sys.clarify]
+license = "ISC AND Apache-2.0 AND MIT AND BSD-3-Clause"
+[[aws-lc-sys.clarify.files]]
+path = "LICENSE"
+checksum = "728536b4160e051f86d7c9c388f704866b3d512cd7df97ac3516c65279523c4e"
+
+[brotli-decompressor.clarify]
+license = "BSD-3-Clause"
+[[brotli-decompressor.clarify.files]]
+path = "LICENSE"
+checksum = "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+
+[alloc-stdlib.clarify]
+license = "BSD-3-Clause"
+[[alloc-stdlib.clarify.git]]
+path = "LICENSE"
+checksum = "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+
+[flutter_rust_bridge.clarify]
+license = "MIT"
+[[flutter_rust_bridge.clarify.git]]
+path = "LICENSE"
+checksum = "d56622df159a9967bd6a16c726823a2cbe8546c1f18437617283c9da27000390"
+
+[flutter_rust_bridge_macros.clarify]
+license = "MIT"
+[[flutter_rust_bridge_macros.clarify.git]]
+path = "LICENSE"
+checksum = "d56622df159a9967bd6a16c726823a2cbe8546c1f18437617283c9da27000390"

@@ -1,0 +1,26 @@
+{{!-- The licenses of the libraries in the prebuilt binaries, appended to the LICENSE of oxhttp. --}}
+================================================================================
+Third-party software
+
+The prebuilt libraries of oxhttp contain the software listed below. Not every
+library contains all of it, because some is only used on certain platforms.
+
+They also contain:
+- The Rust standard library, see THIRD-PARTY-LICENSES-RUST.html.
+- The rules of the Public Suffix List (https://publicsuffix.org), subject to the
+  terms of the Mozilla Public License, v. 2.0 (https://mozilla.org/MPL/2.0/).
+  Their source is oxhttp/rust/src/utils/public_suffixes.txt in
+  https://github.com/FrankenApps/oxhttp.
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+
+Used by:
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}} ({{{crate.repository}}}){{/if}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{{text}}}
+{{/each}}
