@@ -39,6 +39,9 @@ The script uses a running emulator or simulator. If none is running, it boots
 one (`ANDROID_AVD`, `IOS_SIMULATOR`) and shuts it down afterwards. The Android
 emulator reaches the server at `10.0.2.2`, and the iOS simulator at `127.0.0.1`.
 
+The app shows the progress on the screen of the device: how many tests passed and failed, the current test, and the
+names of the failed ones.
+
 If the tests fail on Android, the script prints the relevant part of the device
 log. It retries only if flutter loses the connection to the app before any test
 ran.
