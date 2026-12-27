@@ -1,7 +1,5 @@
 //! Certificate verification that reqwest does not offer: certificate pinning, and on
-//! Android trusting the platform roots plus custom roots, where
-//! `rustls-platform-verifier` cannot load extra roots and reqwest refuses
-//! `tls_certs_merge` with the platform verifier.
+//! Android trusting the platform roots, optionally plus custom roots.
 
 use std::sync::Arc;
 
@@ -18,6 +16,8 @@ use crate::api::client::{
 };
 use crate::api::error::OxHttpError;
 use crate::api::http::HttpVersionPref;
+#[cfg(target_os = "android")]
+use crate::utils::android_verifier::AndroidVerifier;
 use crate::utils::blocking::BlockingVerifier;
 
 /// Accepts a server certificate if `primary` (the platform verifier) or
@@ -247,8 +247,8 @@ fn platform_verifier(
     extra_roots: &[Vec<u8>],
     provider: &Arc<CryptoProvider>,
 ) -> Result<Arc<dyn ServerCertVerifier>, OxHttpError> {
-    let platform = rustls_platform_verifier::Verifier::new(provider.clone())
-        .map_err(|e| OxHttpError::OxHttpUnknownError(format!("{e:?}")))?;
+    let platform = AndroidVerifier::new(provider.signature_verification_algorithms)
+        .map_err(OxHttpError::OxHttpUnknownError)?;
     let platform = Arc::new(BlockingVerifier(Arc::new(platform)));
     if extra_roots.is_empty() {
         return Ok(platform);

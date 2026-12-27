@@ -525,10 +525,10 @@ class CertificatePin {
 enum RootCertSource {
   /// Use the root certificates provided by the operating system.
   ///
-  /// This only works properly on Android when used via the
-  /// [`oxhttp_flutter`](https://pub.dev/packages/oxhttp_flutter) **Flutter** package, due to
-  /// [special initialization](https://github.com/rustls/rustls-platform-verifier#android)
-  /// being required which is not possible in pure Dart.
+  /// On Android, this requires the [`oxhttp_flutter`](https://pub.dev/packages/oxhttp_flutter)
+  /// **Flutter** package, whose plugin provides access to the APIs of Android. Without it, creating
+  /// the client fails. The network security config of the app applies. As in all other connections of
+  /// the app, Android does not look up online whether a certificate was revoked.
   platform,
 
   /// Use the root certificates provided by Mozilla.

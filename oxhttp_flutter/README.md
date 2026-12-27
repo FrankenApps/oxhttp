@@ -925,33 +925,15 @@ await OxHttp.get(
 );
 ```
 
-#### Android Proguard Exclusions (only required for `RootCertSource.platform`)
+On Android, `platform` follows the rules of all other connections of your app:
 
-The `platform` mode relies on [`rustls-platform-verifier`](https://github.com/rustls/rustls-platform-verifier#proguard),
-whose Java classes are stripped by Android's [R8 shrinker](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization)
-in release builds. The `webpki` (default) and `none` modes do not use these classes and need no Proguard configuration.
-
-If you use `RootCertSource.platform`, add a `android/app/proguard-rules.pro` file if it does not already exist
-and add or append the following line:
-```
--keep, includedescriptorclasses class org.rustls.platformverifier.** { *; }
-```
-If the proguard file did not exist earlier it must also be added to `android/app/build.gradle.kts`:
-```diff
- android {
-    ...
-    buildTypes {
-        release {
-            ...
-   
-+            proguardFiles(
-+                getDefaultProguardFile("proguard-android-optimize.txt"),
-+                "proguard-rules.pro"
-             )
-         }
-     }
-}
-```
+- Certificates that the user installed are only trusted if the
+  [network security config](https://developer.android.com/privacy-and-security/security-config) of your app allows it.
+  Its other trust anchors and pins apply too.
+- Android does not look up online whether a certificate was revoked. It rejects those on a blocklist that is part of the
+  system and, depending on its version and the network security config, those that lack
+  [certificate transparency](https://developer.android.com/privacy-and-security/security-config#CertificateTransparencySummary).
+- Unlike in these connections, the revocation status that some servers send along (OCSP stapling) is ignored.
 
 ### ➤ Client Authentication / mutual TLS
 

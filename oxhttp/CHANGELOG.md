@@ -87,6 +87,7 @@
 - HTTP/3: streamed responses and downloads with `onReceiveProgress` arrive in larger chunks, which needs less CPU time.
 - Fix a site being able to set cookies for unrelated sites, e.g. with `Domain=co.uk` or `Domain=github.io`: cookies for a public suffix, including every top-level domain, are now ignored. If the server itself is at such a domain, e.g. `localhost`, they are host-only, as in browsers.
 - Fix timeouts and cancellation being delayed with `RootCertSource.platform` while the operating system checks a certificate, which can take seconds if it looks up revoked certificates online. Such checks could also hold up unrelated requests.
+- Android: creating a client with `RootCertSource.platform` throws an `OxHttpClientCreationException` if the app does not use `oxhttp_flutter`, which it requires.
 - HTTP/3: download faster from servers that are far away. The server can now send 8 MB instead of 1.25 MB ahead, which limited a download to about 100 Mbit/s with a round trip of 100 ms.
 - Add `addCookie`, `removeCookie` and `removeAllCookies` to `OxHttpClient` to change its stored cookies, e.g. on a logout (see "Cookies" in the README).
 - Add `HttpResponse.reasonPhrase` and `HttpResponse.certificate`, the certificate of the server (not available over HTTP/3). `IoCompatibleClient` returns both as well, `OxHttpCompatibleClient` the reason phrase.

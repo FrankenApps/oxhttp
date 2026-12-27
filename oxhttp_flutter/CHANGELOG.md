@@ -30,6 +30,11 @@
 - `ClientSettings.copyWith` no longer ignores explicit default constants such as `const TlsSettings()`, `const CookieSettings.none()` or `const ProxySettings.noProxy()`.
 - `OxHttpClient.create` and `createSync` throw an `OxHttpClientCreationException` with the cause for settings that cannot be applied (e.g. an invalid proxy URL, certificate or DNS override) instead of the internal Rust error type.
 - Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
+- Android: fix `RootCertSource.platform` rejecting valid certificates as revoked, e.g. those of Let's Encrypt and Google. Android no longer looks up online whether a certificate was revoked, as in all other connections of your app.
+- **BREAKING**: Android: `RootCertSource.platform` applies the network security config of your app, which it ignored before. Certificates that the user installed are therefore only trusted if this config allows it.
+- Android: fix `RootCertSource.platform` never completing a connection if the user disabled a system certificate.
+- Android: the Gradle build no longer calls `cargo`.
+- Android: apps that use `RootCertSource.platform` no longer need a Proguard rule.
 - Android: `RootCertSource.platform` with `trustedRootCertificates` now trusts the platform roots plus the custom roots instead of failing to create the client.
 - Fix `OxHttp.init()` never completing if the last other isolate using the library exits at the same time, e.g. a background isolate.
 - Fix a deadlock in Rust, which could block every later call, after an isolate that used `ClientSettings.logger` exits.

@@ -41,8 +41,7 @@ tower-layer = "0.3"
 tower-service = "0.3"
 # Same version as reqwest's: a preconfigured `rustls::ClientConfig` must be its type.
 rustls = { version = "0.23.40", default-features = false, features = ["aws_lc_rs", "std"] }
-# The platform verifier of reqwest, and the crypto library of rustls for certificate pins.
-rustls-platform-verifier = "0.7"
+# The crypto library of rustls, for certificate pins.
 aws-lc-rs = { version = "1.17", default-features = false, features = ["aws-lc-sys"] }
 # Same version as reqwest's, to replace the body of its responses.
 http = "1"
@@ -64,7 +63,10 @@ quinn = { version = "0.11", default-features = false, features = ["runtime-tokio
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.22"
-ndk-context = "0.1"
+
+# The platform verifier of reqwest. On Android, `android_verifier.rs` replaces it.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rustls-platform-verifier = "0.7"
 
 # Same version as the platform verifier's, for the system proxy.
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]

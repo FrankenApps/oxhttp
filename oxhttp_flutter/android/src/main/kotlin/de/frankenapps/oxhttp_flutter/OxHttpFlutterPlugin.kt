@@ -1,13 +1,12 @@
 package de.frankenapps.oxhttp_flutter
 
-import android.content.Context
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 
-/** Loads the Rust library and initializes its Android context for each Flutter engine. */
+/** Loads the Rust library and gives it access to the Java VM. */
 class OxHttpFlutterPlugin : FlutterPlugin, MethodCallHandler {
     companion object {
         /** Loads `liboxhttp.so` when the plugin class is loaded. */
@@ -16,21 +15,16 @@ class OxHttpFlutterPlugin : FlutterPlugin, MethodCallHandler {
         }
     }
 
-    /** Initializes the platform certificate verifier; see `init.rs`. */
-    private external fun initAndroid(ctx: Context)
+    /** Stores the Java VM for the Rust library; see `init.rs`. */
+    private external fun initAndroid()
 
-    /** Native counterpart of an engine detaching; keeps the process-wide context. */
-    private external fun deinitAndroid()
-
-    /** Initializes the native context with the application context. */
+    /** Initializes the Rust library, also if another engine already did. */
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
-        initAndroid(flutterPluginBinding.applicationContext)
+        initAndroid()
     }
 
-    /** Notifies the native side that an engine detached. */
-    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        deinitAndroid()
-    }
+    /** Nothing to clean up: other engines still use the Rust library. */
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {}
 
     /** Not used: the plugin has no method channel. */
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
