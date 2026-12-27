@@ -30,7 +30,7 @@
 - `ClientSettings.copyWith` no longer ignores explicit default constants such as `const TlsSettings()`, `const CookieSettings.none()` or `const ProxySettings.noProxy()`.
 - `OxHttpClient.create` and `createSync` throw an `OxHttpClientCreationException` with the cause for settings that cannot be applied (e.g. an invalid proxy URL, certificate or DNS override) instead of the internal Rust error type.
 - Add `OxException`, the common base class of `OxHttpException`, `OxHttpClientCreationException` and `OxWebSocketException`. `OxHttpException` now implements `Exception`.
-- Android: fix `RootCertSource.platform` rejecting valid certificates as revoked, e.g. those of Let's Encrypt and Google. Android no longer looks up online whether a certificate was revoked, as in all other connections of your app.
+- Android: fix `RootCertSource.platform` rejecting valid certificates as revoked, e.g. those of Let's Encrypt and Google. Android no longer looks up online whether a certificate was revoked, as in all other connections of your app. Since Android 16, the revocation status that some servers send along (OCSP stapling) is checked instead.
 - **BREAKING**: Android: `RootCertSource.platform` applies the network security config of your app, which it ignored before. Certificates that the user installed are therefore only trusted if this config allows it.
 - Android: fix `RootCertSource.platform` never completing a connection if the user disabled a system certificate.
 - Android: the Gradle build no longer calls `cargo`.
