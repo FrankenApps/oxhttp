@@ -933,7 +933,9 @@ On Android, `platform` follows the rules of all other connections of your app:
 - Android does not look up online whether a certificate was revoked. It rejects those on a blocklist that is part of the
   system and, depending on its version and the network security config, those that lack
   [certificate transparency](https://developer.android.com/privacy-and-security/security-config#CertificateTransparencySummary).
-- Unlike in these connections, the revocation status that some servers send along (OCSP stapling) is ignored.
+- On Android 16 and later, the revocation status that some servers send along (OCSP stapling) is checked. Android rejects
+  the certificate if it is revoked, or if the status is unusable, e.g. because it has expired. On earlier versions, the
+  status is ignored.
 
 ### ➤ Client Authentication / mutual TLS
 

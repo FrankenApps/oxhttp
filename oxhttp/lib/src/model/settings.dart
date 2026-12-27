@@ -528,7 +528,8 @@ enum RootCertSource {
   /// On Android, this requires the [`oxhttp_flutter`](https://pub.dev/packages/oxhttp_flutter)
   /// **Flutter** package, whose plugin provides access to the APIs of Android. Without it, creating
   /// the client fails. The network security config of the app applies. As in all other connections of
-  /// the app, Android does not look up online whether a certificate was revoked.
+  /// the app, Android does not look up online whether a certificate was revoked. Since Android 16, it
+  /// checks the revocation status that some servers send along (OCSP stapling).
   platform,
 
   /// Use the root certificates provided by Mozilla.

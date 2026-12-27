@@ -1,11 +1,12 @@
 //! Verifies server certificates with the check that Android uses for the connections of the app.
 //!
-//! Like Android, it does not look up revoked certificates online. `rustls-platform-verifier` always
-//! does, and rejects a certificate if that fails.
+//! Like Android, it does not look up revoked certificates online, but checks the revocation status
+//! that a server sends along (OCSP stapling, since Android 16). `rustls-platform-verifier` always
+//! looks them up, and rejects a certificate if that fails.
 use std::sync::{Arc, OnceLock};
 
 use jni::errors::Error;
-use jni::objects::{JObject, JObjectArray, JValue};
+use jni::objects::{JObject, JObjectArray, JString, JValue};
 use jni::refs::Global;
 use jni::{jni_sig, jni_str, Env, JavaVM};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -21,6 +22,10 @@ static TRUST_MANAGER: OnceLock<Global<JObject<'static>>> = OnceLock::new();
 
 /// The extended key usage of server certificates.
 const SERVER_AUTH: &str = "1.3.6.1.5.5.7.3.1";
+
+/// The API level of Android 16, the first version whose `X509TrustManagerExtensions` accept an
+/// OCSP response.
+const OCSP_API_LEVEL: i32 = 36;
 
 /// Accepts the server certificates that Android trusts according to the network security config
 /// of the app.
@@ -50,7 +55,7 @@ impl ServerCertVerifier for AndroidVerifier {
         end_entity: &CertificateDer<'_>,
         intermediates: &[CertificateDer<'_>],
         server_name: &ServerName<'_>,
-        _ocsp_response: &[u8],
+        ocsp_response: &[u8],
         _now: UnixTime,
     ) -> Result<ServerCertVerified, rustls::Error> {
         let certificate = ParsedCertificate::try_from(end_entity)?;
@@ -63,7 +68,9 @@ impl ServerCertVerifier for AndroidVerifier {
         let host = host.strip_suffix('.').unwrap_or(&host);
 
         JavaVM::singleton()
-            .and_then(|vm| vm.attach_current_thread(|env| check_chain(env, &chain, host)))
+            .and_then(|vm| {
+                vm.attach_current_thread(|env| check_chain(env, &chain, host, ocsp_response))
+            })
             .map_err(|e| {
                 rustls::Error::General(format!("Android failed to check the certificate: {e:?}"))
             })??;
@@ -96,11 +103,13 @@ impl ServerCertVerifier for AndroidVerifier {
 }
 
 /// Checks that Android trusts the DER certificates `chain` of the server `host`, whose own
-/// certificate is the first one. The outer error means that the check itself failed.
+/// certificate is the first one. `ocsp_response` is empty if the server did not send any. The outer
+/// error means that the check itself failed.
 fn check_chain(
     env: &mut Env,
     chain: &[&[u8]],
     host: &str,
+    ocsp_response: &[u8],
 ) -> Result<Result<(), CertificateError>, Error> {
     let certificates = match parse_chain(env, chain)? {
         Ok(certificates) => certificates,
@@ -116,25 +125,8 @@ fn check_chain(
         return Ok(Err(CertificateError::InvalidPurpose));
     }
 
-    let trust_manager = trust_manager(env)?;
-    // Android ignores the key exchange, but does not accept an empty string.
-    let key_exchange = env.new_string("RSA")?;
     let host = env.new_string(host)?;
-    let result = catch_certificate_exception(env, |env| {
-        env.call_method(
-            trust_manager,
-            jni_str!("checkServerTrusted"),
-            jni_sig!(
-                "([Ljava/security/cert/X509Certificate;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;"
-            ),
-            &[
-                JValue::Object(&certificates),
-                JValue::Object(&key_exchange),
-                JValue::Object(&host),
-            ],
-        )?
-        .l()
-    })?;
+    let result = check_server_trusted(env, &certificates, &host, ocsp_response)?;
     Ok(match result {
         Ok(_) => Ok(()),
         Err(rejection) => {
@@ -147,6 +139,82 @@ fn check_chain(
             ))))
         }
     })
+}
+
+/// Calls `checkServerTrusted` of Android, with `ocsp_response` if there is one and Android accepts
+/// it.
+fn check_server_trusted(
+    env: &mut Env,
+    certificates: &JObjectArray,
+    host: &JString,
+    ocsp_response: &[u8],
+) -> Result<Result<(), Rejection>, Error> {
+    let trust_manager = trust_manager(env)?;
+    // Android ignores the key exchange, but does not accept an empty string.
+    let key_exchange = env.new_string("RSA")?;
+
+    if !ocsp_response.is_empty() && api_level(env)? >= OCSP_API_LEVEL {
+        let ocsp_response = env.byte_array_from_slice(ocsp_response)?;
+        let result = catch_certificate_exception(env, |env| {
+            env.call_method(
+                trust_manager,
+                jni_str!("checkServerTrusted"),
+                jni_sig!(
+                    "([Ljava/security/cert/X509Certificate;[B[BLjava/lang/String;Ljava/lang/String;)Ljava/util/List;"
+                ),
+                &[
+                    JValue::Object(certificates),
+                    JValue::Object(&ocsp_response),
+                    // rustls does not provide the certificate timestamps of the TLS handshake.
+                    JValue::Object(&JObject::null()),
+                    JValue::Object(&key_exchange),
+                    JValue::Object(host),
+                ],
+            )
+        });
+        match result {
+            Ok(result) => return Ok(result.map(|_| ())),
+            // Not every trust manager of Android 16 accepts an OCSP response.
+            Err(error) if is_illegal_argument(env, &error)? => {}
+            Err(error) => return Err(error),
+        }
+    }
+
+    let result = catch_certificate_exception(env, |env| {
+        env.call_method(
+            trust_manager,
+            jni_str!("checkServerTrusted"),
+            jni_sig!(
+                "([Ljava/security/cert/X509Certificate;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;"
+            ),
+            &[
+                JValue::Object(certificates),
+                JValue::Object(&key_exchange),
+                JValue::Object(host),
+            ],
+        )
+    })?;
+    Ok(result.map(|_| ()))
+}
+
+/// Returns the API level of this version of Android.
+fn api_level(env: &mut Env) -> Result<i32, Error> {
+    env.get_static_field(
+        jni_str!("android/os/Build$VERSION"),
+        jni_str!("SDK_INT"),
+        jni_sig!("I"),
+    )?
+    .i()
+}
+
+/// Returns whether `error` is a caught `IllegalArgumentException`.
+fn is_illegal_argument(env: &mut Env, error: &Error) -> Result<bool, Error> {
+    let Error::CaughtJavaException { exception, .. } = error else {
+        return Ok(false);
+    };
+    let class = jni_str!("java/lang/IllegalArgumentException");
+    // The exception is null if it could not be read, and null is an instance of every class.
+    Ok(!exception.is_null() && env.is_instance_of(exception, class)?)
 }
 
 /// Converts the DER certificates `chain` into an array of `X509Certificate`.
