@@ -77,9 +77,10 @@ frb generates bindings for everything public in `crate::api` (`flutter_rust_brid
   request. Its native finalizer cancels the requests of the isolate, e.g. on a hot restart.
 - `api/log.rs`: `LogLevel`, `LogRecord` and the registration of Dart loggers (`create_logger_id`,
   `register_logger`, `set_logger_level`).
-- `api/init.rs`: frb init (installs the Dart log bridge, backtraces) and, on Android, the JNI entry points
-  `init_android` / `deinit_android` called by `OxHttpFlutterPlugin.kt` to initialize
-  `ndk_context` and `rustls-platform-verifier` exactly once per process.
+- `api/init.rs`: frb init (installs the Dart log bridge, backtraces) and, on Android, the JNI entry point
+  `init_android`, called by `OxHttpFlutterPlugin.kt` to give the crate access to the Java VM.
+- `utils/android_verifier.rs`: `AndroidVerifier`, the verifier of `RootCertSource::Platform` on Android, which calls the
+  `X509TrustManagerExtensions` of the app through JNI. Other platforms use `rustls-platform-verifier`.
 - `utils/blocking.rs`: keeps the platform's certificate check, which blocks its thread, from delaying timeouts,
   cancellation and other requests. TCP connections are opened in a task of their own (`ConnectInTask`), HTTP/3
   requests are dropped on another thread (`drop_in_background`).
@@ -262,9 +263,11 @@ with `rust-toolchain.toml`.
   `FLUTTER_RUST_BRIDGE_HANDLER.async_runtime()` when the code needs one (see `register_client_sync`).
 - Certificate pins are compared only with the server's own certificate: the peer chooses the others it sends,
   so matching them would make the pins useless.
+- Do not use `rustls-platform-verifier` on Android: it always looks up revoked certificates online and rejects a
+  certificate if that fails, e.g. because Android blocks HTTP. reqwest still depends on it, but does not call it as
+  long as every client sets its roots or its TLS configuration.
 - Without `TlsSettings`, the client trusts only the bundled webpki roots, not the platform store.
-- Android init must stay idempotent: several Flutter engines can attach the plugin in one process,
-  and `deinit_android` is intentionally a no-op.
+- Android init must stay idempotent: several Flutter engines can attach the plugin in one process.
 - The Android package `de.frankenapps.oxhttp_flutter` appears both in `OxHttpFlutterPlugin.kt`
   and the `#[jni_mangle]` attributes in `init.rs`; change them together.
 - A Dart callback awaited in Rust never completes once its isolate has exited (hot restart): race it
