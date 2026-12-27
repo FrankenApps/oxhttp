@@ -1647,7 +1647,7 @@ With every HTTP version:
 
 MIT License
 
-Copyright (c) 2024-2026 Tien Do Nam
+Copyright (c) 2024-2026 Tien Do Nam  
 Copyright (c) 2026 FrankenApps
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
