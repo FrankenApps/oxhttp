@@ -46,7 +46,7 @@ The project is a fork of [rhttp](https://codeberg.org/Tienisto/rhttp) migrated t
 
 ## Benchmark
 
-oxhttp_flutter is much faster at downloading large files and faster at downloading small files compared to the default HTTP client in Dart.
+[oxhttp_flutter](https://pub.dev/packages/oxhttp_flutter) is much faster at downloading large files and faster at downloading small files compared to the default HTTP client in Dart.
 
 | Small Files (1 KB)                                                                                       | Large Files (10 MB)                                                                                      |
 |----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
@@ -1689,7 +1689,7 @@ With every HTTP version:
 
 MIT License
 
-Copyright (c) 2024-2026 Tien Do Nam
+Copyright (c) 2024-2026 Tien Do Nam  
 Copyright (c) 2026 FrankenApps
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
